@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useFormState, useFormStatus } from 'react-dom';
@@ -16,6 +17,7 @@ const initialState = {
   suggestion: {
     estimatedFee: 30,
     recommendation: "A gas price of 30 Gwei provides a balance of cost and speed. Confirmation should take less than a minute.",
+    timingSuggestion: "Current network traffic is moderate.",
   },
   error: null,
 };

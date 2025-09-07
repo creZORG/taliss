@@ -1,3 +1,4 @@
+
 export interface User {
   id: string;
   username: string;
@@ -33,3 +34,11 @@ export interface Notification {
 }
 
 export type UrgencyLevel = 'low' | 'medium' | 'high';
+
+export interface Gift {
+  id: string;
+  name: string;
+  cost: number;
+  icon: string;
+  tier: 'basic' | 'premium' | 'sponsored';
+}

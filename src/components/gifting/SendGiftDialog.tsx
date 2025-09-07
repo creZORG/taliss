@@ -8,14 +8,15 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Post } from '@/lib/types';
 import { Gift, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import GasOptimizer from './GasOptimizer';
+import { mockGifts } from '@/lib/mock-data';
+import { cn } from '@/lib/utils';
+import { Card } from '../ui/card';
 
 interface SendGiftDialogProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ interface SendGiftDialogProps {
 }
 
 export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftDialogProps) {
-  const [amount, setAmount] = useState('100'); // Default to a reasonable amount
+  const [selectedGiftId, setSelectedGiftId] = useState<string | null>(mockGifts[0].id);
   const { toast } = useToast();
 
   const handleSendGift = () => {
@@ -36,30 +37,42 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
     onOpenChange(false);
   }
 
+  const selectedGift = mockGifts.find(g => g.id === selectedGiftId);
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-headline text-2xl">
             <Gift className="h-6 w-6 text-primary" />
             Send a Gift to {post.author.displayName}
           </DialogTitle>
           <DialogDescription>
-            Show your appreciation by sending some testnet PTKN tokens. Your gift will earn you more points for the airdrop.
+            Select a gift to show your appreciation. Each gift earns you airdrop points.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-6 py-4">
+          
           <div className="grid gap-2">
-            <Label htmlFor="amount">Amount (PTKN)</Label>
-            <Input
-              id="amount"
-              type="number"
-              placeholder="e.g., 100"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="text-lg"
-            />
+            <Label>Choose a Gift</Label>
+            <div className="grid grid-cols-3 gap-2">
+                {mockGifts.map((gift) => (
+                    <Card 
+                        key={gift.id}
+                        onClick={() => setSelectedGiftId(gift.id)}
+                        className={cn(
+                            "flex flex-col items-center justify-center p-3 cursor-pointer border-2 hover:border-primary transition-colors",
+                            selectedGiftId === gift.id ? "border-primary bg-primary/10" : "border-muted"
+                        )}
+                    >
+                        <div className="text-3xl">{gift.icon}</div>
+                        <div className="text-sm font-semibold mt-1">{gift.name}</div>
+                        <div className="text-xs text-muted-foreground">{gift.cost} PTKN</div>
+                    </Card>
+                ))}
+            </div>
           </div>
+
           <div className="grid gap-2">
             <Label htmlFor="message">Optional Message</Label>
             <Textarea
@@ -68,12 +81,12 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
               className="min-h-[80px]"
             />
           </div>
-          <GasOptimizer />
+
         </div>
         <DialogFooter>
-          <Button type="submit" size="lg" className="w-full" disabled={!amount} onClick={handleSendGift}>
+          <Button type="submit" size="lg" className="w-full" disabled={!selectedGift} onClick={handleSendGift}>
             <Send className="mr-2 h-4 w-4" />
-            Send Gift
+            Send {selectedGift?.name || 'Gift'}
           </Button>
         </DialogFooter>
       </DialogContent>

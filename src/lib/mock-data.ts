@@ -1,5 +1,5 @@
 
-import type { User, Post, Transaction, Notification } from './types';
+import type { User, Post, Transaction, Notification, Gift as GiftType } from './types';
 
 export const mockUser: User = {
   id: 'user-1',
@@ -125,4 +125,13 @@ export const mockNotifications: Notification[] = [
         message: 'sent you a gift: "For the coffee! ☕️"',
         createdAt: '1d ago',
     }
+];
+
+export const mockGifts: GiftType[] = [
+  { id: 'gift-1', name: 'Flower', cost: 10, icon: '🌸', tier: 'basic' },
+  { id: 'gift-2', name: 'Claps', cost: 25, icon: '👏', tier: 'basic' },
+  { id: 'gift-3', name: 'Coffee', cost: 50, icon: '☕', tier: 'basic' },
+  { id: 'gift-4', name: 'Heart', cost: 100, icon: '❤️', tier: 'premium' },
+  { id: 'gift-5', name: 'Diamond', cost: 500, icon: '💎', tier: 'premium' },
+  { id: 'gift-6', name: 'Rocket', cost: 1000, icon: '🚀', tier: 'premium' },
 ];
