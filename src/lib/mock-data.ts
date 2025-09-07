@@ -1,54 +1,46 @@
 
 
-import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge, ChatConversation, ChatMessage } from './types';
+import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge, ChatConversation, ChatMessage, UserProfile } from './types';
 import { Gem, Leaf, Rocket, Award, Gift, Star, Shield, Zap } from 'lucide-react';
 
 
-export const mockUsers: User[] = [
+export const mockUsers: UserProfile[] = [
   {
-    id: 'user-1',
     uid: 'user-1-uid',
     username: 'web3lover',
     displayName: 'Alex',
-    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
+    photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
     email: 'alex@mnyama.dev',
-    'data-ai-hint': 'profile picture',
     walletAddress: '0x1234...5678',
     isPremium: true,
-    ownedBadgeIds: ['badge-1', 'badge-4', 'badge-5'],
     activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
+    role: 'admin',
   },
   {
-    id: 'user-2',
     uid: 'user-2-uid',
     username: 'amina_creates',
     displayName: 'Amina',
-    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
+    photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
     email: 'amina@mnyama.dev',
-    'data-ai-hint': 'profile picture',
     walletAddress: '0xabcd...efgh',
     isPremium: false,
   },
   {
-    id: 'user-3',
     uid: 'user-3-uid',
     username: 'kwame_films',
     displayName: 'Kwame',
-    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=K',
+    photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=K',
     email: 'kwame@mnyama.dev',
-    'data-ai-hint': 'profile picture',
     walletAddress: '0xijkl...mnop',
     isPremium: true,
     activeMovement: { id: 'movement-3', name: '#ArtIsLife', description: 'Celebrate the power of digital art.', icon: Gem, endsAt: 'in 2 days' },
   },
   {
-    id: 'user-4',
     uid: 'user-4-uid',
     username: 'chris_writes',
     displayName: 'Chris',
-    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=C',
+    photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=C',
     email: 'chris@mnyama.dev',
-    'data-ai-hint': 'profile picture',
     walletAddress: '0xqrst...uvwx',
     isPremium: false,
   },

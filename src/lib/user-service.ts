@@ -7,6 +7,7 @@ import type { Movement } from './types';
 export interface UserProfile {
     uid: string;
     email: string;
+    role?: 'admin' | string;
     displayName?: string;
     username?: string;
     usernameLastUpdatedAt?: Timestamp;
@@ -72,6 +73,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 isPrivate: false,
                 messagePrivacy: 'friends',
                 bio: '',
+                role: 'user', // Default role
                 followerCount: 0,
                 followingCount: 0,
                 followers: [],

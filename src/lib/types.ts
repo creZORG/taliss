@@ -23,6 +23,7 @@ export interface Comment {
     parentId?: string; // For threaded replies
     likeCount?: number;
     likes?: string[]; // Array of UIDs who liked the comment
+    children?: Comment[]; // For nesting in the UI
 }
 
 export interface PollOption {
@@ -92,8 +93,8 @@ export interface Tribe {
     id: string;
     name: string;
     icon: React.ElementType;
-    chief: User;
-    leaders: User[];
+    chief: UserProfile;
+    leaders: UserProfile[];
 }
 
 export interface Movement {
@@ -150,5 +151,3 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
-
-    
