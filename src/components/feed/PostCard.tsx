@@ -1,4 +1,5 @@
 
+
 import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -8,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
 
 
 interface PostCardProps {
@@ -23,6 +25,13 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   if (!post || !post.author) {
     return null;
   }
+  
+  // Convert Firestore Timestamp to Date if necessary
+  const createdAtDate = post.createdAt && 'seconds' in post.createdAt 
+    ? new Date(post.createdAt.seconds * 1000) 
+    : new Date();
+  const timeAgo = formatDistanceToNow(createdAtDate, { addSuffix: true });
+
 
   const isPremium = post.author.isPremium;
 
@@ -49,13 +58,13 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   }
   
   const AuthorInfo = () => (
-    <div className="flex items-center mb-4">
+    <div className="flex items-center justify-between mb-4">
         <Link href={`/profile/${post.author.username}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
             <Avatar className={cn(
               "h-12 w-12 border-2",
                isPremium ? "border-primary" : "border-transparent"
             )}>
-              <AvatarImage src={post.author.profilePicUrl} alt={post.author.displayName} data-ai-hint="profile picture" />
+              <AvatarImage src={post.author.photoURL} alt={post.author.displayName} data-ai-hint="profile picture" />
               <AvatarFallback>{post.author.displayName.charAt(0)}</AvatarFallback>
             </Avatar>
             <div>
@@ -66,6 +75,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                 <div className="text-sm text-muted-foreground">@{post.author.username}</div>
             </div>
         </Link>
+        <div className="text-sm text-muted-foreground">{timeAgo}</div>
       </div>
   )
 
@@ -81,7 +91,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
       <AuthorInfo />
 
       <div className="post-content space-y-4">
-        <p className="text-base leading-relaxed">{post.content}</p>
+        <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>
         {post.mediaUrl && (
             <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent">
                 <Image
@@ -97,17 +107,17 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
       <div className="mt-6 flex justify-around items-center text-sm font-medium">
           <Button variant="ghost" onClick={() => handleAction('Like')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Heart className="w-5 h-5" />
-              <span>12.5K</span>
+              <span>{post.likeCount || 0}</span>
           </Button>
            <Button variant="ghost" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />
-              <span>{post.comments?.length || 0}</span>
+              <span>{post.commentCount || 0}</span>
           </Button>
            <Button variant="ghost" onClick={() => handleAction('Share')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Share2 className="w-5 h-5" />
               <span>Share</span>
           </Button>
-          <Button onClick={(e) => { e.stopPropagation(); onGift(post); }} className="bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary">
+          <Button onClick={(e) => { e.stopPropagation(); onGift(post); }} className="bg-primary text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary">
               <Gift className="w-4 h-4 mr-2" />
               <span>Gift</span>
           </Button>

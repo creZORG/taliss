@@ -1,0 +1,136 @@
+
+import { db } from './firebase';
+import { 
+    collection, 
+    addDoc, 
+    getDocs, 
+    getDoc, 
+    doc, 
+    serverTimestamp, 
+    query, 
+    orderBy, 
+    limit,
+    Timestamp,
+    runTransaction,
+    increment,
+} from 'firebase/firestore';
+import { getUserProfile, UserProfile } from './user-service';
+import type { Post, Comment } from './types';
+
+
+// Helper to fetch author info for a post
+async function getAuthorForPost(postData: any): Promise<UserProfile> {
+    // Use a placeholder for deleted or missing users
+    const fallbackUser: UserProfile = {
+        uid: 'unknown',
+        displayName: 'Unknown User',
+        username: 'unknown',
+        photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=?',
+        email: '',
+    };
+    if (!postData.authorUid) {
+        return fallbackUser;
+    }
+    const author = await getUserProfile(postData.authorUid);
+    return author || fallbackUser;
+}
+
+// Create a new post
+export const createPost = async (authorUid: string, content: string): Promise<string> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const newPostDoc = await addDoc(postsCollectionRef, {
+        authorUid,
+        content,
+        likeCount: 0,
+        commentCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    });
+    return newPostDoc.id;
+};
+
+// Get a list of recent posts
+export const getPosts = async (postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(postLimit));
+    const querySnapshot = await getDocs(q);
+    
+    const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
+        const postData = doc.data();
+        const author = await getAuthorForPost(postData);
+        return {
+            id: doc.id,
+            author,
+            content: postData.content,
+            likeCount: postData.likeCount,
+            commentCount: postData.commentCount,
+            createdAt: postData.createdAt as Timestamp,
+            mediaUrl: postData.mediaUrl, // Add this if you support media
+        } as Post;
+    }));
+
+    return posts;
+};
+
+// Get a single post by its ID
+export const getPostById = async (postId: string): Promise<Post | null> => {
+    const postDocRef = doc(db, 'posts', postId);
+    const docSnap = await getDoc(postDocRef);
+
+    if (docSnap.exists()) {
+        const postData = docSnap.data();
+        const author = await getAuthorForPost(postData);
+        const comments = await getCommentsForPost(postId);
+        return {
+            id: docSnap.id,
+            author,
+            content: postData.content,
+            likeCount: postData.likeCount,
+            commentCount: postData.commentCount,
+            createdAt: postData.createdAt as Timestamp,
+            comments,
+        } as Post;
+    } else {
+        return null;
+    }
+};
+
+
+// Add a comment to a post
+export const addCommentToPost = async (postId: string, authorUid: string, content: string): Promise<void> => {
+    const postDocRef = doc(db, 'posts', postId);
+    const commentsCollectionRef = collection(postDocRef, 'comments');
+    
+    await runTransaction(db, async (transaction) => {
+        // Add the new comment
+        const newCommentRef = doc(commentsCollectionRef);
+        transaction.set(newCommentRef, {
+            authorUid,
+            content,
+            createdAt: serverTimestamp(),
+        });
+
+        // Atomically increment the comment count on the post
+        transaction.update(postDocRef, { commentCount: increment(1) });
+    });
+};
+
+// Get all comments for a post
+export const getCommentsForPost = async (postId: string): Promise<Comment[]> => {
+    const commentsCollectionRef = collection(db, 'posts', postId, 'comments');
+    const q = query(commentsCollectionRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+
+    const comments: Comment[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
+        const commentData = doc.data();
+        const author = await getAuthorForPost(commentData);
+        return {
+            id: doc.id,
+            author,
+            content: commentData.content,
+            createdAt: commentData.createdAt as Timestamp,
+        } as Comment;
+    }));
+    
+    return comments;
+}

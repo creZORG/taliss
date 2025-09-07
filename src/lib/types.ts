@@ -1,5 +1,10 @@
 
 
+import type { UserProfile } from './user-service';
+import type { Timestamp } from 'firebase/firestore';
+
+// Note: We are now using UserProfile from user-service as the primary user type
+// The old User type can be deprecated or kept for mock data compatibility.
 export interface User {
   id: string;
   username: string;
@@ -15,17 +20,19 @@ export interface User {
 
 export interface Comment {
     id: string;
-    author: User;
+    author: UserProfile; // Changed from User to UserProfile
     content: string;
-    createdAt: string;
+    createdAt: Timestamp; // Changed from string to Timestamp
 }
 
 export interface Post {
-  id:string;
-  author: User;
+  id: string;
+  author: UserProfile; // Changed from User to UserProfile
   content: string;
   mediaUrl?: string;
-  createdAt: string;
+  createdAt: Timestamp; // Changed from string to Timestamp
+  likeCount?: number;
+  commentCount?: number;
   'data-ai-hint'?: string;
   comments?: Comment[];
 }

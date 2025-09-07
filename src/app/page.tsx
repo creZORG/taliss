@@ -1,12 +1,13 @@
 
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
-import { mockMovements, mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
+import { mockMovements, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -15,12 +16,37 @@ import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
+import { getPosts } from '@/lib/post-service';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
-  const { user, loading } = useUser();
+  const { user, loading: userLoading } = useUser();
   const { toast } = useToast();
+  
+  const [posts, setPosts] = useState<PostType[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchPosts() {
+      try {
+        setPostsLoading(true);
+        const fetchedPosts = await getPosts();
+        setPosts(fetchedPosts);
+      } catch (error) {
+        console.error("Failed to fetch posts:", error);
+        toast({
+          title: "Error",
+          description: "Could not load the feed. Please try again later.",
+          variant: "destructive",
+        });
+      } finally {
+        setPostsLoading(false);
+      }
+    }
+    fetchPosts();
+  }, [toast]);
+
 
   const handleOpenGiftDialog = (post: PostType) => {
     setSelectedPost(post);
@@ -34,6 +60,8 @@ export default function Home() {
         variant: "destructive",
     });
   }
+
+  const loading = userLoading || postsLoading;
 
   if (loading) {
     return (
@@ -49,7 +77,9 @@ export default function Home() {
                 </Link>
                 <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
             </nav>
-            <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
+            <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
+                <Link href="/create-post">Create Post</Link>
+            </Button>
           </aside>
           <main className="flex-1 px-4 py-8 md:px-8">
               <PostFeedSkeleton />
@@ -118,10 +148,19 @@ export default function Home() {
                 </Link>
                 <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
             </nav>
-            <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
+             <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
+                <Link href="/create-post">Create Post</Link>
+            </Button>
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
-            <PostFeed posts={mockPosts} onGift={handleOpenGiftDialog} />
+            {posts.length > 0 ? (
+                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+            ) : (
+                <div className="text-center py-16 text-muted-foreground">
+                    <h3 className="text-xl font-semibold">The feed is quiet...</h3>
+                    <p>Be the first to post something or follow other users to see their posts here.</p>
+                </div>
+            )}
         </main>
         <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
            <Card>
@@ -167,7 +206,9 @@ export default function Home() {
           <div className="flex justify-around">
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
             <Button variant="ghost" size="icon"><Compass /></Button>
-            <Button variant="ghost" size="icon"><PlusCircle /></Button>
+             <Button asChild variant="ghost" size="icon">
+                <Link href="/create-post"><PlusCircle /></Link>
+            </Button>
             <Link href="/messages">
                 <Button variant="ghost" size="icon"><MessageSquare /></Button>
             </Link>

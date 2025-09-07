@@ -2,8 +2,13 @@
 
 import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
-// import { optimizeGasFees } from '@/ai/flows/optimize-gas-fees'; // This would be the real import
+import { createPost, addCommentToPost } from '@/lib/post-service';
+import { revalidatePath } from 'next/cache';
+import { auth } from '@/lib/firebase-admin'; // Use admin SDK for server actions
+import { cookies } from 'next/headers';
 
+
+// --- GAS OPTIMIZER ---
 const OptimizeGasFeesInputSchema = z.object({
   urgencyLevel: z.enum(['low', 'medium', 'high']),
 });
@@ -45,12 +50,12 @@ const mockOptimizeGasFees = async (input: { urgencyLevel: UrgencyLevel }): Promi
   }
 };
 
-type FormState = {
+type GasFormState = {
   suggestion: Suggestion | null;
   error: string | null;
 }
 
-export async function getGasFeeSuggestion(prevState: FormState, formData: FormData): Promise<FormState> {
+export async function getGasFeeSuggestion(prevState: GasFormState, formData: FormData): Promise<GasFormState> {
   const validatedFields = OptimizeGasFeesInputSchema.safeParse({
     urgencyLevel: formData.get('urgencyLevel'),
   });
@@ -63,12 +68,6 @@ export async function getGasFeeSuggestion(prevState: FormState, formData: FormDa
   }
 
   try {
-    // In a real scenario, you would call the Genkit flow:
-    // const suggestion = await optimizeGasFees({
-    //   ...validatedFields.data,
-    //   currentGasPrice: 25, // This would be fetched from a real-time service
-    //   transactionType: 'gifting',
-    // });
     const suggestion = await mockOptimizeGasFees(validatedFields.data);
     
     return { suggestion, error: null };
@@ -79,4 +78,87 @@ export async function getGasFeeSuggestion(prevState: FormState, formData: FormDa
       suggestion: null,
     };
   }
+}
+
+// --- POST CREATION ---
+
+const createPostSchema = z.object({
+  content: z.string().min(1, "Post content cannot be empty.").max(500, "Post content is too long."),
+});
+
+type PostFormState = {
+  message: string | null;
+  error: string | null;
+}
+
+export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
+  const sessionCookie = cookies().get('session')?.value;
+  if (!sessionCookie) {
+    return { message: null, error: 'You must be logged in to create a post.' };
+  }
+
+  try {
+    const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+    const authorUid = decodedToken.uid;
+    
+    const validatedFields = createPostSchema.safeParse({
+      content: formData.get('content'),
+    });
+
+    if (!validatedFields.success) {
+      return {
+        message: null,
+        error: validatedFields.error.flatten().fieldErrors.content?.[0] || 'Invalid post content.',
+      };
+    }
+
+    await createPost(authorUid, validatedFields.data.content);
+    
+    revalidatePath('/'); // Revalidate the homepage feed
+    return { message: 'Post created successfully!', error: null };
+
+  } catch (error) {
+    console.error("Error creating post:", error);
+    return { message: null, error: 'An unexpected error occurred while creating the post.' };
+  }
+}
+
+// --- COMMENT CREATION ---
+
+const createCommentSchema = z.object({
+    content: z.string().min(1, "Comment cannot be empty.").max(500, "Comment is too long."),
+    postId: z.string(),
+});
+
+type CommentFormState = {
+    error: string | null;
+}
+
+export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { error: 'You must be logged in to comment.' };
+    }
+
+    const validatedFields = createCommentSchema.safeParse({
+        content: formData.get('content'),
+        postId: formData.get('postId'),
+    });
+
+    if (!validatedFields.success) {
+        return { error: 'Invalid comment data.' };
+    }
+
+    try {
+        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const authorUid = decodedToken.uid;
+
+        await addCommentToPost(validatedFields.data.postId, authorUid, validatedFields.data.content);
+
+        revalidatePath(`/post/${validatedFields.data.postId}`);
+        return { error: null };
+    } catch (error) {
+        console.error("Error adding comment:", error);
+        return { error: 'Failed to add comment.' };
+    }
 }

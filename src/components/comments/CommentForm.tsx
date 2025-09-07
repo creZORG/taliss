@@ -1,57 +1,77 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useFormState, useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { mockUser } from '@/lib/mock-data';
+import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Send } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
+import { handleAddComment } from '@/app/actions';
+import { useEffect, useRef } from 'react';
 
 interface CommentFormProps {
-  onSubmit: (content: string) => void;
+  postId: string;
 }
 
-export default function CommentForm({ onSubmit }: CommentFormProps) {
-  const [content, setContent] = useState('');
+const initialState = {
+  error: null,
+};
+
+function SubmitButton() {
+    const { pending } = useFormStatus();
+    return (
+        <Button type="submit" disabled={pending}>
+            {pending ? <Loader2 className="animate-spin"/> : <Send />}
+            Post Comment
+        </Button>
+    )
+}
+
+export default function CommentForm({ postId }: CommentFormProps) {
+  const [state, formAction] = useFormState(handleAddComment, initialState);
+  const { profile, loading } = useUser();
   const { toast } = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!content.trim()) return;
-    
-    // Optimistically update UI via parent
-    onSubmit(content);
-    
-    // Clear the textarea
-    setContent('');
+  useEffect(() => {
+    if (state.error) {
+        toast({
+            title: "Error",
+            description: state.error,
+            variant: "destructive",
+        });
+    } else if (!state.error && formRef.current) {
+        // Successfully submitted
+        formRef.current.reset();
+    }
+  }, [state, toast]);
 
-    // Show toast as placeholder for backend call
-    toast({
-      title: "Comment Submitted",
-      description: "Your comment has been posted (frontend simulation).",
-    });
-  };
-
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+  
+  if (!profile) {
+    return <p className="text-sm text-muted-foreground">Please log in to comment.</p>
+  }
+  
   return (
-    <form onSubmit={handleSubmit} className="flex items-start gap-4">
+    <form ref={formRef} action={formAction} className="flex items-start gap-4">
        <Avatar className="h-10 w-10 border-2 border-primary">
-          <AvatarImage src={mockUser.profilePicUrl} alt={mockUser.displayName} data-ai-hint="profile picture" />
-          <AvatarFallback>{mockUser.displayName.charAt(0)}</AvatarFallback>
+          <AvatarImage src={profile.photoURL!} alt={profile.displayName!} data-ai-hint="profile picture" />
+          <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
       </Avatar>
       <div className="flex-1 space-y-2">
+        <input type="hidden" name="postId" value={postId} />
         <Textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
+          name="content"
           placeholder="Add a comment..."
           className="w-full"
+          required
         />
         <div className="flex justify-end">
-            <Button type="submit" disabled={!content.trim()}>
-                <Send className="mr-2" />
-                Post Comment
-            </Button>
+            <SubmitButton />
         </div>
       </div>
     </form>
