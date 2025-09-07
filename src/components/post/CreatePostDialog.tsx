@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import type { PostType } from '@/lib/types';
 import { createPost } from '@/lib/post-service';
 import * as z from 'zod';
+import { auth } from '@/lib/firebase';
 
 
 const initialState = {
@@ -79,8 +80,9 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     
-    if (!user) {
-        toast({ title: 'Error', description: 'You must be logged in to post.', variant: 'destructive' });
+    // Crucial check to prevent race condition
+    if (!auth.currentUser) {
+        toast({ title: 'Error', description: 'Authentication still loading. Please try again in a moment.', variant: 'destructive' });
         return;
     }
 

@@ -3,7 +3,6 @@
 
 import { z } from 'zod';
 import type { UrgencyLevel, PostType } from '@/lib/types';
-import { createPost, addCommentToPost } from '@/lib/post-service';
 import { revalidatePath } from 'next/cache';
 import { auth as adminAuth } from '@/lib/firebase-admin'; // Keep admin for other potential actions
 import { followUser, unfollowUser, getUserProfileOnce } from '@/lib/user-service';
@@ -84,15 +83,6 @@ export async function getGasFeeSuggestion(prevState: GasFormState, formData: For
 
 // --- POST CREATION ---
 
-// This schema is now only for server-side revalidation trigger.
-// The actual data creation and validation will happen on the client before calling this.
-const createPostSchemaBase = z.object({
-  // We don't need to re-validate everything here,
-  // as the client service function will do it.
-  // We just need to know it's a valid call.
-});
-
-
 type PostFormState = {
   message: string | null;
   error: string | null;
@@ -101,19 +91,13 @@ type PostFormState = {
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
   // Server action is now primarily a trigger for revalidation.
   // The actual post creation logic is in `post-service` and called from the client component.
-  // This simplifies authentication significantly.
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) {
-    return { message: null, error: 'You must be logged in to post.' };
-  }
-  
+  // The client-side function `createPost` already ensures the user is logged in.
   try {
-     // You might do some simple validation here if needed, but the main logic is on the client.
     revalidatePath('/'); // Revalidate the homepage feed
     return { message: 'Post created successfully!', error: null };
   } catch (error) {
     console.error("Error in create post action:", error);
-    return { message: null, error: 'An unexpected error occurred while creating the post.' };
+    return { message: null, error: 'An unexpected error occurred while revalidating the feed.' };
   }
 }
 
@@ -131,16 +115,11 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
     const validatedFields = createCommentSchema.safeParse({
         postId: formData.get('postId'),
     });
-    const sessionCookie = cookies().get('session')?.value;
-
-    if (!sessionCookie) {
-      return { error: 'You must be logged in to comment.' };
-    }
 
     if (!validatedFields.success) {
         return { error: 'Invalid comment data.' };
     }
-
+     // The client-side function `addCommentToPost` already ensures the user is logged in.
     try {
         revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };

@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Loader2, Send } from 'lucide-react';
 import { handleAddComment } from '@/app/actions';
 import { addCommentToPost } from '@/lib/post-service';
+import { auth } from '@/lib/firebase';
 
 interface CommentFormProps {
   postId: string;
@@ -60,8 +61,8 @@ export default function CommentForm({ postId }: CommentFormProps) {
     const formData = new FormData(event.currentTarget);
     const content = contentRef.current?.value;
 
-    if (!user) {
-        toast({ title: 'Error', description: 'You must be logged in to comment.', variant: 'destructive' });
+    if (!auth.currentUser) {
+        toast({ title: 'Error', description: 'Authentication still loading. Please try again in a moment.', variant: 'destructive' });
         return;
     }
     if (!content || content.trim() === '') {
@@ -87,7 +88,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
       console.error("Error creating comment:", error);
       toast({
         title: "Error",
-        description: "An unexpected error occurred.",
+        description: (error as Error).message || "An unexpected error occurred.",
         variant: "destructive",
       });
     }
