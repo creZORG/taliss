@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 
 // In a real app, this would come from a global state/context or Firebase
@@ -54,92 +55,110 @@ export default function WalletPage() {
                     <Badge isPointsPhase={IS_POINTS_PHASE} />
                 </div>
             </CardHeader>
-            <CardContent className="mt-4 grid gap-8 md:grid-cols-2">
-                {/* Balances Section */}
-                <div className="space-y-6">
-                    <h2 className="text-lg font-semibold text-foreground">Balances</h2>
-                    <div className="space-y-4">
-                        {/* Airdrop Points Card */}
-                        <Card className={cn("border-2", IS_POINTS_PHASE ? "border-primary shadow-neon-primary" : "border-border")}>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium flex items-center gap-2"><Award className="text-primary" /> Airdrop Points</CardTitle>
-                                <Trophy className="h-4 w-4 text-muted-foreground" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-4xl font-bold">{points.toLocaleString()} PTS</div>
-                                <p className="text-xs text-muted-foreground">
-                                    Your current rank: #{rank}
-                                </p>
-                            </CardContent>
-                        </Card>
-                        {/* Main Token Card */}
-                         <Card className={cn("border-2", !IS_POINTS_PHASE ? "border-primary shadow-neon-primary" : "border-border")}>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium flex items-center gap-2"><Coins className={cn(!IS_POINTS_PHASE && "text-primary")} /> Mnyama Token</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-4xl font-bold">{nyamaBalance.toFixed(2)} $NYAMA</div>
-                                <p className="text-xs text-muted-foreground">
-                                    $0.00 USD
-                                </p>
-                            </CardContent>
-                        </Card>
-                         {/* Testnet Token Card */}
-                        <Card>
-                            <CardHeader className="flex flex-row items-center justify-between pb-2">
-                                <CardTitle className="text-sm font-medium flex items-center gap-2"><Gift /> Testnet Gift Tokens</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{testnetTokenBalance.toFixed(2)} PTKN</div>
-                                <p className="text-xs text-muted-foreground">
-                                    Used for gifting during points phase
-                                </p>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Button className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
-                            <Send className="mr-2" /> Withdraw
-                        </Button>
-                        <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
-                            <ArrowLeftRight className="mr-2" /> Swap
-                        </Button>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="secondary" className="w-full">
-                                    Deposit <ChevronDown className="ml-2" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuItem onClick={handleBackendRequired}>From Exchange</DropdownMenuItem>
-                                <DropdownMenuItem onClick={handleBackendRequired}>From another wallet</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </div>
-
-                {/* History and Stats Section */}
-                <div className="space-y-8">
-                     <Card className="bg-card/50">
-                        <CardHeader className="pb-4">
-                            <CardTitle className="flex items-center gap-2"><ShieldCheck className="text-accent" /> Identity Score</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <div className="text-3xl font-bold text-accent">9.8/10</div>
-                                    <p className="text-sm text-muted-foreground">Humanity Score</p>
-                                </div>
-                                <Button variant="outline" size="sm" onClick={handleBackendRequired}>View Details</Button>
+            <CardContent className="mt-4">
+                <Tabs defaultValue="testnet" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="testnet">Testnet</TabsTrigger>
+                        <TabsTrigger value="mainnet" disabled>Mainnet</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="testnet" className="mt-6 grid gap-8 md:grid-cols-2">
+                        {/* Balances Section */}
+                        <div className="space-y-6">
+                            <h2 className="text-lg font-semibold text-foreground">Balances</h2>
+                            <div className="space-y-4">
+                                {/* Airdrop Points Card */}
+                                <Card className={cn("border-2", IS_POINTS_PHASE ? "border-primary shadow-neon-primary" : "border-border")}>
+                                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                        <CardTitle className="text-sm font-medium flex items-center gap-2"><Award className="text-primary" /> Airdrop Points</CardTitle>
+                                        <Trophy className="h-4 w-4 text-muted-foreground" />
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="text-4xl font-bold">{points.toLocaleString()} PTS</div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Your current rank: #{rank}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                {/* Main Token Card */}
+                                <Card className={cn("border-2", !IS_POINTS_PHASE ? "border-primary shadow-neon-primary" : "border-border")}>
+                                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                        <CardTitle className="text-sm font-medium flex items-center gap-2"><Coins className={cn(!IS_POINTS_PHASE && "text-primary")} /> Mnyama Token</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="text-4xl font-bold">{nyamaBalance.toFixed(2)} $NYAMA</div>
+                                        <p className="text-xs text-muted-foreground">
+                                            $0.00 USD
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                {/* Testnet Token Card */}
+                                <Card>
+                                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                        <CardTitle className="text-sm font-medium flex items-center gap-2"><Gift /> Testnet Gift Tokens</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="text-2xl font-bold">{testnetTokenBalance.toFixed(2)} PTKN</div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Used for gifting during points phase
+                                        </p>
+                                    </CardContent>
+                                </Card>
                             </div>
-                             <p className="mt-2 text-xs text-muted-foreground">
-                                A high score increases your points multiplier. Complete quests to improve it.
+
+                            <div className="flex gap-2">
+                                <Button className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
+                                    <Send className="mr-2" /> Withdraw
+                                </Button>
+                                <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
+                                    <ArrowLeftRight className="mr-2" /> Swap
+                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="secondary" className="w-full">
+                                            Deposit <ChevronDown className="ml-2" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-56">
+                                        <DropdownMenuItem onClick={handleBackendRequired}>From Exchange</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={handleBackendRequired}>From another wallet</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        </div>
+
+                        {/* History and Stats Section */}
+                        <div className="space-y-8">
+                            <Card className="bg-card/50">
+                                <CardHeader className="pb-4">
+                                    <CardTitle className="flex items-center gap-2"><ShieldCheck className="text-accent" /> Identity Score</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <div className="text-3xl font-bold text-accent">9.8/10</div>
+                                            <p className="text-sm text-muted-foreground">Humanity Score</p>
+                                        </div>
+                                        <Button variant="outline" size="sm" onClick={handleBackendRequired}>View Details</Button>
+                                    </div>
+                                    <p className="mt-2 text-xs text-muted-foreground">
+                                        A high score increases your points multiplier. Complete quests to improve it.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                            <TransactionHistory transactions={mockTransactions} />
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="mainnet">
+                        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center mt-6">
+                            <h3 className="text-xl font-bold">Mainnet is Coming Soon</h3>
+                            <p className="text-muted-foreground mt-2">
+                                The ability to use real $NYAMA tokens will be available after the Token Generation Event (TGE).
+                                <br />
+                                Keep earning points to qualify for the airdrop!
                             </p>
-                        </CardContent>
-                    </Card>
-                    <TransactionHistory transactions={mockTransactions} />
-                </div>
+                        </div>
+                    </TabsContent>
+                </Tabs>
             </CardContent>
         </Card>
         </div>
