@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername } from '@/lib/user-service';
+import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 
@@ -251,15 +251,15 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
             return { error: 'Target user not found.' };
         }
 
-        await followUser(followerId, targetUserId);
+        const { isPending } = await followUser(followerId, targetUserId);
 
         // Create a notification for the user who was followed
         await createNotification({
             recipientUid: targetUserId,
             actorUid: followerId,
-            type: 'follow',
+            type: isPending ? 'follow_request' : 'follow',
             entityId: followerId,
-            entityUrl: `/profile/${targetUser.username}`,
+            entityUrl: `/profile/${targetUser.username}`, // Maybe change to logged in user profile
         });
         
         revalidatePath(`/profile/${targetUser.username}`);
@@ -301,6 +301,48 @@ export async function handleUnfollowUser(prevState: FollowFormState, formData: F
         return { error: 'Failed to unfollow user.' };
     }
 }
+
+// -- FOLLOW REQUEST ACTIONS --
+const followRequestSchema = z.object({
+    requesterId: z.string().min(1),
+    targetUserId: z.string().min(1),
+})
+
+type FollowRequestState = { error: string | null }
+
+export async function handleApproveFollowRequest(prevState: FollowRequestState, formData: FormData): Promise<FollowRequestState> {
+    const validatedFields = followRequestSchema.safeParse(Object.fromEntries(formData));
+    if (!validatedFields.success) {
+        return { error: 'Invalid data' };
+    }
+
+    try {
+        const { requesterId, targetUserId } = validatedFields.data;
+        await approveFollowRequest(requesterId, targetUserId);
+        // Revalidating the target user's (your own) notifications will happen automatically via listener
+        return { error: null };
+    } catch(e) {
+        console.error(e);
+        return { error: "Failed to approve request." };
+    }
+}
+
+export async function handleDeclineFollowRequest(prevState: FollowRequestState, formData: FormData): Promise<FollowRequestState> {
+    const validatedFields = followRequestSchema.safeParse(Object.fromEntries(formData));
+    if (!validatedFields.success) {
+        return { error: 'Invalid data' };
+    }
+
+    try {
+        const { requesterId, targetUserId } = validatedFields.data;
+        await declineFollowRequest(requesterId, targetUserId);
+        return { error: null };
+    } catch(e) {
+        console.error(e);
+        return { error: "Failed to decline request." };
+    }
+}
+
 
 // --- PROFILE UPDATE ---
 
@@ -386,3 +428,5 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
         return { message: null, error: error.message || 'Failed to update username.' };
     }
 }
+
+    

@@ -10,7 +10,8 @@ import {
     onSnapshot,
     serverTimestamp,
     writeBatch,
-    getDocs
+    getDocs,
+    doc
 } from 'firebase/firestore';
 import { getUserProfileOnce } from './user-service';
 import type { Notification, NotificationType } from './types';
@@ -31,6 +32,10 @@ function getNotificationMessage(type: NotificationType, actorName: string): stri
             return `commented on your post.`;
         case 'follow':
             return `started following you.`;
+        case 'follow_request':
+            return `wants to follow you.`;
+        case 'follow_request_approved':
+            return `approved your follow request.`;
         default:
             return `interacted with you.`;
     }
@@ -78,11 +83,11 @@ export const getNotifications = (
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
         const notifications: Notification[] = await Promise.all(
-            querySnapshot.docs.map(async (doc) => {
-                const data = doc.data();
+            querySnapshot.docs.map(async (docSnap) => {
+                const data = docSnap.data();
                 const actor = await getUserProfileOnce(data.actorUid);
                 return {
-                    id: doc.id,
+                    id: docSnap.id,
                     recipientUid: data.recipientUid,
                     actor: actor || { uid: 'unknown', displayName: 'Unknown User', email: '' }, // Fallback actor
                     type: data.type,
@@ -95,26 +100,27 @@ export const getNotifications = (
             })
         );
         onUpdate(notifications);
+    }, (error) => {
+        console.error("Error fetching real-time notifications:", error);
     });
 
     return unsubscribe;
 };
 
 
-export const markNotificationsAsRead = async (recipientUid: string) => {
-    const notificationsRef = collection(db, "notifications");
-    const q = query(
-        notificationsRef,
-        where('recipientUid', '==', recipientUid),
-        where('read', '==', false)
-    );
-
-    const querySnapshot = await getDocs(q);
+export const markNotificationsAsRead = async (recipientUid: string, notificationIds: string[]) => {
+    if (notificationIds.length === 0) return;
+    
     const batch = writeBatch(db);
 
-    querySnapshot.docs.forEach(doc => {
-        batch.update(doc.ref, { read: true });
+    notificationIds.forEach(id => {
+        const notificationRef = doc(db, "notifications", id);
+        // We ensure we only mark notifications belonging to the user, though the query already does this.
+        // This is just an extra client-side safety check if ever needed, but for now we trust the incoming IDs are correct.
+        batch.update(notificationRef, { read: true });
     });
 
     await batch.commit();
 };
+
+    

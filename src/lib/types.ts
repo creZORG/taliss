@@ -1,3 +1,4 @@
+
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -60,7 +61,7 @@ export interface Transaction {
   status: 'Confirmed' | 'Pending' | 'Failed';
 }
 
-export type NotificationType = 'follow' | 'like' | 'comment' | 'reply' | 'gift';
+export type NotificationType = 'follow' | 'like' | 'comment' | 'reply' | 'gift' | 'follow_request' | 'follow_request_approved';
 
 export interface Notification {
   id: string;
@@ -121,3 +122,5 @@ export interface ChatConversation {
     description: string;
     messages: ChatMessage[];
 }
+
+    

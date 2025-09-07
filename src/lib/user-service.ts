@@ -1,6 +1,7 @@
 
 import { db } from './firebase';
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
+import { createNotification } from './notification-service';
 
 export interface UserProfile {
     uid: string;
@@ -21,6 +22,7 @@ export interface UserProfile {
     followingCount?: number;
     followers?: string[]; // Array of UIDs
     following?: string[]; // Array of UIDs
+    pendingFollowers?: string[]; // Array of UIDs for private accounts
 }
 
 // Function to create a user profile document in Firestore
@@ -70,6 +72,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 followingCount: 0,
                 followers: [],
                 following: [],
+                pendingFollowers: [],
                 createdAt: now,
                 updatedAt: now,
             };
@@ -210,27 +213,39 @@ export const updateUsername = async (uid: string, newUsername: string): Promise<
 
 // --- Follow/Unfollow Logic ---
 
-export const followUser = async (followerId: string, followingId: string) => {
+export const followUser = async (followerId: string, followingId: string): Promise<{isPending: boolean}> => {
     if (followerId === followingId) {
         throw new Error("Cannot follow yourself.");
     }
-    const batch = writeBatch(db);
 
-    // Add followingId to the follower's "following" list
-    const followerRef = doc(db, 'users', followerId);
-    batch.update(followerRef, {
-        following: arrayUnion(followingId),
-        followingCount: increment(1)
-    });
-    
-    // Add followerId to the following's "followers" list
     const followingRef = doc(db, 'users', followingId);
-    batch.update(followingRef, {
-        followers: arrayUnion(followerId),
-        followerCount: increment(1)
-    });
+    const followingDoc = await getDoc(followingRef);
+    const followingData = followingDoc.data() as UserProfile;
 
-    await batch.commit();
+    if (followingData.isPrivate) {
+        // Send follow request
+        await updateDoc(followingRef, {
+            pendingFollowers: arrayUnion(followerId)
+        });
+        return { isPending: true };
+    } else {
+        // Follow directly
+        const batch = writeBatch(db);
+        const followerRef = doc(db, 'users', followerId);
+        
+        batch.update(followerRef, {
+            following: arrayUnion(followingId),
+            followingCount: increment(1)
+        });
+        
+        batch.update(followingRef, {
+            followers: arrayUnion(followerId),
+            followerCount: increment(1)
+        });
+
+        await batch.commit();
+        return { isPending: false };
+    }
 }
 
 
@@ -254,6 +269,49 @@ export const unfollowUser = async (followerId: string, followingId: string) => {
     await batch.commit();
 }
 
+export const approveFollowRequest = async (requesterId: string, targetUserId: string) => {
+    const batch = writeBatch(db);
+
+    const targetUserRef = doc(db, 'users', targetUserId);
+    const requesterRef = doc(db, 'users', requesterId);
+
+    // 1. Remove from pending, add to followers, increment follower count for target user
+    batch.update(targetUserRef, {
+        pendingFollowers: arrayRemove(requesterId),
+        followers: arrayUnion(requesterId),
+        followerCount: increment(1)
+    });
+    
+    // 2. Add to following, increment following count for requester
+    batch.update(requesterRef, {
+        following: arrayUnion(targetUserId),
+        followingCount: increment(1)
+    });
+    
+    // 3. (Optional but good) Delete the 'follow_request' notification
+    // This is complex to do here, better to handle on client by just not showing it.
+    // Or, create a cloud function to clean up notifications.
+
+    // 4. Create an "approved" notification for the requester
+    await createNotification({
+        recipientUid: requesterId,
+        actorUid: targetUserId,
+        type: 'follow_request_approved',
+        entityId: targetUserId,
+    });
+
+    await batch.commit();
+}
+
+
+export const declineFollowRequest = async (requesterId: string, targetUserId: string) => {
+    const targetUserRef = doc(db, 'users', targetUserId);
+    await updateDoc(targetUserRef, {
+        pendingFollowers: arrayRemove(requesterId)
+    });
+}
+
+
 // Get a list of UIDs of users that a specific user is following
 export const getFollowing = async (uid: string): Promise<string[]> => {
     const user = await getUserProfileOnce(uid);
@@ -265,3 +323,5 @@ export const getFollowers = async (uid: string): Promise<string[]> => {
     const user = await getUserProfileOnce(uid);
     return user?.followers || [];
 }
+
+    
