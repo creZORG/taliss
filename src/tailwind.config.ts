@@ -10,9 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Poppins"', 'sans-serif'],
-        body: ['"Poppins"', 'sans-serif'],
-        headline: ['"Poppins"', 'sans-serif'],
+        sans: ['"Orbitron"', 'sans-serif'],
+        body: ['"Orbitron"', 'sans-serif'],
+        headline: ['"Orbitron"', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
@@ -94,6 +94,10 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+      boxShadow: {
+        'neon-primary': '0 0 5px hsl(var(--primary)), 0 0 10px hsl(var(--primary))',
+        'neon-accent': '0 0 5px hsl(var(--accent)), 0 0 10px hsl(var(--accent))',
+      }
     },
   },
   plugins: [require('tailwindcss-animate')],

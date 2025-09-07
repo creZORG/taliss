@@ -13,10 +13,10 @@ import { mockUser } from '@/lib/mock-data';
 
 export default function Header() {
   return (
-    <header className="bg-gradient-to-r from-gray-900 to-gray-800 shadow-lg py-4 px-6 md:px-12 flex justify-between items-center rounded-b-lg">
+    <header className="bg-gradient-to-r from-card to-background/50 shadow-lg py-4 px-6 md:px-12 flex justify-between items-center rounded-b-lg border-b border-border">
       <div className="flex items-center space-x-2">
           <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-          <span className="text-xs text-yellow-500 font-semibold uppercase tracking-wider">Loom Coin</span>
+          <span className="text-xs text-accent font-semibold uppercase tracking-wider">Loom Coin</span>
       </div>
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex space-x-4">
@@ -26,7 +26,7 @@ export default function Header() {
         </nav>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200">Wallet</Button>
+            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200 shadow-neon-primary">Wallet</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
@@ -38,7 +38,7 @@ export default function Header() {
                         width={36}
                         height={36}
                         alt="User Avatar"
-                        className="rounded-full"
+                        className="rounded-full border-2 border-accent"
                         data-ai-hint={mockUser['data-ai-hint']}
                     />
                     <div>
