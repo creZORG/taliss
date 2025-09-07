@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createUserProfile, getUserProfile } from '@/lib/user-service';
+import { createUserProfile, getUserProfileOnce } from '@/lib/user-service';
 
 
 const loginSchema = z.object({
@@ -95,7 +95,6 @@ export default function AuthForm() {
         email: data.email,
         displayName: data.displayName,
         username: data.username,
-        theme: 'system', // Default theme
       });
 
       toast({
@@ -121,15 +120,13 @@ export default function AuthForm() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      const existingProfile = await getUserProfile(user.uid);
+      const existingProfile = await getUserProfileOnce(user.uid);
       
       if (!existingProfile) {
         await createUserProfile(user.uid, {
             email: user.email!,
-            displayName: user.displayName || 'Google User',
-            username: user.email!.split('@')[0].replace(/[^a-zA-Z0-9_]/g, ''),
-            theme: 'system',
-            photoURL: user.photoURL
+            displayName: user.displayName || undefined,
+            photoURL: user.photoURL || undefined,
         });
       }
       

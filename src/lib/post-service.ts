@@ -14,12 +14,12 @@ import {
     runTransaction,
     increment,
 } from 'firebase/firestore';
-import { getUserProfile, UserProfile } from './user-service';
+import { getUserProfileOnce, UserProfile } from './user-service';
 import type { Post, Comment } from './types';
 
 
 // Helper to fetch author info for a post
-async function getAuthorForPost(postData: any): Promise<UserProfile> {
+async function getAuthorForPost(authorUid: string): Promise<UserProfile> {
     // Use a placeholder for deleted or missing users
     const fallbackUser: UserProfile = {
         uid: 'unknown',
@@ -28,10 +28,10 @@ async function getAuthorForPost(postData: any): Promise<UserProfile> {
         photoURL: 'https://placehold.co/100x100/374151/FFFFFF?text=?',
         email: '',
     };
-    if (!postData.authorUid) {
+    if (!authorUid) {
         return fallbackUser;
     }
-    const author = await getUserProfile(postData.authorUid);
+    const author = await getUserProfileOnce(authorUid);
     return author || fallbackUser;
 }
 
@@ -57,7 +57,7 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
     
     const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
         const postData = doc.data();
-        const author = await getAuthorForPost(postData);
+        const author = await getAuthorForPost(postData.authorUid);
         return {
             id: doc.id,
             author,
@@ -79,7 +79,7 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
 
     if (docSnap.exists()) {
         const postData = docSnap.data();
-        const author = await getAuthorForPost(postData);
+        const author = await getAuthorForPost(postData.authorUid);
         const comments = await getCommentsForPost(postId);
         return {
             id: docSnap.id,
@@ -123,7 +123,7 @@ export const getCommentsForPost = async (postId: string): Promise<Comment[]> => 
 
     const comments: Comment[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
         const commentData = doc.data();
-        const author = await getAuthorForPost(commentData);
+        const author = await getAuthorForPost(commentData.authorUid);
         return {
             id: doc.id,
             author,

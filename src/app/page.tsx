@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -21,7 +20,7 @@ import { getPosts } from '@/lib/post-service';
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
-  const { user, loading: userLoading } = useUser();
+  const { user, profile, loading: userLoading } = useUser();
   const { toast } = useToast();
   
   const [posts, setPosts] = useState<PostType[]>([]);
@@ -49,6 +48,14 @@ export default function Home() {
 
 
   const handleOpenGiftDialog = (post: PostType) => {
+    if (!user) {
+        toast({
+            title: "Authentication Required",
+            description: "You must be logged in to send a gift.",
+            variant: "destructive",
+        });
+        return;
+    }
     setSelectedPost(post);
     setIsGiftDialogOpen(true);
   };
@@ -63,77 +70,83 @@ export default function Home() {
 
   const loading = userLoading || postsLoading;
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
-        <Header />
-         <div className="flex flex-1">
-          <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-            <nav className="flex flex-col gap-2">
-                <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
-                <Link href="/messages">
+  const renderWelcomeOrLoading = () => {
+    if (userLoading) {
+      return (
+         <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+          <Header />
+           <div className="flex flex-1">
+            <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
+              <nav className="flex flex-col gap-2">
+                  <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
+                  <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
                   <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
-                </Link>
-                <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
-            </nav>
-            <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
-                <Link href="/create-post">Create Post</Link>
-            </Button>
-          </aside>
-          <main className="flex-1 px-4 py-8 md:px-8">
-              <PostFeedSkeleton />
-          </main>
-           <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
-             <Card>
-                <CardHeader>
-                    <CardTitle>People you may know</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {[...Array(3)].map((_, i) => (
-                         <div key={i} className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <Avatar>
-                                    <AvatarFallback />
-                                </Avatar>
-                                <div>
-                                    <p className="font-semibold" />
-                                    <p className="text-sm text-muted-foreground" />
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </CardContent>
-           </Card>
-           </aside>
+                  <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
+              </nav>
+              <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
+                  <Link href="/create-post">Create Post</Link>
+              </Button>
+            </aside>
+            <main className="flex-1 px-4 py-8 md:px-8">
+                <PostFeedSkeleton />
+            </main>
+             <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
+               <Card>
+                  <CardHeader>
+                      <CardTitle>People you may know</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      {[...Array(3)].map((_, i) => (
+                           <div key={i} className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                  <Avatar>
+                                      <AvatarFallback />
+                                  </Avatar>
+                                  <div>
+                                      <p className="font-semibold" />
+                                      <p className="text-sm text-muted-foreground" />
+                                  </div>
+                              </div>
+                          </div>
+                      ))}
+                  </CardContent>
+             </Card>
+             </aside>
+          </div>
         </div>
-      </div>
-    )
-  }
+      )
+    }
 
-  if (!user) {
     return (
         <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background text-foreground text-center p-4">
-            <Card className="max-w-lg">
-                <CardHeader>
-                    <CardTitle className="text-3xl font-bold text-primary">Welcome to Mnyama</CardTitle>
-                    <CardDescription>The social gifting platform for creators.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <p>
-                        It looks like you're not logged in. Please log in or sign up to view the feed and start interacting with the community.
-                    </p>
-                    <Button asChild size="lg">
-                        <Link href="/login">
-                            <LogIn className="mr-2" />
-                            Login or Sign Up
-                        </Link>
-                    </Button>
-                </CardContent>
-            </Card>
+            <Header />
+            <main className="flex-1 flex items-center justify-center">
+                <Card className="max-w-lg">
+                    <CardHeader>
+                        <CardTitle className="text-3xl font-bold text-primary">Welcome to Mnyama</CardTitle>
+                        <CardDescription>The social gifting platform for creators.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <p>
+                            It looks like you're not logged in. Please log in or sign up to view the feed and start interacting with the community.
+                        </p>
+                        <Button asChild size="lg">
+                            <Link href="/login">
+                                <LogIn className="mr-2" />
+                                Login or Sign Up
+                            </Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </main>
         </div>
     );
   }
+
+  if (!user || !profile) {
+      return renderWelcomeOrLoading();
+  }
+
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
@@ -153,13 +166,15 @@ export default function Home() {
             </Button>
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
-            {posts.length > 0 ? (
-                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
-            ) : (
-                <div className="text-center py-16 text-muted-foreground">
-                    <h3 className="text-xl font-semibold">The feed is quiet...</h3>
-                    <p>Be the first to post something or follow other users to see their posts here.</p>
-                </div>
+            {postsLoading ? <PostFeedSkeleton/> : (
+              posts.length > 0 ? (
+                  <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+              ) : (
+                  <div className="text-center py-16 text-muted-foreground">
+                      <h3 className="text-xl font-semibold">The feed is quiet...</h3>
+                      <p>Be the first to post something or follow other users to see their posts here.</p>
+                  </div>
+              )
             )}
         </main>
         <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
@@ -212,8 +227,8 @@ export default function Home() {
             <Link href="/messages">
                 <Button variant="ghost" size="icon"><MessageSquare /></Button>
             </Link>
-            <Link href={`/profile/${mockUser.username}`}>
-                <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={mockUser.profilePicUrl} /></Avatar></Button>
+            <Link href="/profile">
+                <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={profile.photoURL!} /></Avatar></Button>
             </Link>
           </div>
       </footer>

@@ -1,18 +1,13 @@
 
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
 // Note: We are now using UserProfile from user-service as the primary user type
 // The old User type can be deprecated or kept for mock data compatibility.
-export interface User {
-  id: string;
-  username: string;
-  displayName: string;
-  profilePicUrl: string;
-  walletAddress: string;
+export interface User extends UserProfile {
+  id: string; // for mock data compatibility
+  profilePicUrl: string; // for mock data compatibility
   'data-ai-hint'?: string;
-  isPremium?: boolean;
   tribe?: Tribe;
   activeMovement?: Movement;
   ownedBadgeIds?: string[];

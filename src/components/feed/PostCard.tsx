@@ -1,5 +1,4 @@
 
-
 import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -36,6 +35,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   const isPremium = post.author.isPremium;
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Prevent navigation if a button or link inside the card was clicked
     if ((e.target as HTMLElement).closest('button, a')) {
       return;
     }
@@ -59,7 +59,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   
   const AuthorInfo = () => (
     <div className="flex items-center justify-between mb-4">
-        <Link href={`/profile/${post.author.username}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
+        {/* In a real app, this would link to a dynamic user profile page */}
+        <div className="flex items-center gap-4">
             <Avatar className={cn(
               "h-12 w-12 border-2",
                isPremium ? "border-primary" : "border-transparent"
@@ -74,7 +75,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                 </div>
                 <div className="text-sm text-muted-foreground">@{post.author.username}</div>
             </div>
-        </Link>
+        </div>
         <div className="text-sm text-muted-foreground">{timeAgo}</div>
       </div>
   )

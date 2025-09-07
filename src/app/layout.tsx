@@ -1,12 +1,13 @@
+
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
-import { UserProvider } from '@/components/auth/UserProvider';
+import { UserProvider } from '@/hooks/use-user';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
 
 export const metadata: Metadata = {
-  title: 'GiftChain',
+  title: 'Mnyama',
   description: 'A social gifting platform.',
 };
 
@@ -30,12 +31,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
       <head/>
       <body className="antialiased">
-        <UserProvider>
-          <ThemeProvider>
-            {children}
-            <Toaster />
-          </ThemeProvider>
-        </UserProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+            <UserProvider>
+                {children}
+                <Toaster />
+            </UserProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

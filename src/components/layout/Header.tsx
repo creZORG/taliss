@@ -1,4 +1,6 @@
 
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -38,34 +40,56 @@ export default function Header() {
     </Link>
   );
 
-  if (loading) {
+  const renderUserMenu = () => {
+    if (loading) {
+      return <Skeleton className="h-9 w-9 rounded-full" />;
+    }
+    
+    if (user && profile) {
+      const userInitial = profile.displayName ? profile.displayName.charAt(0) : (profile.email ? profile.email.charAt(0).toUpperCase() : '?');
+      const profilePic = profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${userInitial}`;
+
+       return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="rounded-full">
+                <Avatar className="h-9 w-9 border-2 border-accent">
+                    <AvatarImage src={profilePic} alt={profile.displayName || 'User Avatar'} />
+                    <AvatarFallback>{userInitial}</AvatarFallback>
+                </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>{profile.displayName || 'My Account'}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <Link href="/profile">
+                <DropdownMenuItem>Profile</DropdownMenuItem>
+            </Link>
+             <Link href="/wallet">
+                <DropdownMenuItem>Wallet</DropdownMenuItem>
+            </Link>
+             <Link href="/quests">
+                <DropdownMenuItem>Quests</DropdownMenuItem>
+            </Link>
+             <Link href="/badges">
+                <DropdownMenuItem>Badge Centre</DropdownMenuItem>
+            </Link>
+             <Link href="/profile?tab=settings">
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+            </Link>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => auth.signOut()}>Logout</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+
     return (
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-        {renderLeftSection()}
-        <div className="flex items-center gap-4">
-            <Skeleton className="h-9 w-24 rounded-full" />
-            <Skeleton className="h-9 w-9 rounded-full" />
-        </div>
-      </header>
+       <Button asChild>
+          <Link href="/login">Login</Link>
+      </Button>
     )
   }
-
-  if (!user || !profile) {
-    return (
-       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-        {renderLeftSection()}
-        <div className="flex items-center gap-4">
-          <ThemeToggle />
-          <Button asChild>
-              <Link href="/login">Login</Link>
-          </Button>
-        </div>
-       </header>
-    )
-  }
-
-  const userInitial = profile.displayName ? profile.displayName.charAt(0) : (profile.email ? profile.email.charAt(0).toUpperCase() : '?');
-  const profilePic = profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${userInitial}`;
 
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
@@ -80,38 +104,8 @@ export default function Header() {
 
       <div className="flex items-center gap-4">
         <ThemeToggle />
-        <Notifications />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
-                <Avatar className="h-9 w-9 border-2 border-accent">
-                    <AvatarImage src={profilePic} alt={profile.displayName || 'User Avatar'} />
-                    <AvatarFallback>{userInitial}</AvatarFallback>
-                </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{profile.displayName || 'My Account'}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <Link href={`/profile/${profile.username}`}>
-                <DropdownMenuItem>Profile</DropdownMenuItem>
-            </Link>
-             <Link href="/wallet">
-                <DropdownMenuItem>Wallet</DropdownMenuItem>
-            </Link>
-             <Link href="/quests">
-                <DropdownMenuItem>Quests</DropdownMenuItem>
-            </Link>
-             <Link href="/badges">
-                <DropdownMenuItem>Badge Centre</DropdownMenuItem>
-            </Link>
-             <Link href={`/profile/${profile.username}?tab=settings`}>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-            </Link>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => auth.signOut()}>Logout</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!loading && user && <Notifications />}
+        {renderUserMenu()}
       </div>
     </header>
   );

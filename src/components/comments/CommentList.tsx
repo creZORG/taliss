@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Check, Gift, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
 
 
 interface CommentListProps {
@@ -34,6 +35,11 @@ function CommentItem({ comment }: { comment: CommentType }) {
   const { toast } = useToast();
   const isPremium = comment.author.isPremium;
 
+  const createdAtDate = comment.createdAt && 'seconds' in comment.createdAt 
+    ? new Date(comment.createdAt.seconds * 1000) 
+    : new Date();
+  const timeAgo = formatDistanceToNow(createdAtDate, { addSuffix: true });
+
   const handleGiftComment = () => {
     toast({
       title: "Backend Required",
@@ -44,15 +50,13 @@ function CommentItem({ comment }: { comment: CommentType }) {
 
   return (
     <div className="flex items-start gap-4">
-      <Link href={`/profile/${comment.author.username}`}>
         <Avatar className={cn(
           "h-10 w-10 border-2 transition-colors hover:border-primary",
           isPremium ? "border-primary" : "border-transparent"
         )}>
-          <AvatarImage src={comment.author.profilePicUrl} alt={comment.author.displayName} data-ai-hint="profile picture" />
+          <AvatarImage src={comment.author.photoURL} alt={comment.author.displayName} data-ai-hint="profile picture" />
           <AvatarFallback>{comment.author.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
-      </Link>
       <Card className={cn(
         "flex-1",
         isPremium ? "bg-primary/10 border-primary/50" : "bg-secondary/50"
@@ -60,9 +64,9 @@ function CommentItem({ comment }: { comment: CommentType }) {
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-2">
              <div className="flex items-center gap-2">
-                <Link href={`/profile/${comment.author.username}`} className="font-semibold text-foreground hover:underline">
+                <p className="font-semibold text-foreground hover:underline">
                     {comment.author.displayName}
-                </Link>
+                </p>
                  {isPremium && (
                     <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full">
                         <Sparkles className="h-3 w-3" />
@@ -70,7 +74,7 @@ function CommentItem({ comment }: { comment: CommentType }) {
                     </div>
                 )}
              </div>
-            <p className="text-xs text-muted-foreground">{comment.createdAt}</p>
+            <p className="text-xs text-muted-foreground">{timeAgo}</p>
           </div>
           <p className="text-foreground/90">{comment.content}</p>
            <div className="flex items-center justify-end mt-2">

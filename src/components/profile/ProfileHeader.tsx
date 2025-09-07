@@ -1,6 +1,5 @@
 
 import Image from 'next/image';
-import type { User } from '@/lib/types';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
 import { Gift, Rss, Sparkles } from 'lucide-react';
@@ -8,28 +7,30 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '../ui/card';
+import { Gem, Leaf, Rocket } from 'lucide-react';
 
 interface ProfileHeaderProps {
-  // Allow either a mock user or a real user profile
-  user: User | UserProfile;
+  user: UserProfile;
   postCount: number;
+}
+
+// In a real app, this would be fetched or be part of user data
+const mockDetails = {
+    tribe: { id: 'tribe-1', name: 'Builders', icon: Rocket },
+    activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
 }
 
 export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const { toast } = useToast();
 
-  // Type guard to check if it's a mock User or real UserProfile
-  const isMockUser = (u: User | UserProfile): u is User => 'profilePicUrl' in u;
-
   const displayName = user.displayName || 'Anonymous';
   const username = user.username || 'anonymous';
-  const profilePicUrl = isMockUser(user) ? user.profilePicUrl : user.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${displayName.charAt(0)}`;
-  const bio = isMockUser(user) ? "Lover of decentralized tech, creator of digital things, and a firm believer in the power of community." : user.bio;
+  const profilePicUrl = user.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${displayName.charAt(0)}`;
+  const bio = user.bio || "This user hasn't written a bio yet.";
   
-  // These properties currently only exist on the mock User type
-  const isPremium = isMockUser(user) ? user.isPremium : false;
-  const activeMovement = isMockUser(user) ? user.activeMovement : undefined;
-  const tribe = isMockUser(user) ? user.tribe : undefined;
+  const isPremium = user.isPremium;
+  const activeMovement = mockDetails.activeMovement; // Using mock for now
+  const tribe = mockDetails.tribe; // Using mock for now
 
   const handleBackendRequired = (feature: string) => {
     toast({

@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
-import { useTheme } from '../theme/ThemeProvider';
+import { useTheme } from 'next-themes';
 import { updateUserProfile } from '@/lib/user-service';
 
 const themes = [
