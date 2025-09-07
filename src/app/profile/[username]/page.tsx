@@ -21,9 +21,14 @@ export default function ProfilePage() {
   const { user: loggedInUser, profile, loading } = useUser();
   const router = useRouter();
 
-  // For now, we'll continue to find the displayed user from mock data.
-  // In a real app, you'd fetch this user's profile from Firestore based on the 'username' param.
-  const user = mockUsers.find((u) => u.username === username);
+  const isOwnProfile = loggedInUser && profile && profile.username === username;
+
+  // If it's the logged-in user's profile, use their data from Firestore.
+  // Otherwise, find the user from mock data.
+  // In a real app, you'd fetch the other user's profile from Firestore here.
+  const displayedUser = isOwnProfile ? profile : mockUsers.find((u) => u.username === username);
+  
+  // For now, posts will still come from mock data.
   const userPosts = mockPosts.filter((p) => p.author.username === username);
   
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -38,30 +43,31 @@ export default function ProfilePage() {
 
   useEffect(() => {
     const queryTab = new URLSearchParams(window.location.search).get('tab');
-    if (queryTab === 'settings') {
+    if (queryTab === 'settings' && isOwnProfile) {
       setActiveTab('settings');
+    } else {
+      setActiveTab('posts');
     }
-  }, []);
+  }, [isOwnProfile]);
 
   if (loading) {
     return <ProfileSkeleton />;
   }
   
-  if (!user) {
+  if (!displayedUser) {
     notFound();
   }
-  
-  const isOwnProfile = loggedInUser && profile && profile.username === username;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
       <main className="flex-1">
-        <ProfileHeader user={user} postCount={userPosts.length} />
+        <ProfileHeader user={displayedUser} postCount={userPosts.length} />
         <div className="mx-auto max-w-xl py-8 px-4">
             <Tabs value={activeTab} onValueChange={(value) => {
                 setActiveTab(value)
-                router.push(`/profile/${username}?tab=${value}`, { scroll: false });
+                const newPath = value === 'settings' ? `/profile/${username}?tab=settings` : `/profile/${username}`;
+                router.push(newPath, { scroll: false });
             }} className="w-full">
                 <TabsList className={cn("grid w-full", isOwnProfile ? "grid-cols-2" : "grid-cols-1")}>
                     <TabsTrigger value="posts">Posts</TabsTrigger>

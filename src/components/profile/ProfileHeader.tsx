@@ -1,6 +1,7 @@
 
 import Image from 'next/image';
-import { User } from '@/lib/types';
+import type { User } from '@/lib/types';
+import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
 import { Gift, Rss, Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -9,13 +10,26 @@ import { cn } from '@/lib/utils';
 import { Card, CardContent } from '../ui/card';
 
 interface ProfileHeaderProps {
-  user: User;
+  // Allow either a mock user or a real user profile
+  user: User | UserProfile;
   postCount: number;
 }
 
 export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const { toast } = useToast();
-  const isPremium = user.isPremium;
+
+  // Type guard to check if it's a mock User or real UserProfile
+  const isMockUser = (u: User | UserProfile): u is User => 'profilePicUrl' in u;
+
+  const displayName = user.displayName || 'Anonymous';
+  const username = user.username || 'anonymous';
+  const profilePicUrl = isMockUser(user) ? user.profilePicUrl : user.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${displayName.charAt(0)}`;
+  const bio = isMockUser(user) ? "Lover of decentralized tech, creator of digital things, and a firm believer in the power of community." : user.bio;
+  
+  // These properties currently only exist on the mock User type
+  const isPremium = isMockUser(user) ? user.isPremium : false;
+  const activeMovement = isMockUser(user) ? user.activeMovement : undefined;
+  const tribe = isMockUser(user) ? user.tribe : undefined;
 
   const handleBackendRequired = (feature: string) => {
     toast({
@@ -26,25 +40,25 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   }
 
   const MovementBanner = () => {
-    if (!user.activeMovement) return null;
-    const MovementIcon = user.activeMovement.icon;
+    if (!activeMovement) return null;
+    const MovementIcon = activeMovement.icon;
     return (
         <Card className="absolute -top-6 left-1/2 -translate-x-1/2 w-3/4 bg-accent/20 border-accent/50 backdrop-blur-sm p-2 rounded-lg text-center shadow-lg">
             <div className="flex items-center justify-center gap-2">
                 <MovementIcon className="h-5 w-5 text-accent" />
-                <p className="font-semibold text-sm text-accent-foreground">{user.activeMovement.name}</p>
+                <p className="font-semibold text-sm text-accent-foreground">{activeMovement.name}</p>
             </div>
         </Card>
     )
   }
 
   const TribeBadge = () => {
-      if (!user.tribe) return null;
-      const TribeIcon = user.tribe.icon;
+      if (!tribe) return null;
+      const TribeIcon = tribe.icon;
       return (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold bg-secondary px-2 py-1 rounded-full">
               <TribeIcon className="h-3.5 w-3.5" />
-              <span>{user.tribe.name}</span>
+              <span>{tribe.name}</span>
           </div>
       )
   }
@@ -62,13 +76,13 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                     "h-32 w-32 border-4",
                     isPremium ? "border-primary shadow-neon-primary" : "border-border"
                 )}>
-                    <AvatarImage src={user.profilePicUrl} alt={user.displayName} data-ai-hint="profile picture" />
-                    <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={profilePicUrl} alt={displayName} />
+                    <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
             <div className="space-y-2">
                 <div className="flex items-center gap-3 justify-center">
-                    <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{user.displayName}</h1>
+                    <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{displayName}</h1>
                     {isPremium && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
                             <Sparkles className="h-4 w-4" />
@@ -77,12 +91,12 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                     )}
                 </div>
                  <div className="flex items-center justify-center gap-2">
-                    <p className="text-muted-foreground">@{user.username}</p>
-                    {user.tribe && <TribeBadge />}
+                    <p className="text-muted-foreground">@{username}</p>
+                    {tribe && <TribeBadge />}
                 </div>
             </div>
             <p className="max-w-md text-center text-foreground/80">
-                Lover of decentralized tech, creator of digital things, and a firm believer in the power of community.
+                {bio || "This user hasn't written a bio yet."}
             </p>
             <div className="flex gap-4">
                 <Button onClick={() => handleBackendRequired('Follow')}>

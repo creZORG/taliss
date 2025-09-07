@@ -10,17 +10,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import Image from 'next/image';
-import { mockUser } from '@/lib/mock-data';
 import Notifications from '../notifications/Notifications';
 import { Input } from '../ui/input';
 import { Search } from 'lucide-react';
 import { auth } from '@/lib/firebase';
-import { useAuthState } from 'react-firebase-hooks/auth';
+import { useUser } from '@/hooks/use-user';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 export default function Header() {
-  const [user] = useAuthState(auth);
+  const { user, profile } = useUser();
 
-  if (!user) {
+  if (!user || !profile) {
     return (
        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
          <Link href="/" className="flex items-center space-x-3">
@@ -41,6 +42,9 @@ export default function Header() {
        </header>
     )
   }
+
+  const userInitial = profile.displayName ? profile.displayName.charAt(0) : '?';
+  const profilePic = profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${userInitial}`;
 
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
@@ -67,20 +71,16 @@ export default function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full">
-                <Image
-                    src={mockUser.profilePicUrl}
-                    width={36}
-                    height={36}
-                    alt="User Avatar"
-                    className="rounded-full border-2 border-accent"
-                    data-ai-hint={mockUser['data-ai-hint']}
-                />
+                <Avatar className="h-9 w-9 border-2 border-accent">
+                    <AvatarImage src={profilePic} alt={profile.displayName || 'User Avatar'} />
+                    <AvatarFallback>{userInitial}</AvatarFallback>
+                </Avatar>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{mockUser.displayName}</DropdownMenuLabel>
+            <DropdownMenuLabel>{profile.displayName || 'My Account'}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <Link href={`/profile/${mockUser.username}`}>
+            <Link href={`/profile/${profile.username}`}>
                 <DropdownMenuItem>Profile</DropdownMenuItem>
             </Link>
              <Link href="/wallet">
@@ -89,7 +89,7 @@ export default function Header() {
              <Link href="/badges">
                 <DropdownMenuItem>Badge Centre</DropdownMenuItem>
             </Link>
-             <Link href={`/profile/${mockUser.username}?tab=settings`}>
+             <Link href={`/profile/${profile.username}?tab=settings`}>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
             </Link>
             <DropdownMenuSeparator />
