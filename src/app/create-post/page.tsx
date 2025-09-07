@@ -112,6 +112,7 @@ export default function CreatePostPage() {
             </CardHeader>
             <CardContent>
                 <form ref={formRef} action={formAction}>
+                    <input type="hidden" name="uid" value={user.uid} />
                     <input type="hidden" name="type" value={activeTab} />
                     <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                         <TabsList className="grid w-full grid-cols-3 mb-6">

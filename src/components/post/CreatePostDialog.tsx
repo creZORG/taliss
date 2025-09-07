@@ -104,7 +104,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [activeTab, setActiveTab] = useState<PostType>('text');
-  const { profile } = useUser();
+  const { user, profile } = useUser();
   const [characterCount, setCharacterCount] = useState(0);
   const [showPoll, setShowPoll] = useState(false);
   const [showMediaInput, setShowMediaInput] = useState(false);
@@ -155,6 +155,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
               <DialogTitle className="text-2xl font-bold">Create a New Post</DialogTitle>
             </DialogHeader>
             <div className="py-4">
+                <input type="hidden" name="uid" value={user?.uid || ''} />
                 <input type="hidden" name="type" value={activeTab} />
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-3 mb-4">

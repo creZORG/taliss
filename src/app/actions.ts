@@ -90,6 +90,7 @@ type PostFormState = {
 }
 
 const createPostSchema = z.object({
+  uid: z.string().min(1, 'User ID is missing.'),
   type: z.enum(['text', 'statement', 'blog']),
   content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
@@ -98,11 +99,6 @@ const createPostSchema = z.object({
 });
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { message: null, error: 'You must be logged in to create a post.' };
-    }
-
     const validatedFields = createPostSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
@@ -111,13 +107,12 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
     }
 
     try {
-        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
         const postData = {
             ...validatedFields.data,
             pollOptions: formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[] | undefined,
         };
 
-        await createPost(decodedToken.uid, postData);
+        await createPost(validatedFields.data.uid, postData);
 
         revalidatePath('/'); // Revalidate the homepage feed
         return { message: 'Post created successfully!', error: null };
@@ -164,6 +159,7 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
 
 // --- COMMENT CREATION ---
 const addCommentSchema = z.object({
+    uid: z.string().min(1, 'User ID is missing.'),
     postId: z.string(),
     content: z.string().min(1),
 });
@@ -174,11 +170,6 @@ type CommentFormState = {
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { message: null, error: 'You must be logged in to comment.' };
-    }
-    
     const validatedFields = addCommentSchema.safeParse(Object.fromEntries(formData.entries()));
 
      if (!validatedFields.success) {
@@ -186,8 +177,7 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
     }
 
     try {
-        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
-        await addCommentToPost(decodedToken.uid, validatedFields.data.postId, validatedFields.data.content);
+        await addCommentToPost(validatedFields.data.uid, validatedFields.data.postId, validatedFields.data.content);
         revalidatePath(`/post/${validatedFields.data.postId}`);
         return { message: "Comment posted!", error: null };
     } catch (error) {
@@ -335,17 +325,7 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
         return { message: null, error: 'Invalid data submitted.' };
     }
     
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { message: null, error: 'You must be logged in to change your username.' };
-    }
-    
     try {
-        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
-        if (decodedToken.uid !== validatedFields.data.uid) {
-            return { message: null, error: "Authorization failed." }
-        }
-
         const { uid, newUsername } = validatedFields.data;
         const profile = await getUserProfileOnce(uid);
 

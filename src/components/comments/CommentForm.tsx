@@ -32,7 +32,7 @@ function SubmitButton() {
 
 export default function CommentForm({ postId }: CommentFormProps) {
   const [state, formAction] = useActionState(handleAddComment, initialState);
-  const { profile, loading } = useUser();
+  const { user, profile, loading } = useUser();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -57,7 +57,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
     return <div>Loading...</div>;
   }
   
-  if (!profile) {
+  if (!profile || !user) {
     return <p className="text-sm text-muted-foreground">Please log in to comment.</p>
   }
   
@@ -68,6 +68,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
           <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
       </Avatar>
       <div className="flex-1 space-y-2">
+        <input type="hidden" name="uid" value={user.uid} />
         <input type="hidden" name="postId" value={postId} />
         <Textarea
           name="content"
