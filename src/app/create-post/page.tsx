@@ -18,8 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import type { PostType } from '@/lib/types';
-import { createPost } from '@/lib/post-service';
-import { auth } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
 
@@ -98,64 +96,6 @@ export default function CreatePostPage() {
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     setCharacterCount(e.target.value.length);
   }
-  
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    // This is a client-side check to prevent form submission if the user isn't fully authenticated yet.
-    if (!auth.currentUser) {
-        toast({ title: 'Error', description: 'Authentication still loading. Please try again in a moment.', variant: 'destructive' });
-        return;
-    }
-
-    const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
-    
-    // Extract link from content if it exists
-    const content = formData.get('content') as string || '';
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const links = content.match(urlRegex);
-    const linkUrl = links ? links[0] : undefined;
-
-    const postData = {
-        type: formData.get('type') as PostType,
-        content: content,
-        title: formData.get('title') as string | undefined,
-        linkUrl: linkUrl,
-        pollOptions: pollOptions.length > 0 ? pollOptions : undefined,
-    };
-
-    // Client-side validation
-    const contentLength = postData.content?.length || 0;
-    if (contentLength > characterLimit) {
-        toast({ title: 'Error', description: `Content cannot exceed ${characterLimit} characters.`, variant: 'destructive' });
-        return;
-    }
-     if (postData.pollOptions && postData.pollOptions.length < 2) {
-         toast({ title: 'Error', description: 'A poll must have at least two options.', variant: 'destructive' });
-        return;
-    }
-    if ((postData.type === 'blog' || postData.type === 'statement') && (!postData.content || postData.content.trim().length === 0)) {
-         toast({ title: 'Error', description: 'Content cannot be empty for this post type.', variant: 'destructive' });
-        return;
-    }
-
-    try {
-      // 1. Call client-side function to write to DB
-      await createPost(postData);
-
-      // 2. Call server action to revalidate path
-      formAction(formData);
-
-    } catch (error) {
-      console.error("Error creating post:", error);
-      toast({
-        title: "Error Creating Post",
-        description: (error as Error).message || "An unexpected error occurred.",
-        variant: "destructive",
-      });
-    }
-  };
 
   return (
     <>
@@ -171,7 +111,7 @@ export default function CreatePostPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <form ref={formRef} onSubmit={handleSubmit}>
+                <form ref={formRef} action={formAction}>
                     <input type="hidden" name="type" value={activeTab} />
                     <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                         <TabsList className="grid w-full grid-cols-3 mb-6">

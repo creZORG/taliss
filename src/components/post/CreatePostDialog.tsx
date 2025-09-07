@@ -14,8 +14,6 @@ import { useUser } from '@/hooks/use-user';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { createPost } from '@/lib/post-service';
-import { auth } from '@/lib/firebase';
 import type { PostType } from '@/lib/types';
 import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
 import { cn } from '@/lib/utils';
@@ -147,23 +145,12 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     }
     onOpenChange(open);
   }
-  
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!auth.currentUser) {
-        toast({ title: 'Error', description: 'Authentication still loading. Please try again in a moment.', variant: 'destructive' });
-        return;
-    }
-    const formData = new FormData(event.currentTarget);
-    formAction(formData);
-  };
-
 
   return (
     <>
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
-        <form ref={formRef} onSubmit={handleSubmit}>
+        <form ref={formRef} action={formAction}>
             <DialogHeader>
               <DialogTitle className="text-2xl font-bold">Create a New Post</DialogTitle>
             </DialogHeader>

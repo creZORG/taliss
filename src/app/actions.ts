@@ -91,13 +91,18 @@ type PostFormState = {
 
 const createPostSchema = z.object({
   type: z.enum(['text', 'statement', 'blog']),
-  content: z.string(),
+  content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
   'pollOptions[]': z.array(z.string()).optional(),
 });
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { message: null, error: 'You must be logged in to create a post.' };
+    }
+
     const validatedFields = createPostSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
@@ -106,11 +111,14 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
     }
 
     try {
+        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
         const postData = {
             ...validatedFields.data,
             pollOptions: formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[] | undefined,
         };
-        await createPost(postData);
+
+        await createPost(decodedToken.uid, postData);
+
         revalidatePath('/'); // Revalidate the homepage feed
         return { message: 'Post created successfully!', error: null };
     } catch (error) {
@@ -139,7 +147,12 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
     
     try {
-        await toggleLikeInDb(validatedFields.data.postId);
+        const sessionCookie = cookies().get('session')?.value;
+        if (!sessionCookie) {
+            return { error: 'You must be logged in to like a post.' };
+        }
+        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
+        await toggleLikeInDb(validatedFields.data.postId, decodedToken.uid);
         revalidatePath('/');
         revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };
@@ -156,23 +169,30 @@ const addCommentSchema = z.object({
 });
 
 type CommentFormState = {
+    message: string | null;
     error: string | null;
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { message: null, error: 'You must be logged in to comment.' };
+    }
+    
     const validatedFields = addCommentSchema.safeParse(Object.fromEntries(formData.entries()));
 
      if (!validatedFields.success) {
-        return { error: 'Comment cannot be empty.' };
+        return { message: null, error: 'Comment cannot be empty.' };
     }
 
     try {
-        await addCommentToPost(validatedFields.data.postId, validatedFields.data.content);
+        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
+        await addCommentToPost(decodedToken.uid, validatedFields.data.postId, validatedFields.data.content);
         revalidatePath(`/post/${validatedFields.data.postId}`);
-        return { error: null };
+        return { message: "Comment posted!", error: null };
     } catch (error) {
         console.error("Error adding comment:", error);
-        return { error: 'Failed to add comment.' };
+        return { message: null, error: 'Failed to add comment.' };
     }
 }
 
@@ -310,11 +330,22 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
         newUsername: formData.get('newUsername'),
     });
 
-    if (!validatedFields.success) {
+     if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
         return { message: null, error: 'Invalid data submitted.' };
     }
     
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { message: null, error: 'You must be logged in to change your username.' };
+    }
+    
     try {
+        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
+        if (decodedToken.uid !== validatedFields.data.uid) {
+            return { message: null, error: "Authorization failed." }
+        }
+
         const { uid, newUsername } = validatedFields.data;
         const profile = await getUserProfileOnce(uid);
 

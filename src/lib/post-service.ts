@@ -1,5 +1,5 @@
 
-import { db, auth } from './firebase';
+import { db } from './firebase';
 import { 
     collection, 
     addDoc, 
@@ -48,14 +48,13 @@ type CreatePostData = {
 }
 
 // Create a new post
-export const createPost = async (data: CreatePostData) => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-        throw new Error('You must be logged in to create a post.');
+export const createPost = async (authorUid: string, data: CreatePostData) => {
+    const profile = await getUserProfileOnce(authorUid);
+    if (!profile) {
+        throw new Error("User profile not found.");
     }
 
-    const profile = await getUserProfileOnce(currentUser.uid);
-    const characterLimit = profile?.isPremium ? 3000 : 300;
+    const characterLimit = profile.isPremium ? 3000 : 300;
 
     if (data.content.length > characterLimit) {
         throw new Error(`Post content exceeds the character limit of ${characterLimit}.`);
@@ -69,7 +68,7 @@ export const createPost = async (data: CreatePostData) => {
     const linkUrl = data.linkUrl || (links ? links[0] : undefined);
     
     const postData: any = {
-        authorUid: currentUser.uid,
+        authorUid,
         type: data.type,
         content: data.content,
         title: data.title || null,
@@ -195,12 +194,7 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
 };
 
 // Toggle a like on a post
-export const toggleLike = async (postId: string): Promise<void> => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-        throw new Error('You must be logged in to like a post.');
-    }
-
+export const toggleLike = async (postId: string, userId: string): Promise<void> => {
     const postDocRef = doc(db, 'posts', postId);
     
     await runTransaction(db, async (transaction) => {
@@ -211,18 +205,18 @@ export const toggleLike = async (postId: string): Promise<void> => {
 
         const postData = postDoc.data();
         const currentLikes = postData.likes || [];
-        const isLiked = currentLikes.includes(currentUser.uid);
+        const isLiked = currentLikes.includes(userId);
 
         if (isLiked) {
             // Unlike the post
             transaction.update(postDocRef, {
-                likes: arrayRemove(currentUser.uid),
+                likes: arrayRemove(userId),
                 likeCount: increment(-1),
             });
         } else {
             // Like the post
             transaction.update(postDocRef, {
-                likes: arrayUnion(currentUser.uid),
+                likes: arrayUnion(userId),
                 likeCount: increment(1),
             });
         }
@@ -231,12 +225,7 @@ export const toggleLike = async (postId: string): Promise<void> => {
 
 
 // Add a comment to a post
-export const addCommentToPost = async (postId: string, content: string): Promise<void> => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-        throw new Error('You must be logged in to comment.');
-    }
-
+export const addCommentToPost = async (authorUid: string, postId: string, content: string): Promise<void> => {
     const postDocRef = doc(db, 'posts', postId);
     const commentsCollectionRef = collection(postDocRef, 'comments');
     
@@ -244,7 +233,7 @@ export const addCommentToPost = async (postId: string, content: string): Promise
         // Add the new comment
         const newCommentRef = doc(commentsCollectionRef);
         transaction.set(newCommentRef, {
-            authorUid: currentUser.uid,
+            authorUid,
             content,
             createdAt: serverTimestamp(),
         });
