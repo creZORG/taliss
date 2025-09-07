@@ -27,25 +27,28 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
   const userDocRef = doc(db, 'users', uid);
   const docSnap = await getDoc(userDocRef);
 
-  // Default values for a new user
-  const defaults: Partial<UserProfile> = {
-      displayName: data.email?.split('@')[0] || 'New User',
-      username: data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`,
-      theme: 'system',
-      isPremium: false,
-      bio: '',
-      followerCount: 0,
-      followingCount: 0,
-      followers: [],
-      following: [],
-  };
-
   if (!docSnap.exists()) {
     // Document doesn't exist, create it.
+    const emailUsername = data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
+    const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
+
+    // Default values for a new user
+    const defaults: Partial<UserProfile> = {
+        displayName: displayName,
+        username: emailUsername,
+        theme: 'system',
+        isPremium: false,
+        bio: '',
+        followerCount: 0,
+        followingCount: 0,
+        followers: [],
+        following: [],
+    };
+    
     await setDoc(userDocRef, {
       uid,
       ...defaults,
-      ...data,
+      ...data, // User-provided data overrides defaults
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

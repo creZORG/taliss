@@ -6,6 +6,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile, type UserProfile } from '@/lib/user-service';
 import { User } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 interface UserContextType {
     user: User | null | undefined;
@@ -23,10 +24,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, authLoading, authError] = useAuthState(auth);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
+    const router = useRouter();
     
     const loading = authLoading || profileLoading;
 
-    // Function to manage session cookie
     const manageSession = useCallback(async (currentUser: User | null) => {
         if (currentUser) {
             try {
@@ -52,13 +53,16 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         let unsubscribe: (() => void) | undefined;
         setProfileLoading(true);
 
-        // When user object changes, manage session and get profile
         manageSession(user);
 
         if (user) {
             unsubscribe = getUserProfile(user.uid, (profileData) => {
                 setProfile(profileData);
                 setProfileLoading(false);
+                 // If the user is logged in and we have their profile, but they are on the login page, redirect them.
+                if (profileData && window.location.pathname === '/login') {
+                    router.push('/');
+                }
             });
         } else {
             setProfile(null);
@@ -70,7 +74,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
                 unsubscribe();
             }
         };
-    }, [user, manageSession]);
+    }, [user, manageSession, router]);
     
     const value = {
         user,

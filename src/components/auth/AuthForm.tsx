@@ -73,7 +73,7 @@ export default function AuthForm() {
         title: 'Login Successful',
         description: 'Welcome back!',
       });
-      router.push('/');
+      // No immediate redirect, useUser hook will handle it after session is set
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -90,7 +90,7 @@ export default function AuthForm() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
-      // Create user profile in Firestore
+      // Create user profile in Firestore and wait for it to complete
       await createUserProfile(user.uid, {
         email: data.email,
         displayName: data.displayName,
@@ -101,7 +101,7 @@ export default function AuthForm() {
         title: 'Registration Successful',
         description: 'Your account has been created.',
       });
-      router.push('/');
+      // No immediate redirect, useUser hook will handle it
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -120,8 +120,8 @@ export default function AuthForm() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
+      // Check if profile exists, if not, create it and wait
       const existingProfile = await getUserProfileOnce(user.uid);
-      
       if (!existingProfile) {
         await createUserProfile(user.uid, {
             email: user.email!,
@@ -134,7 +134,7 @@ export default function AuthForm() {
         title: 'Login Successful',
         description: 'Welcome!',
       });
-      router.push('/');
+      // No immediate redirect, useUser hook handles it.
     } catch (error: any) {
        toast({
         variant: 'destructive',

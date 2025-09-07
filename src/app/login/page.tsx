@@ -14,12 +14,8 @@ export default function LoginPage() {
   const { user, loading } = useUser();
   const router = useRouter();
 
-  useEffect(() => {
-    // If loading is finished and user is logged in, redirect to home
-    if (!loading && user) {
-      router.push('/');
-    }
-  }, [user, loading, router]);
+  // The redirection logic is now handled by the useUser hook.
+  // This useEffect is kept to handle the initial loading state display.
 
   if (loading) {
     return (
@@ -29,7 +25,8 @@ export default function LoginPage() {
     );
   }
   
-  // Render nothing while redirecting
+  // If the user object is present after loading, it means redirection is in progress.
+  // Render nothing to avoid a flash of the login page.
   if(user) {
     return null;
   }
