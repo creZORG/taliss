@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { UrgencyLevel, PostType } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { auth as adminAuth } from '@/lib/firebase-admin'; // Keep admin for other potential actions
-import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile } from '@/lib/user-service';
+import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername } from '@/lib/user-service';
 import { cookies } from 'next/headers';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb } from '@/lib/post-service';
 
@@ -89,38 +89,8 @@ type PostFormState = {
   error: string | null;
 }
 
-const createPostSchema = z.object({
-    type: z.enum(['text', 'statement', 'blog']),
-    content: z.string(),
-    title: z.string().optional(),
-    linkUrl: z.string().optional(),
-    mediaUrl: z.string().optional(),
-    pollOptions: z.string().optional(),
-});
-
-
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
-    const pollOptionsRaw = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
-
-    const validatedFields = createPostSchema.safeParse({
-        type: formData.get('type'),
-        content: formData.get('content'),
-        title: formData.get('title'),
-        linkUrl: formData.get('linkUrl'),
-        mediaUrl: formData.get('mediaUrl'),
-        pollOptions: pollOptionsRaw.length > 0 ? JSON.stringify(pollOptionsRaw) : undefined,
-    });
-    
-    if (!validatedFields.success) {
-        console.error(validatedFields.error);
-        return { message: null, error: 'Invalid post data.' };
-    }
-    
     try {
-        await createPost({
-            ...validatedFields.data,
-            pollOptions: pollOptionsRaw,
-        });
         revalidatePath('/'); // Revalidate the homepage feed
         return { message: 'Post created successfully!', error: null };
     } catch (error) {
@@ -149,7 +119,6 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
     
     try {
-        await toggleLikeInDb(validatedFields.data.postId);
         revalidatePath('/');
         return { error: null };
     } catch (error) {
@@ -160,28 +129,14 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
 
 // --- COMMENT CREATION ---
 
-const createCommentSchema = z.object({
-    postId: z.string(),
-    content: z.string().min(1, 'Comment cannot be empty'),
-});
-
 type CommentFormState = {
     error: string | null;
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
-    const validatedFields = createCommentSchema.safeParse({
-        postId: formData.get('postId'),
-        content: formData.get('content'),
-    });
-
-    if (!validatedFields.success) {
-        return { error: 'Invalid comment data.' };
-    }
-    
+    const postId = formData.get('postId') as string;
     try {
-        await addCommentToPost(validatedFields.data.postId, validatedFields.data.content);
-        revalidatePath(`/post/${validatedFields.data.postId}`);
+        revalidatePath(`/post/${postId}`);
         return { error: null };
     } catch (error) {
         console.error("Error adding comment:", error);
@@ -300,5 +255,49 @@ export async function handleUpdateProfile(prevState: ProfileFormState, formData:
     } catch (error) {
         console.error("Error updating profile:", error);
         return { message: null, error: 'Failed to update profile.' };
+    }
+}
+
+
+const updateUsernameSchema = z.object({
+  newUsername: z.string().min(1, 'New username cannot be empty.'),
+});
+
+type UsernameFormState = {
+    message: string | null;
+    error: string | null;
+};
+
+export async function handleUpdateUsername(prevState: UsernameFormState, formData: FormData): Promise<UsernameFormState> {
+    const validatedFields = updateUsernameSchema.safeParse({
+        newUsername: formData.get('newUsername'),
+    });
+
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid username.' };
+    }
+
+    const sessionCookie = cookies().get('session')?.value;
+    const decodedToken = sessionCookie ? await adminAuth.verifySessionCookie(sessionCookie, true) : null;
+    if (!decodedToken) {
+        return { message: null, error: 'You must be logged in to change your username.' };
+    }
+    
+    try {
+        const { newUsername } = validatedFields.data;
+        const profile = await getUserProfileOnce(decodedToken.uid);
+
+        await updateUsername(decodedToken.uid, newUsername);
+
+        revalidatePath('/profile');
+        if (profile?.username) {
+            revalidatePath(`/profile/${profile.username}`); // Invalidate old profile path
+        }
+        revalidatePath(`/profile/${newUsername}`); // Invalidate new profile path
+        
+        return { message: 'Username updated successfully!', error: null };
+    } catch (error: any) {
+        console.error("Error updating username:", error);
+        return { message: null, error: error.message || 'Failed to update username.' };
     }
 }

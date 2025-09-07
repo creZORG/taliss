@@ -1,12 +1,13 @@
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
 
 export interface UserProfile {
     uid: string;
     email: string;
     displayName?: string;
     username?: string;
+    usernameLastUpdatedAt?: Timestamp;
     photoURL?: string;
     bio?: string;
     theme?: string;
@@ -27,6 +28,11 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     
     // For Google Sign-In, username might be undefined. Let's create a default one.
     const providedUsername = data.username?.toLowerCase();
+
+    if (providedUsername && providedUsername.length <= 4) {
+      throw new Error("Usernames with 4 characters or less are reserved for brands.");
+    }
+    
     const username = providedUsername || data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
     
     const userDocRef = doc(db, 'users', uid);
@@ -51,9 +57,11 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
 
             // Set the user profile document
             const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
+            const now = serverTimestamp();
             const defaults: Partial<UserProfile> = {
                 displayName: displayName,
                 username: username,
+                usernameLastUpdatedAt: now,
                 theme: 'system',
                 isPremium: false,
                 isPrivate: false,
@@ -62,8 +70,8 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 followingCount: 0,
                 followers: [],
                 following: [],
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
+                createdAt: now,
+                updatedAt: now,
             };
 
             transaction.set(userDocRef, {
@@ -143,6 +151,60 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
     ...data,
     updatedAt: serverTimestamp(),
   });
+};
+
+// Function to update a username
+export const updateUsername = async (uid: string, newUsername: string): Promise<void> => {
+    const newUsernameClean = newUsername.toLowerCase();
+
+    if (newUsernameClean.length <= 4) {
+      throw new Error("Usernames with 4 characters or less are reserved for brands.");
+    }
+    
+    const userDocRef = doc(db, 'users', uid);
+    const newUsernameDocRef = doc(db, 'usernames', newUsernameClean);
+
+    await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userDocRef);
+        if (!userDoc.exists()) {
+            throw new Error("User not found.");
+        }
+        
+        const userData = userDoc.data();
+        const oldUsername = userData.username;
+
+        if (oldUsername === newUsernameClean) {
+            throw new Error("This is already your username.");
+        }
+
+        // Check cooldown period
+        const lastUpdate = userData.usernameLastUpdatedAt as Timestamp;
+        if (lastUpdate) {
+            const thirtyDaysInMillis = 30 * 24 * 60 * 60 * 1000;
+            const nextAvailableChangeDate = lastUpdate.toMillis() + thirtyDaysInMillis;
+            if (Date.now() < nextAvailableChangeDate) {
+                 const daysRemaining = Math.ceil((nextAvailableChangeDate - Date.now()) / (1000 * 60 * 60 * 24));
+                 throw new Error(`You can change your username again in ${daysRemaining} days.`);
+            }
+        }
+        
+        const newUsernameDoc = await transaction.get(newUsernameDocRef);
+        if (newUsernameDoc.exists()) {
+            throw new Error(`Username @${newUsernameClean} is already taken.`);
+        }
+
+        const oldUsernameDocRef = doc(db, 'usernames', oldUsername);
+
+        // Delete old username record
+        transaction.delete(oldUsernameDocRef);
+        // Create new username record
+        transaction.set(newUsernameDocRef, { uid });
+        // Update user's profile
+        transaction.update(userDocRef, { 
+            username: newUsernameClean,
+            usernameLastUpdatedAt: Timestamp.now()
+        });
+    });
 };
 
 

@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,10 +13,22 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
 import { updateUserProfile } from '@/lib/user-service';
-import { Check, ShieldCheck, UserCog, Palette, Trash2 } from 'lucide-react';
+import { handleUpdateUsername } from '@/app/actions';
+import { Check, ShieldCheck, UserCog, Palette, Trash2, Loader2, AlertTriangle, KeySquare } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from '@/components/ui/switch';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 const themes = [
     { name: 'Default Dark', value: 'dark', gradient: 'linear-gradient(90deg, hsl(20 14% 4%), hsl(20 14% 10%))' },
@@ -27,6 +41,63 @@ const themes = [
     { name: 'Warm Orange', value: 'theme-warm-orange', gradient: 'linear-gradient(90deg, #FF512F, #DD2476)' },
 ];
 
+function UpdateUsernameForm() {
+    const { toast } = useToast();
+    const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
+    const formRef = useRef<HTMLFormElement>(null);
+    const { pending } = useFormStatus();
+
+    useEffect(() => {
+        if (usernameState.message) {
+            toast({ title: "Success", description: usernameState.message });
+            formRef.current?.reset();
+        }
+        if (usernameState.error) {
+            toast({ title: "Error", description: usernameState.error, variant: "destructive" });
+        }
+    }, [usernameState, toast]);
+
+    return (
+        <form action={formAction} ref={formRef}>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><KeySquare/> Change Username</CardTitle>
+                    <CardDescription>You can change your username once every 30 days. Your old username will be released and can be taken by others.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="newUsername">New Username</Label>
+                        <Input id="newUsername" name="newUsername" placeholder="your_new_handle" required />
+                    </div>
+                    <div className="flex justify-end">
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button type="button" disabled={pending}>Save Changes</Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This will permanently change your username. Your old username will become available for others to use. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction asChild>
+                                        <Button type="submit" disabled={pending}>
+                                             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Confirm Change
+                                        </Button>
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+                </CardContent>
+            </Card>
+        </form>
+    )
+}
 
 export default function SettingsTab() {
     const { toast } = useToast();
@@ -37,10 +108,9 @@ export default function SettingsTab() {
         if (!user || !profile) return;
 
         const displayName = (document.getElementById('displayName') as HTMLInputElement).value;
-        const username = (document.getElementById('username') as HTMLInputElement).value;
         const bio = (document.getElementById('bio') as HTMLTextAreaElement).value;
 
-        updateUserProfile(user.uid, { displayName, username, bio })
+        updateUserProfile(user.uid, { displayName, bio })
             .then(() => {
                 toast({
                     title: "Profile Saved",
@@ -108,7 +178,7 @@ export default function SettingsTab() {
                 <TabsTrigger value="account">Account</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="profile" className="mt-6">
+            <TabsContent value="profile" className="mt-6 space-y-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Public Profile</CardTitle>
@@ -130,7 +200,7 @@ export default function SettingsTab() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="username">Username</Label>
-                                <Input id="username" defaultValue={profile.username} />
+                                <Input id="username" value={profile.username} disabled />
                             </div>
                         </div>
 
@@ -144,6 +214,9 @@ export default function SettingsTab() {
                         </div>
                     </CardContent>
                 </Card>
+
+                <UpdateUsernameForm />
+
             </TabsContent>
 
             <TabsContent value="theme" className="mt-6">
