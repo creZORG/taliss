@@ -14,8 +14,34 @@ import { mockUser } from '@/lib/mock-data';
 import Notifications from '../notifications/Notifications';
 import { Input } from '../ui/input';
 import { Search } from 'lucide-react';
+import { auth } from '@/lib/firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
 
 export default function Header() {
+  const [user] = useAuthState(auth);
+
+  if (!user) {
+    return (
+       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
+         <Link href="/" className="flex items-center space-x-3">
+          <Image
+            src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
+            alt="Mnyama Logo"
+            width={40}
+            height={40}
+            className="rounded-full"
+          />
+          <div className="hidden items-baseline space-x-2 sm:flex">
+              <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
+          </div>
+        </Link>
+         <Button asChild>
+            <Link href="/login">Login</Link>
+          </Button>
+       </header>
+    )
+  }
+
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
       <Link href="/" className="flex items-center space-x-3">
@@ -64,7 +90,7 @@ export default function Header() {
                 <DropdownMenuItem>Settings</DropdownMenuItem>
             </Link>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => auth.signOut()}>Logout</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

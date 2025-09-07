@@ -9,17 +9,52 @@ import { mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bell, Bookmark, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users } from 'lucide-react';
+import { Bell, Bookmark, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn } from 'lucide-react';
 import Link from 'next/link';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
+  const [user, loading] = useAuthState(auth);
 
   const handleOpenGiftDialog = (post: PostType) => {
     setSelectedPost(post);
     setIsGiftDialogOpen(true);
   };
+
+  if (loading) {
+    return (
+        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background">
+            <div className="text-primary">Loading...</div>
+        </div>
+    )
+  }
+
+  if (!user) {
+    return (
+        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background text-foreground text-center p-4">
+            <Card className="max-w-lg">
+                <CardHeader>
+                    <CardTitle className="text-3xl font-bold text-primary">Welcome to Mnyama</CardTitle>
+                    <CardDescription>The social gifting platform for creators.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <p>
+                        It looks like you're not logged in. Please log in or sign up to view the feed and start interacting with the community.
+                    </p>
+                    <Button asChild size="lg">
+                        <Link href="/login">
+                            <LogIn className="mr-2" />
+                            Login or Sign Up
+                        </Link>
+                    </Button>
+                </CardContent>
+            </Card>
+        </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
@@ -71,7 +106,7 @@ export default function Home() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                     <p className="font-semibold text-primary">#Web3</p>
-                    <p className="font-semibold text-primary">#Crypto</p>
+                    <p className="font-semibold text-primary">#Crypto</p>p>
                     <p className="font-semibold text-primary">#SocialFi</p>
                 </CardContent>
            </Card>
