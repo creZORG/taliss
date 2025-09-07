@@ -43,7 +43,7 @@ export default function Header() {
     )
   }
 
-  const userInitial = profile.displayName ? profile.displayName.charAt(0) : '?';
+  const userInitial = profile.displayName ? profile.displayName.charAt(0) : (profile.email ? profile.email.charAt(0).toUpperCase() : '?');
   const profilePic = profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${userInitial}`;
 
   return (

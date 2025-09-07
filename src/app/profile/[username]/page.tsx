@@ -17,7 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 
 export default function ProfilePage() {
-  const { username } = useParams();
+  const params = useParams();
+  const username = Array.isArray(params.username) ? params.username[0] : params.username;
   const { user: loggedInUser, profile, loading } = useUser();
   const router = useRouter();
 
@@ -48,7 +49,7 @@ export default function ProfilePage() {
     } else {
       setActiveTab('posts');
     }
-  }, [isOwnProfile]);
+  }, [isOwnProfile, username]); // depend on username as well
 
   if (loading) {
     return <ProfileSkeleton />;
