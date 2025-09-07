@@ -1,3 +1,4 @@
+
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,7 @@ import type { Post } from '@/lib/types';
 import { Gift, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import GasOptimizer from './GasOptimizer';
 
 interface SendGiftDialogProps {
   isOpen: boolean;
@@ -22,7 +24,7 @@ interface SendGiftDialogProps {
 }
 
 export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftDialogProps) {
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState('100'); // Default to a reasonable amount
   const { toast } = useToast();
 
   const handleSendGift = () => {
@@ -55,16 +57,18 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
               placeholder="e.g., 100"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              className="text-lg"
             />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="message">Optional Message</Label>
             <Textarea
               id="message"
-              placeholder="e.g., Love your content!"
+              placeholder="e.g., Love your content! Keep it up."
               className="min-h-[80px]"
             />
           </div>
+          <GasOptimizer />
         </div>
         <DialogFooter>
           <Button type="submit" size="lg" className="w-full" disabled={!amount} onClick={handleSendGift}>

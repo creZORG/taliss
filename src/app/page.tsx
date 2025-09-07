@@ -6,8 +6,11 @@ import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
-import { mockPosts } from '@/lib/mock-data';
-import WalletDashboard from '@/components/dashboard/WalletDashboard';
+import { mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bell, Bookmark, Compass, Flame, Home, Mail, PlusCircle, Users } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -20,22 +23,69 @@ export default function Home() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background">
+    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
-      <main className="flex-1 px-4 py-8 md:px-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+      <div className="flex flex-1">
+        <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
+            <nav className="flex flex-col gap-2">
+                <Button variant="ghost" className="justify-start gap-2"><Home /> Home</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Bell /> Notifications</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Bookmark /> Bookmarks</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
+                <Link href={`/profile/${mockUser.username}`}>
+                  <Button variant="ghost" className="justify-start gap-2 w-full"><Avatar className="h-6 w-6"><AvatarImage src={mockUser.profilePicUrl} /></Avatar> Profile</Button>
+                </Link>
+            </nav>
+            <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
+        </aside>
+        <main className="flex-1 px-4 py-8 md:px-8">
             <PostFeed posts={mockPosts} onGift={handleOpenGiftDialog} />
-          </div>
-          <div className="hidden lg:block">
-            <WalletDashboard />
-          </div>
-        </div>
-      </main>
-      <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
-        <div className="mb-2">© 2025 Mnyama.</div>
-        <Link href="/admin" className="text-xs text-muted-foreground hover:text-primary">Admin Panel</Link>
-      </footer>
+        </main>
+        <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
+           <Card>
+                <CardHeader>
+                    <CardTitle>People you may know</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {mockUsers.slice(1, 4).map(user => (
+                        <div key={user.id} className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <Avatar>
+                                    <AvatarImage src={user.profilePicUrl} />
+                                    <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-semibold">{user.displayName}</p>
+                                    <p className="text-sm text-muted-foreground">@{user.username}</p>
+                                </div>
+                            </div>
+                            <Button size="sm">Follow</Button>
+                        </div>
+                    ))}
+                </CardContent>
+           </Card>
+           <Card>
+                <CardHeader>
+                    <CardTitle>Trending Topics</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                    <p className="font-semibold text-primary">#Web3</p>
+                    <p className="font-semibold text-primary">#Crypto</p>
+                    <p className="font-semibold text-primary">#SocialFi</p>
+                </CardContent>
+           </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Flame className="text-primary"/> Daily Streak</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p>You're on a 3-day login streak! Keep it up. 🔥</p>
+                </CardContent>
+            </Card>
+        </aside>
+      </div>
       {selectedPost && (
         <SendGiftDialog
           isOpen={isGiftDialogOpen}
@@ -43,6 +93,17 @@ export default function Home() {
           post={selectedPost}
         />
       )}
+      <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background p-2 lg:hidden z-10">
+          <div className="flex justify-around">
+            <Button variant="ghost" size="icon"><Home /></Button>
+            <Button variant="ghost" size="icon"><Compass /></Button>
+            <Button variant="ghost" size="icon"><PlusCircle /></Button>
+            <Button variant="ghost" size="icon"><Bell /></Button>
+            <Link href={`/profile/${mockUser.username}`}>
+                <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={mockUser.profilePicUrl} /></Avatar></Button>
+            </Link>
+          </div>
+      </footer>
     </div>
   );
 }

@@ -12,10 +12,12 @@ import {
 import Image from 'next/image';
 import { mockUser } from '@/lib/mock-data';
 import Notifications from '../notifications/Notifications';
+import { Input } from '../ui/input';
+import { Search } from 'lucide-react';
 
 export default function Header() {
   return (
-    <header className="bg-gradient-to-r from-card to-background/50 shadow-lg py-4 px-6 md:px-12 flex justify-between items-center rounded-b-lg border-b border-border">
+    <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
       <Link href="/" className="flex items-center space-x-3">
         <Image
           src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
@@ -24,43 +26,43 @@ export default function Header() {
           height={40}
           className="rounded-full"
         />
-        <div className="flex items-baseline space-x-2">
+        <div className="hidden items-baseline space-x-2 sm:flex">
             <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
         </div>
       </Link>
+      
+      <div className="relative flex-1 max-w-xs lg:max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="Search users, posts..." className="pl-9" />
+      </div>
+
       <div className="flex items-center gap-4">
-        <nav className="hidden md:flex space-x-4">
-            <Link href="/" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Home</Link>
-            <Link href="/quests" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Quests</Link>
-            <Link href="/wallet" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Wallet</Link>
-        </nav>
         <Notifications />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200 shadow-neon-primary">Account</Button>
+            <Button variant="ghost" size="icon" className="rounded-full">
+                <Image
+                    src={mockUser.profilePicUrl}
+                    width={36}
+                    height={36}
+                    alt="User Avatar"
+                    className="rounded-full border-2 border-accent"
+                    data-ai-hint={mockUser['data-ai-hint']}
+                />
+            </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>{mockUser.displayName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-                <div className="flex items-center gap-2">
-                    <Image
-                        src={mockUser.profilePicUrl}
-                        width={36}
-                        height={36}
-                        alt="User Avatar"
-                        className="rounded-full border-2 border-accent"
-                        data-ai-hint={mockUser['data-ai-hint']}
-                    />
-                    <div>
-                        <p>{mockUser.displayName}</p>
-                        <p className="text-xs text-muted-foreground">{mockUser.walletAddress}</p>
-                    </div>
-                </div>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Profile</DropdownMenuItem>
-            <DropdownMenuItem>Settings</DropdownMenuItem>
+            <Link href={`/profile/${mockUser.username}`}>
+                <DropdownMenuItem>Profile</DropdownMenuItem>
+            </Link>
+             <Link href="/wallet">
+                <DropdownMenuItem>Wallet</DropdownMenuItem>
+            </Link>
+             <Link href="/settings">
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+            </Link>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Logout</DropdownMenuItem>
           </DropdownMenuContent>
