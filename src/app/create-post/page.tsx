@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import Header from '@/components/layout/Header';
-import { Loader2, Send, Type, GalleryVertical, Mic, Vote, Link2, FileText, Video } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Loader2, Send, Type, GalleryVertical, Mic, Vote, Link2, FileText, Video, PlusCircle, MinusCircle } from 'lucide-react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -48,7 +48,10 @@ export default function CreatePostPage() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [activeTab, setActiveTab] = useState<PostType>('text');
-  const { user, loading } = useUser();
+  const { user, profile, loading } = useUser();
+  const [characterCount, setCharacterCount] = useState(0);
+
+  const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
 
   useEffect(() => {
     if (state.message) {
@@ -92,6 +95,70 @@ export default function CreatePostPage() {
         </div>
     )
   }
+  
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    setCharacterCount(e.target.value.length);
+  }
+
+  const PollCreator = () => {
+    const [options, setOptions] = useState(['', '']);
+    
+    const handleOptionChange = (index: number, value: string) => {
+        const newOptions = [...options];
+        newOptions[index] = value;
+        setOptions(newOptions);
+    }
+
+    const addOption = () => {
+        if (options.length < 5) {
+            setOptions([...options, '']);
+        }
+    }
+    
+    const removeOption = (index: number) => {
+        if (options.length > 2) {
+            const newOptions = [...options];
+            newOptions.splice(index, 1);
+            setOptions(newOptions);
+        }
+    }
+
+    return (
+        <div className="space-y-4">
+             <div className="space-y-2">
+                <Label htmlFor="content-poll">Poll Question</Label>
+                <Textarea id="content-poll" name="content" placeholder="What do you want to ask?" className="min-h-[100px]" onChange={handleContentChange} />
+                <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
+            </div>
+            <div className="space-y-3">
+                <Label>Poll Options</Label>
+                {options.map((option, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                        <Input 
+                            name="pollOptions[]"
+                            placeholder={`Option ${index + 1}`}
+                            value={option}
+                            onChange={(e) => handleOptionChange(index, e.target.value)}
+                        />
+                         {options.length > 2 && (
+                            <Button variant="ghost" size="icon" type="button" onClick={() => removeOption(index)}>
+                                <MinusCircle className="text-destructive" />
+                            </Button>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <div className="flex items-center gap-4">
+                {options.length < 5 && (
+                    <Button variant="outline" type="button" onClick={addOption}>
+                        <PlusCircle className="mr-2"/> Add Option
+                    </Button>
+                )}
+                 <p className="text-xs text-muted-foreground">Max 5 options.</p>
+            </div>
+        </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -109,11 +176,11 @@ export default function CreatePostPage() {
                 <form ref={formRef} action={formAction}>
                     <input type="hidden" name="type" value={activeTab} />
                     <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
-                        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-7 mb-6">
+                        <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 mb-6">
                             <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
                             <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Statement</span></TabsTrigger>
                             <TabsTrigger value="blog"><FileText className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
-                            <TabsTrigger value="gallery"><GalleryVertical className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Gallery</span></TabsTrigger>
+                            <TabsTrigger value="images"><GalleryVertical className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Images</span></TabsTrigger>
                             <TabsTrigger value="video"><Video className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Video</span></TabsTrigger>
                             <TabsTrigger value="poll"><Vote className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Poll</span></TabsTrigger>
                             <TabsTrigger value="link"><Link2 className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Link</span></TabsTrigger>
@@ -123,15 +190,15 @@ export default function CreatePostPage() {
                             <TabsContent value="text">
                                 <div className="space-y-2">
                                     <Label htmlFor="content-text" className="sr-only">Post Content</Label>
-                                    <Textarea id="content-text" name="content" placeholder="What's on your mind?" className="min-h-[200px]" />
-                                    <p className="text-xs text-muted-foreground text-right">Max 500 characters</p>
+                                    <Textarea id="content-text" name="content" placeholder="What's on your mind?" className="min-h-[200px]" onChange={handleContentChange} />
+                                    <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
                                 </div>
                             </TabsContent>
                              <TabsContent value="statement">
                                 <div className="space-y-2">
                                     <Label htmlFor="content-statement" className="sr-only">Statement Content</Label>
-                                    <Textarea id="content-statement" name="content" placeholder="Make a bold statement..." className="min-h-[200px] text-2xl text-center font-bold p-8 border-2 border-dashed" />
-                                    <p className="text-xs text-muted-foreground text-right">Max 280 characters</p>
+                                    <Textarea id="content-statement" name="content" placeholder="Make a bold statement..." className="min-h-[200px] text-2xl text-center font-bold p-8 border-2 border-dashed" onChange={handleContentChange} />
+                                     <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
                                 </div>
                             </TabsContent>
                              <TabsContent value="blog" className="space-y-4">
@@ -141,14 +208,24 @@ export default function CreatePostPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="content-blog">Blog Content</Label>
-                                    <Textarea id="content-blog" name="content" placeholder="Tell your story..." className="min-h-[300px]" />
-                                    <p className="text-xs text-muted-foreground text-right">Supports Markdown</p>
+                                    <Textarea id="content-blog" name="content" placeholder="Tell your story..." className="min-h-[300px]" onChange={handleContentChange} />
+                                    <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit} (Supports Markdown)</p>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="gallery"><ComingSoonTab title="Gallery Posts"/></TabsContent>
+                            <TabsContent value="images"><ComingSoonTab title="Image Posts"/></TabsContent>
                             <TabsContent value="video"><ComingSoonTab title="Video Posts"/></TabsContent>
-                            <TabsContent value="poll"><ComingSoonTab title="Polls"/></TabsContent>
-                            <TabsContent value="link"><ComingSoonTab title="Link Previews"/></TabsContent>
+                            <TabsContent value="poll"><PollCreator /></TabsContent>
+                            <TabsContent value="link" className="space-y-4">
+                               <div className="space-y-2">
+                                    <Label htmlFor="linkUrl-link">URL</Label>
+                                    <Input id="linkUrl-link" name="linkUrl" placeholder="https://example.com" />
+                                </div>
+                                 <div className="space-y-2">
+                                    <Label htmlFor="content-link">Your thoughts (optional)</Label>
+                                    <Textarea id="content-link" name="content" placeholder="Add a comment about this link..." className="min-h-[150px]" onChange={handleContentChange} />
+                                    <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
+                                </div>
+                            </TabsContent>
                         </div>
                     </Tabs>
                     <div className="flex justify-end gap-4 mt-6">

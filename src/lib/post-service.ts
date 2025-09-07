@@ -39,20 +39,38 @@ type CreatePostData = {
     type: PostType;
     content?: string;
     title?: string;
+    linkUrl?: string;
+    pollOptions?: string[];
     // Add other fields for gallery, poll, etc. here in the future
 }
 
 // Create a new post
 export const createPost = async (authorUid: string, data: CreatePostData): Promise<string> => {
     const postsCollectionRef = collection(db, 'posts');
-    const newPostDoc = await addDoc(postsCollectionRef, {
+    
+    const postData: any = {
         authorUid,
-        ...data,
+        type: data.type,
+        content: data.content || null,
+        title: data.title || null,
         likeCount: 0,
         commentCount: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-    });
+    };
+
+    if (data.type === 'link' && data.linkUrl) {
+        postData.linkUrl = data.linkUrl;
+    }
+
+    if (data.type === 'poll' && data.pollOptions) {
+        postData.pollOptions = data.pollOptions.map(option => ({
+            option,
+            votes: 0
+        }));
+    }
+
+    const newPostDoc = await addDoc(postsCollectionRef, postData);
     return newPostDoc.id;
 };
 
@@ -74,7 +92,9 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
             likeCount: postData.likeCount,
             commentCount: postData.commentCount,
             createdAt: postData.createdAt as Timestamp,
-            mediaUrl: postData.mediaUrl, // Add this if you support media
+            mediaUrl: postData.mediaUrl,
+            linkUrl: postData.linkUrl,
+            pollOptions: postData.pollOptions,
         } as Post;
     }));
 
@@ -100,6 +120,8 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
             commentCount: postData.commentCount,
             createdAt: postData.createdAt as Timestamp,
             comments,
+            linkUrl: postData.linkUrl,
+            pollOptions: postData.pollOptions,
         } as Post;
     } else {
         return null;

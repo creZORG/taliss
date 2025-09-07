@@ -7,7 +7,7 @@ import { createPost, addCommentToPost } from '@/lib/post-service';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/firebase-admin'; // Use admin SDK for server actions
 import { cookies } from 'next/headers';
-import { followUser, unfollowUser } from '@/lib/user-service';
+import { followUser, unfollowUser, getUserProfileOnce } from '@/lib/user-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -84,18 +84,12 @@ export async function getGasFeeSuggestion(prevState: GasFormState, formData: For
 
 // --- POST CREATION ---
 
-const createPostSchema = z.object({
-  type: z.enum(['text', 'statement', 'blog', 'gallery', 'video', 'poll', 'link']),
-  content: z.string().max(10000, "Content is too long.").optional(),
-  title: z.string().max(200, "Title is too long.").optional(),
-}).refine(data => {
-    if (data.type === 'blog' || data.type === 'statement') {
-        return data.content && data.content.trim().length > 0;
-    }
-    return true;
-}, {
-    message: "Content cannot be empty for this post type.",
-    path: ["content"],
+const createPostSchemaBase = z.object({
+  type: z.enum(['text', 'statement', 'blog', 'images', 'video', 'poll', 'link']),
+  content: z.string().optional(),
+  title: z.string().optional(),
+  linkUrl: z.string().url("Please enter a valid URL.").optional(),
+  pollOptions: z.array(z.string().min(1, "Option cannot be empty.")).optional(),
 });
 
 
@@ -113,24 +107,74 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
   try {
     const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
     const authorUid = decodedToken.uid;
+    const authorProfile = await getUserProfileOnce(authorUid);
+
+    if (!authorProfile) {
+        return { message: null, error: 'Could not find user profile.' };
+    }
+
+    const isPremium = authorProfile.isPremium || false;
+    const characterLimit = isPremium ? 3000 : 300;
+
+    const refinedPostSchema = createPostSchemaBase.refine(data => {
+        const contentLength = data.content?.length || 0;
+        return contentLength <= characterLimit;
+    }, {
+        message: `Content cannot exceed ${characterLimit} characters.`,
+        path: ["content"],
+    }).refine(data => {
+         if (data.type === 'blog' || data.type === 'statement') {
+            return data.content && data.content.trim().length > 0;
+        }
+        return true;
+    }, {
+        message: "Content cannot be empty for this post type.",
+        path: ["content"],
+    }).refine(data => {
+        if (data.type === 'poll') {
+            return data.pollOptions && data.pollOptions.length >= 2;
+        }
+        return true;
+    }, {
+        message: "A poll must have at least two options.",
+        path: ['pollOptions']
+    }).refine(data => {
+        if(data.type === 'link') {
+            return data.linkUrl && data.linkUrl.trim().length > 0
+        }
+        return true;
+    }, {
+        message: 'A link post must have a URL.',
+        path: ['linkUrl']
+    });
+
+    const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
     
-    const validatedFields = createPostSchema.safeParse({
+    const validatedFields = refinedPostSchema.safeParse({
       type: formData.get('type'),
       content: formData.get('content'),
       title: formData.get('title'),
+      linkUrl: formData.get('linkUrl'),
+      pollOptions: pollOptions.length > 0 ? pollOptions : undefined
     });
 
     if (!validatedFields.success) {
         const errors = validatedFields.error.flatten().fieldErrors;
       return {
         message: null,
-        error: errors.type?.[0] || errors.content?.[0] || errors.title?.[0] || 'Invalid post data.',
+        error: errors.content?.[0] || errors.title?.[0] || errors.linkUrl?.[0] || errors.pollOptions?.[0] || 'Invalid post data.',
       };
     }
 
-    const { type, content, title } = validatedFields.data;
+    const { type, content, title, linkUrl, pollOptions: validPollOptions } = validatedFields.data;
 
-    await createPost(authorUid, { type, content, title });
+    await createPost(authorUid, { 
+        type, 
+        content, 
+        title, 
+        linkUrl, 
+        pollOptions: validPollOptions 
+    });
     
     revalidatePath('/'); // Revalidate the homepage feed
     return { message: 'Post created successfully!', error: null };
