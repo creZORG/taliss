@@ -89,8 +89,28 @@ type PostFormState = {
   error: string | null;
 }
 
+const createPostSchema = z.object({
+  type: z.enum(['text', 'statement', 'blog']),
+  content: z.string(),
+  title: z.string().optional(),
+  mediaUrl: z.string().optional(),
+  'pollOptions[]': z.array(z.string()).optional(),
+});
+
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
+    const validatedFields = createPostSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { message: null, error: 'Invalid form data.' };
+    }
+
     try {
+        const postData = {
+            ...validatedFields.data,
+            pollOptions: formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[] | undefined,
+        };
+        await createPost(postData);
         revalidatePath('/'); // Revalidate the homepage feed
         return { message: 'Post created successfully!', error: null };
     } catch (error) {
@@ -119,7 +139,9 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
     
     try {
+        await toggleLikeInDb(validatedFields.data.postId);
         revalidatePath('/');
+        revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };
     } catch (error) {
         console.error("Error toggling like:", error);
@@ -128,15 +150,25 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
 }
 
 // --- COMMENT CREATION ---
+const addCommentSchema = z.object({
+    postId: z.string(),
+    content: z.string().min(1),
+});
 
 type CommentFormState = {
     error: string | null;
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
-    const postId = formData.get('postId') as string;
+    const validatedFields = addCommentSchema.safeParse(Object.fromEntries(formData.entries()));
+
+     if (!validatedFields.success) {
+        return { error: 'Comment cannot be empty.' };
+    }
+
     try {
-        revalidatePath(`/post/${postId}`);
+        await addCommentToPost(validatedFields.data.postId, validatedFields.data.content);
+        revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };
     } catch (error) {
         console.error("Error adding comment:", error);
@@ -173,11 +205,12 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
     try {
         const followerId = decodedToken.uid;
         const { targetUserId } = validatedFields.data;
+        const targetUser = await getUserProfileOnce(targetUserId);
 
         await followUser(followerId, targetUserId);
         
+        revalidatePath(`/profile/${targetUser?.username}`);
         revalidatePath(`/profile`);
-        revalidatePath(`/profile/${targetUserId}`); // Invalidate target's profile
         
         return { error: null };
     } catch (error) {
@@ -206,11 +239,13 @@ export async function handleUnfollowUser(prevState: FollowFormState, formData: F
     try {
         const followerId = decodedToken.uid;
         const { targetUserId } = validatedFields.data;
+        const targetUser = await getUserProfileOnce(targetUserId);
 
         await unfollowUser(followerId, targetUserId);
         
+        revalidatePath(`/profile/${targetUser?.username}`);
         revalidatePath(`/profile`);
-        revalidatePath(`/profile/${targetUserId}`);
+
 
         return { error: null };
     } catch (error) {

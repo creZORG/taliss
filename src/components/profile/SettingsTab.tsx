@@ -41,6 +41,16 @@ const themes = [
     { name: 'Warm Orange', value: 'theme-warm-orange', gradient: 'linear-gradient(90deg, #FF512F, #DD2476)' },
 ];
 
+function SubmitUsernameButton() {
+    const { pending } = useFormStatus();
+    return (
+        <Button type="submit" disabled={pending}>
+             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Confirm Change
+        </Button>
+    )
+}
+
 function UpdateUsernameForm() {
     const { toast } = useToast();
     const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
@@ -84,10 +94,7 @@ function UpdateUsernameForm() {
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                                     <AlertDialogAction asChild>
-                                        <Button type="submit" disabled={pending}>
-                                             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            Confirm Change
-                                        </Button>
+                                        <SubmitUsernameButton/>
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
