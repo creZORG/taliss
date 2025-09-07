@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -6,6 +7,7 @@ import { createPost, addCommentToPost } from '@/lib/post-service';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/firebase-admin'; // Use admin SDK for server actions
 import { cookies } from 'next/headers';
+import { followUser, unfollowUser } from '@/lib/user-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -162,3 +164,76 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
         return { error: 'Failed to add comment.' };
     }
 }
+
+// --- FOLLOW ACTIONS ---
+
+const followSchema = z.object({
+  targetUserId: z.string(),
+});
+
+type FollowFormState = {
+    error: string | null;
+}
+
+export async function handleFollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { error: 'You must be logged in to follow users.' };
+    }
+     const validatedFields = followSchema.safeParse({
+        targetUserId: formData.get('targetUserId'),
+    });
+
+    if (!validatedFields.success) {
+        return { error: 'Invalid user to follow.' };
+    }
+
+    try {
+        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const followerId = decodedToken.uid;
+        const { targetUserId } = validatedFields.data;
+
+        await followUser(followerId, targetUserId);
+        
+        // Revalidate both users' profile pages
+        revalidatePath(`/profile`);
+        // We don't have the username, so we can't revalidate the target's profile page specifically
+        // but this is a good pattern for when you do.
+        
+        return { error: null };
+    } catch (error) {
+        console.error("Error following user:", error);
+        return { error: 'Failed to follow user.' };
+    }
+}
+
+
+export async function handleUnfollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
+    const sessionCookie = cookies().get('session')?.value;
+    if (!sessionCookie) {
+        return { error: 'You must be logged in to unfollow users.' };
+    }
+     const validatedFields = followSchema.safeParse({
+        targetUserId: formData.get('targetUserId'),
+    });
+
+    if (!validatedFields.success) {
+        return { error: 'Invalid user to unfollow.' };
+    }
+
+    try {
+        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const followerId = decodedToken.uid;
+        const { targetUserId } = validatedFields.data;
+
+        await unfollowUser(followerId, targetUserId);
+        
+        revalidatePath(`/profile`);
+
+        return { error: null };
+    } catch (error) {
+        console.error("Error unfollowing user:", error);
+        return { error: 'Failed to unfollow user.' };
+    }
+}
+

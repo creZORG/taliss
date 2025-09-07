@@ -12,15 +12,19 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
 import { useTheme } from 'next-themes';
 import { updateUserProfile } from '@/lib/user-service';
+import { Check } from 'lucide-react';
 
 const themes = [
-    { name: 'Electric Blue → Neon Purple', value: 'theme-electric-blue', gradient: 'linear-gradient(90deg, #3A0CA3, #7209B7)' },
-    { name: 'Crimson Red → Dark Violet', value: 'theme-crimson-red', gradient: 'linear-gradient(90deg, #D00000, #6A0572)' },
-    { name: 'Deep Navy → Cyan Blue', value: 'theme-deep-navy', gradient: 'linear-gradient(90deg, #0F2027, #2C5364)' },
-    { name: 'Charcoal → Steel Gray', value: 'theme-charcoal-gray', gradient: 'linear-gradient(90deg, #232526, #414345)' },
-    { name: 'Indigo → Soft Teal', value: 'theme-indigo-teal', gradient: 'linear-gradient(90deg, #3F2B96, #A8C0FF)' },
-    { name: 'Warm Orange → Pink', value: 'theme-warm-orange', gradient: 'linear-gradient(90deg, #FF512F, #DD2476)' },
+    { name: 'Default Dark', value: 'dark', bg: 'hsl(20 14% 4%)', primary: 'hsl(34 100% 50%)', accent: 'hsl(4 81% 60%)' },
+    { name: 'Default Light', value: 'light', bg: 'hsl(48 83% 97%)', primary: 'hsl(34 100% 50%)', accent: 'hsl(4 81% 60%)' },
+    { name: 'Electric Blue', value: 'theme-electric-blue', bg: 'hsl(260 100% 5%)', primary: 'hsl(257 98% 68%)', accent: 'hsl(217 91% 60%)' },
+    { name: 'Crimson Red', value: 'theme-crimson-red', bg: 'hsl(286 90% 5%)', primary: 'hsl(350 100% 50%)', accent: 'hsl(282 81% 25%)' },
+    { name: 'Deep Navy', value: 'theme-deep-navy', bg: 'hsl(200 30% 6%)', primary: 'hsl(197 71% 73%)', accent: 'hsl(200 15% 25%)' },
+    { name: 'Charcoal Gray', value: 'theme-charcoal-gray', bg: 'hsl(220 5% 10%)', primary: 'hsl(220 5% 70%)', accent: 'hsl(220 5% 40%)' },
+    { name: 'Indigo & Teal', value: 'theme-indigo-teal', bg: 'hsl(247 60% 10%)', primary: 'hsl(210 100% 80%)', accent: 'hsl(247 54% 45%)' },
+    { name: 'Warm Orange', value: 'theme-warm-orange', bg: 'hsl(15 80% 5%)', primary: 'hsl(10 100% 65%)', accent: 'hsl(337 78% 50%)' },
 ];
+
 
 export default function SettingsTab() {
     const { toast } = useToast();
@@ -59,8 +63,8 @@ export default function SettingsTab() {
             });
             return;
         }
-        setTheme(newTheme); // Update UI immediately
-        updateUserProfile(user.uid, { theme: newTheme }).catch((error) => {
+        setTheme(newTheme); // Update UI immediately via next-themes
+        updateUserProfile(user.uid, { theme: newTheme }).catch((error) => { // Persist to Firebase
             toast({
                 title: "Theme Sync Failed",
                 description: `Could not save theme preference: ${error.message}`,
@@ -111,27 +115,35 @@ export default function SettingsTab() {
         <Card>
             <CardHeader>
                 <CardTitle>Theme</CardTitle>
-                <CardDescription>Customize the look and feel of the application.</CardDescription>
+                <CardDescription>Customize the look and feel of the application. Your choice is saved automatically.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                  <div className="space-y-2">
                     <Label>Custom Color Themes</Label>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                         {themes.map(t => (
-                            <Card 
-                                key={t.name}
-                                className={cn(
-                                    "p-4 cursor-pointer border-2 hover:border-primary transition-all",
-                                    theme === t.value && "border-primary"
-                                )}
-                                onClick={() => handleThemeChange(t.value)}
-                            >
-                                <div className="text-sm font-medium mb-2">{t.name}</div>
-                                <div 
-                                    className="h-10 w-full rounded"
-                                    style={{ background: t.gradient }}
-                                />
-                            </Card>
+                            <div key={t.value} onClick={() => handleThemeChange(t.value)} className="cursor-pointer">
+                                <div
+                                    className={cn(
+                                        "rounded-lg border-2 p-2 transition-all",
+                                        theme === t.value ? "border-primary scale-105" : "border-border hover:border-primary/50"
+                                    )}
+                                    style={{ backgroundColor: t.bg }}
+                                >
+                                    <div className="flex justify-between items-start">
+                                        <div className="space-y-1">
+                                            <div style={{ color: t.primary }} className="h-4 w-12 rounded-full" />
+                                            <div style={{ color: t.accent }} className="h-3 w-8 rounded-full" />
+                                        </div>
+                                         {theme === t.value && (
+                                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                                                <Check className="h-4 w-4" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <p className="text-sm font-medium text-foreground mt-3 truncate">{t.name}</p>
+                                </div>
+                            </div>
                         ))}
                     </div>
                 </div>

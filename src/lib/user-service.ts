@@ -1,6 +1,7 @@
 
+
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where } from 'firebase/firestore';
 
 export interface UserProfile {
     uid: string;
@@ -14,6 +15,11 @@ export interface UserProfile {
     createdAt?: any;
     updatedAt?: any;
     isPremium?: boolean;
+    // Social fields
+    followerCount?: number;
+    followingCount?: number;
+    followers?: string[]; // Array of UIDs
+    following?: string[]; // Array of UIDs
 }
 
 // Function to create a user profile document in Firestore
@@ -22,12 +28,16 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
   const docSnap = await getDoc(userDocRef);
 
   // Default values for a new user
-  const defaults = {
+  const defaults: Partial<UserProfile> = {
       displayName: data.email?.split('@')[0] || 'New User',
       username: data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`,
       theme: 'system',
       isPremium: false,
       bio: '',
+      followerCount: 0,
+      followingCount: 0,
+      followers: [],
+      following: [],
   };
 
   if (!docSnap.exists()) {
@@ -73,6 +83,17 @@ export const getUserProfileOnce = async (uid: string): Promise<UserProfile | nul
   return null;
 }
 
+// Get multiple user profiles from an array of UIDs
+export const getUserProfilesByIds = async (uids: string[]): Promise<UserProfile[]> => {
+    if (uids.length === 0) {
+        return [];
+    }
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where('uid', 'in', uids));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
+}
+
 
 // Function to update a user profile in Firestore
 export const updateUserProfile = async (uid: string, data: Partial<UserProfile>): Promise<void> => {
@@ -82,3 +103,62 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
     updatedAt: serverTimestamp(),
   });
 };
+
+
+// --- Follow/Unfollow Logic ---
+
+export const followUser = async (followerId: string, followingId: string) => {
+    if (followerId === followingId) {
+        throw new Error("Cannot follow yourself.");
+    }
+    const batch = writeBatch(db);
+
+    // Add followingId to the follower's "following" list
+    const followerRef = doc(db, 'users', followerId);
+    batch.update(followerRef, {
+        following: arrayUnion(followingId),
+        followingCount: increment(1)
+    });
+    
+    // Add followerId to the following's "followers" list
+    const followingRef = doc(db, 'users', followingId);
+    batch.update(followingRef, {
+        followers: arrayUnion(followerId),
+        followerCount: increment(1)
+    });
+
+    await batch.commit();
+}
+
+
+export const unfollowUser = async (followerId: string, followingId: string) => {
+    const batch = writeBatch(db);
+
+    // Remove followingId from the follower's "following" list
+    const followerRef = doc(db, 'users', followerId);
+    batch.update(followerRef, {
+        following: arrayRemove(followingId),
+        followingCount: increment(-1)
+    });
+    
+    // Remove followerId from the following's "followers" list
+    const followingRef = doc(db, 'users', followingId);
+    batch.update(followingRef, {
+        followers: arrayRemove(followerId),
+        followerCount: increment(-1)
+    });
+
+    await batch.commit();
+}
+
+// Get a list of UIDs of users that a specific user is following
+export const getFollowing = async (uid: string): Promise<string[]> => {
+    const user = await getUserProfileOnce(uid);
+    return user?.following || [];
+}
+
+// Get a list of UIDs of users that follow a specific user
+export const getFollowers = async (uid: string): Promise<string[]> => {
+    const user = await getUserProfileOnce(uid);
+    return user?.followers || [];
+}

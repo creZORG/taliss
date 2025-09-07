@@ -1,17 +1,23 @@
 
+
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '../ui/card';
 import { Gem, Leaf, Rocket } from 'lucide-react';
+import { useUser } from '@/hooks/use-user';
+import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
+import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useState } from 'react';
+import SocialsDialog from './SocialsDialog';
+
 
 interface ProfileHeaderProps {
   user: UserProfile;
-  postCount: number;
 }
 
 // In a real app, this would be fetched or be part of user data
@@ -20,8 +26,28 @@ const mockDetails = {
     activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
 }
 
-export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
+function FollowButton({ isFollowing, targetUserId }: { isFollowing: boolean, targetUserId: string }) {
+    const { pending } = useFormStatus();
+    const action = isFollowing ? handleUnfollowUser : handleFollowUser;
+
+    return (
+        <form action={action}>
+            <input type="hidden" name="targetUserId" value={targetUserId} />
+            <Button type="submit" disabled={pending} variant={isFollowing ? 'secondary' : 'default'}>
+                {isFollowing ? <UserCheck className="mr-2" /> : <UserPlus className="mr-2" />}
+                {pending ? '...' : (isFollowing ? 'Following' : 'Follow')}
+            </Button>
+        </form>
+    );
+}
+
+export default function ProfileHeader({ user }: ProfileHeaderProps) {
   const { toast } = useToast();
+  const { user: loggedInUser, profile: loggedInUserProfile } = useUser();
+  const isOwnProfile = loggedInUser?.uid === user.uid;
+
+  const [isSocialsDialogOpen, setIsSocialsDialogOpen] = useState(false);
+  const [socialsTab, setSocialsTab] = useState<'followers' | 'following'>('followers');
 
   const displayName = user.displayName || 'Anonymous';
   const username = user.username || 'anonymous';
@@ -32,12 +58,19 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const activeMovement = mockDetails.activeMovement; // Using mock for now
   const tribe = mockDetails.tribe; // Using mock for now
 
+  const isFollowing = loggedInUserProfile?.following?.includes(user.uid) ?? false;
+  
   const handleBackendRequired = (feature: string) => {
     toast({
         title: "Backend Required",
         description: `The ${feature} feature requires backend integration.`,
         variant: "destructive",
     });
+  }
+
+  const openSocialsDialog = (tab: 'followers' | 'following') => {
+      setSocialsTab(tab);
+      setIsSocialsDialogOpen(true);
   }
 
   const MovementBanner = () => {
@@ -65,6 +98,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   }
 
   return (
+    <>
     <div className={cn(
         "bg-card pt-12 pb-12 rounded-b-3xl relative",
          isPremium && "bg-gradient-to-br from-primary/10 to-card"
@@ -100,22 +134,20 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 {bio || "This user hasn't written a bio yet."}
             </p>
             <div className="flex gap-4">
-                <Button onClick={() => handleBackendRequired('Follow')}>
-                    <Rss className="mr-2" /> Follow
-                </Button>
+                {!isOwnProfile && loggedInUser && <FollowButton isFollowing={isFollowing} targetUserId={user.uid} />}
                 <Button variant="outline" onClick={() => handleBackendRequired('Gifting')}>
                     <Gift className="mr-2" /> Gift
                 </Button>
             </div>
             <div className="flex justify-around rounded-lg bg-secondary/50 p-4 w-full max-w-sm">
-                <div className="text-center">
-                    <p className="text-2xl font-bold">12.3k</p>
+                <button onClick={() => openSocialsDialog('followers')} className="text-center hover:bg-black/10 p-2 rounded-md">
+                    <p className="text-2xl font-bold">{user.followerCount || 0}</p>
                     <p className="text-sm text-muted-foreground">Followers</p>
-                </div>
-                <div className="text-center">
-                    <p className="text-2xl font-bold">{postCount}</p>
-                    <p className="text-sm text-muted-foreground">Posts</p>
-                </div>
+                </button>
+                <button onClick={() => openSocialsDialog('following')} className="text-center hover:bg-black/10 p-2 rounded-md">
+                    <p className="text-2xl font-bold">{user.followingCount || 0}</p>
+                    <p className="text-sm text-muted-foreground">Following</p>
+                </button>
                 <div className="text-center">
                     <p className="text-2xl font-bold">45.1k</p>
                     <p className="text-sm text-muted-foreground">Gifts Received</p>
@@ -124,5 +156,12 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
         </div>
       </div>
     </div>
+    <SocialsDialog 
+        isOpen={isSocialsDialogOpen}
+        onOpenChange={setIsSocialsDialogOpen}
+        user={user}
+        initialTab={socialsTab}
+    />
+    </>
   );
 }
