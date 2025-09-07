@@ -4,11 +4,14 @@
 import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { mockTribes, mockUsers } from '@/lib/mock-data';
-import { Rocket, Leaf, Gem, Hash, Flame } from 'lucide-react';
+import { mockMovements, mockTribes, mockUsers } from '@/lib/mock-data';
+import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import type { Movement, Tribe } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const topics = [
     { name: '#Crypto', posts: '12.5k' },
@@ -19,7 +22,89 @@ const topics = [
     { name: '#Memes', posts: '42.0k' },
 ]
 
-export default function ExplorePage() {
+function MovementCard({ movement }: { movement: Movement }) {
+    const { toast } = useToast();
+    const MovementIcon = movement.icon;
+    
+    const handleJoin = () => {
+        toast({
+            title: "Backend Required",
+            description: `Joining the ${movement.name} movement requires backend integration.`,
+            variant: "destructive",
+        })
+    }
+
+    return (
+        <Card className="bg-accent/10 border-accent/20 overflow-hidden">
+            <CardHeader className="flex flex-row items-start justify-between space-y-0 p-4 bg-accent/20">
+                <div className="space-y-1">
+                    <CardTitle className="text-lg font-bold flex items-center gap-2 text-accent-foreground">
+                        <MovementIcon className="h-5 w-5" />
+                        {movement.name}
+                    </CardTitle>
+                    <CardDescription className="text-xs text-accent-foreground/80">Ends {movement.endsAt}</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4">
+                <p className="text-sm text-muted-foreground">{movement.description}</p>
+                <Button className="w-full" onClick={handleJoin}>Join Movement</Button>
+            </CardContent>
+        </Card>
+    )
+}
+
+function TribeCard({ tribe }: { tribe: Tribe }) {
+    const { toast } = useToast();
+    const TribeIcon = tribe.icon;
+    
+    return (
+        <Card className="overflow-hidden">
+            <CardHeader className="flex flex-row items-center gap-4 bg-secondary p-4">
+                <div className="p-3 bg-card rounded-md">
+                    <TribeIcon className="h-6 w-6 text-secondary-foreground"/>
+                </div>
+                <div>
+                    <CardTitle className="text-xl">{tribe.name}</CardTitle>
+                    <CardDescription>A tribe for builders and innovators.</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4">
+                 <div>
+                    <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Shield className="text-primary"/> Chief</h4>
+                    <Link href={`/profile/${tribe.chief.username}`} className="flex items-center gap-3 p-2 rounded-md hover:bg-secondary">
+                        <Avatar className="h-10 w-10">
+                            <AvatarImage src={tribe.chief.profilePicUrl}/>
+                            <AvatarFallback>{tribe.chief.displayName.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{tribe.chief.displayName}</p>
+                            <p className="text-xs text-muted-foreground">@{tribe.chief.username}</p>
+                        </div>
+                    </Link>
+                 </div>
+                 <div>
+                    <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Users /> Leaders</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                        {tribe.leaders.map(leader => (
+                             <Link href={`/profile/${leader.username}`} key={leader.id}>
+                                <Card className="p-2 text-center hover:bg-secondary">
+                                    <Avatar className="h-10 w-10 mx-auto">
+                                        <AvatarImage src={leader.profilePicUrl}/>
+                                        <AvatarFallback>{leader.displayName.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <p className="text-xs font-semibold mt-1 truncate">{leader.displayName}</p>
+                                </Card>
+                            </Link>
+                        ))}
+                    </div>
+                 </div>
+                 <Button variant="outline" className="w-full">View Tribe</Button>
+            </CardContent>
+        </Card>
+    )
+}
+
+export default function DiscoverPage() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
@@ -29,18 +114,19 @@ export default function ExplorePage() {
                 <CardHeader>
                     <CardTitle className="flex items-center justify-center gap-3 text-3xl font-bold text-primary">
                         <Flame className="h-8 w-8" />
-                        Explore
+                        Discover
                     </CardTitle>
                     <CardDescription className="text-lg">
-                        Discover new topics, tribes, and creators.
+                        Find new topics, tribes, and movements to join.
                     </CardDescription>
                 </CardHeader>
             </Card>
 
             <Tabs defaultValue="topics" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="topics">Topics</TabsTrigger>
                     <TabsTrigger value="tribes">Tribes</TabsTrigger>
+                    <TabsTrigger value="movements">Movements</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="topics" className="mt-6">
@@ -65,36 +151,16 @@ export default function ExplorePage() {
                 </TabsContent>
 
                 <TabsContent value="tribes" className="mt-6">
-                    <div className="space-y-6">
+                   <div className="grid gap-6 md:grid-cols-2">
                         {mockTribes.map(tribe => (
-                            <Card key={tribe.id}>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-3 text-2xl text-accent">
-                                        <tribe.icon className="h-6 w-6"/>
-                                        {tribe.name}
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <h4 className="font-semibold text-muted-foreground">Top Creators</h4>
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                                        {mockUsers.slice(0, 4).map(user => (
-                                            <Link href={`/profile/${user.username}`} key={user.id} className="group/creator">
-                                                <Card className="text-center p-4 hover:border-primary transition-colors">
-                                                    <Avatar className="mx-auto h-16 w-16 mb-2">
-                                                        <AvatarImage src={user.profilePicUrl} />
-                                                        <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
-                                                    </Avatar>
-                                                    <p className="font-semibold truncate group-hover/creator:underline">{user.displayName}</p>
-                                                    <p className="text-xs text-muted-foreground truncate">@{user.username}</p>
-                                                </Card>
-                                            </Link>
-                                        ))}
-                                    </div>
-                                    <div className="flex justify-end">
-                                        <Button variant="secondary">View Tribe Posts</Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
+                            <TribeCard key={tribe.id} tribe={tribe} />
+                        ))}
+                    </div>
+                </TabsContent>
+                 <TabsContent value="movements" className="mt-6">
+                   <div className="grid gap-6 md:grid-cols-2">
+                        {mockMovements.map(movement => (
+                           <MovementCard key={movement.id} movement={movement} />
                         ))}
                     </div>
                 </TabsContent>

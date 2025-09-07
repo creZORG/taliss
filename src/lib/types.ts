@@ -92,6 +92,8 @@ export interface Tribe {
     id: string;
     name: string;
     icon: React.ElementType;
+    chief: User;
+    leaders: User[];
 }
 
 export interface Movement {

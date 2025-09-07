@@ -28,7 +28,6 @@ interface ProfileHeaderProps {
 // In a real app, this would be fetched or be part of user data
 const mockDetails = {
     tribe: { id: 'tribe-1', name: 'Builders', icon: Rocket },
-    activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
 }
 
 function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string, followerId: string }) {
@@ -79,7 +78,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const bio = user.bio || "This user hasn't written a bio yet.";
   
   const isPremium = user.isPremium;
-  const activeMovement = mockDetails.activeMovement; // Using mock for now
+  const activeMovement = user.activeMovement;
   const tribe = mockDetails.tribe; // Using mock for now
 
   // Determine follow state

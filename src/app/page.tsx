@@ -123,7 +123,7 @@ export default function Home() {
             <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
               <nav className="flex flex-col gap-2">
                   <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                  <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                  <Button variant="ghost" className="justify-start gap-2"><Compass /> Discover</Button>
                   <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
               </nav>
             </aside>
@@ -210,8 +210,8 @@ export default function Home() {
         <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                <Link href="/explore">
-                    <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                <Link href="/discover">
+                    <Button variant="ghost" className="justify-start gap-2"><Compass /> Discover</Button>
                 </Link>
                 <Link href="/messages" className="relative">
                     <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
@@ -310,7 +310,7 @@ export default function Home() {
       <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background p-2 lg:hidden z-10">
           <div className="flex justify-around">
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
-            <Link href="/explore">
+            <Link href="/discover">
                 <Button variant="ghost" size="icon"><Compass /></Button>
             </Link>
             <div className="w-12 h-12"></div>
