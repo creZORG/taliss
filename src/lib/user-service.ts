@@ -17,6 +17,7 @@ export interface UserProfile {
     updatedAt?: any;
     isPremium?: boolean;
     isPrivate?: boolean;
+    messagePrivacy?: 'friends' | 'anyone';
     // Social fields
     followerCount?: number;
     followingCount?: number;
@@ -67,6 +68,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 theme: 'system',
                 isPremium: false,
                 isPrivate: false,
+                messagePrivacy: 'friends',
                 bio: '',
                 followerCount: 0,
                 followingCount: 0,
@@ -323,5 +325,3 @@ export const getFollowers = async (uid: string): Promise<string[]> => {
     const user = await getUserProfileOnce(uid);
     return user?.followers || [];
 }
-
-    

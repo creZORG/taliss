@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
 import { updateUserProfile } from '@/lib/user-service';
 import { handleUpdateUsername } from '@/app/actions';
-import { Check, ShieldCheck, UserCog, Palette, Trash2, Loader2, AlertTriangle, KeySquare } from 'lucide-react';
+import { Check, ShieldCheck, UserCog, Palette, Trash2, Loader2, AlertTriangle, KeySquare, MessageCircle, Users } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from '@/components/ui/switch';
@@ -28,7 +28,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 const themes = [
     { value: 'theme-warm-orange', name: 'Warm Orange', gradient: 'linear-gradient(to top right, hsl(337 78% 50%), hsl(10 100% 65%))' },
@@ -40,21 +41,12 @@ const themes = [
 ];
 
 
-function SaveUsernameButton() {
-    const { pending } = useFormStatus();
-    return (
-        <Button type="submit" disabled={pending}>
-             {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save Changes
-        </Button>
-    )
-}
-
 function UpdateUsernameForm() {
     const { toast } = useToast();
     const { user } = useUser();
     const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
     const formRef = useRef<HTMLFormElement>(null);
+    const [isPending, startTransition] = useTransition();
 
     useEffect(() => {
         if (usernameState.message) {
@@ -69,14 +61,10 @@ function UpdateUsernameForm() {
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
-        if (!user?.uid) {
-            toast({ title: "Error", description: "You must be logged in.", variant: "destructive" });
-            return;
-        }
-        formData.append('uid', user.uid);
-        formAction(formData);
+        startTransition(() => {
+            formAction(formData);
+        });
     }
-    
 
     return (
         <form onSubmit={handleSubmit} ref={formRef}>
@@ -94,7 +82,10 @@ function UpdateUsernameForm() {
                     <div className="flex justify-end">
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button type="button">Save Changes</Button>
+                                <Button type="button" disabled={isPending}>
+                                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Save Changes
+                                </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -105,8 +96,8 @@ function UpdateUsernameForm() {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => formRef.current?.requestSubmit()}>
-                                        Confirm Change
+                                    <AlertDialogAction asChild>
+                                       <Button type="submit" form={formRef.current ? formRef.current.id : undefined} onClick={() => formRef.current?.requestSubmit()}>Confirm Change</Button>
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
@@ -165,13 +156,13 @@ export default function SettingsTab() {
         });
     }
 
-    const handlePrivacyChange = (isPrivate: boolean) => {
+    const handlePrivacyChange = (setting: 'isPrivate' | 'messagePrivacy', value: boolean | 'friends' | 'anyone') => {
         if (!user) return;
-        updateUserProfile(user.uid, { isPrivate })
+        updateUserProfile(user.uid, { [setting]: value })
             .then(() => {
                 toast({
                     title: "Privacy Updated",
-                    description: `Your account is now ${isPrivate ? 'private' : 'public'}.`,
+                    description: `Your settings have been saved.`,
                 });
             })
             .catch((error) => {
@@ -291,8 +282,34 @@ export default function SettingsTab() {
                             <Switch 
                                 id="private-account"
                                 checked={profile.isPrivate}
-                                onCheckedChange={handlePrivacyChange}
+                                onCheckedChange={(checked) => handlePrivacyChange('isPrivate', checked)}
                              />
+                        </div>
+
+                        <div>
+                            <Label className="font-semibold">Who can message you</Label>
+                            <RadioGroup 
+                                defaultValue={profile.messagePrivacy || 'friends'}
+                                onValueChange={(value: 'friends' | 'anyone') => handlePrivacyChange('messagePrivacy', value)}
+                                className="mt-2 space-y-1"
+                            >
+                                <div className="flex items-center space-x-3 rounded-lg border p-4">
+                                    <RadioGroupItem value="friends" id="friends" />
+                                     <Users className="h-5 w-5 text-muted-foreground"/>
+                                    <div className="flex-1">
+                                        <Label htmlFor="friends">Friends</Label>
+                                        <p className="text-xs text-muted-foreground">Only people you mutually follow can send you messages.</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center space-x-3 rounded-lg border p-4">
+                                    <RadioGroupItem value="anyone" id="anyone" />
+                                    <MessageCircle className="h-5 w-5 text-muted-foreground"/>
+                                    <div className="flex-1">
+                                        <Label htmlFor="anyone">Anyone</Label>
+                                        <p className="text-xs text-muted-foreground">Anyone on the platform can send you a message request.</p>
+                                    </div>
+                                </div>
+                            </RadioGroup>
                         </div>
                     </CardContent>
                 </Card>

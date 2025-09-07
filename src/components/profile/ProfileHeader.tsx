@@ -95,7 +95,9 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
         variant: "destructive",
     });
   }
-
+  
+  const canMessage = user.messagePrivacy === 'anyone' || (user.messagePrivacy === 'friends' && isFriend);
+  
   const handleMessage = async () => {
     if (!loggedInUserProfile) {
         toast({ title: "Please log in to send a message.", variant: "destructive" });
@@ -205,7 +207,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 )}
                  {!isOwnProfile && (
                      <>
-                        <Button variant="outline" onClick={handleMessage}>
+                        <Button variant="outline" onClick={handleMessage} disabled={!canMessage}>
                             <MessageSquare className="mr-2" /> Message
                         </Button>
                         <Button variant="outline" onClick={handleGift}>
