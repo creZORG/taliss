@@ -26,7 +26,7 @@ export default function Header() {
         </nav>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="text-sm font-semibold bg-primary text-primary-foreground px-4 py-2 rounded-full hover:bg-primary/90 transition duration-200">Wallet</Button>
+            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200">Wallet</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>

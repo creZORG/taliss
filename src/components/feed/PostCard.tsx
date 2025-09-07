@@ -48,7 +48,7 @@ export default function PostCard({ post, onGift }: PostCardProps) {
               </svg>
               <span>12.5K Likes</span>
           </Button>
-          <Button onClick={() => onGift(post)} className="bg-primary text-primary-foreground px-4 py-2 rounded-full font-bold hover:bg-primary/90 transition duration-200">
+          <Button onClick={() => onGift(post)} className="bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 mr-2">
                   <path d="M11.25 4.5385c-.328 0-.649.123-.9.36l-8.577 8.577a.75.75 0 0 0 0 1.061l.142.142a.75.75 0 0 0 1.06 0L12 6.03l8.325 8.326a.75.75 0 0 0 1.06 0l.142-.142a.75.75 0 0 0 0-1.06L12.9.8985a2.25 2.25 0 0 0-3.182 0l-7.234 7.234a.75.75 0 0 0 1.06 1.06l7.234-7.234c.24-.24.56-.36.9-.36Zm9.75 14.2125c.328 0 .649-.123.9-.36l.142-.142a.75.75 0 0 0 0-1.06l-8.325-8.326c-.24-.24-.56-.36-.9-.36s-.661.12-.9.36l-8.577 8.577a.75.75 0 0 0 0 1.061l.142.142a.75.75 0 0 0 1.06 0L12 18.03l8.325-8.326c.24-.24.56-.36.9-.36Z" />
               </svg>
