@@ -2,21 +2,42 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart } from 'lucide-react';
-import { Gift } from 'lucide-react';
+import { Heart, Gift } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/utils';
+
 
 interface PostCardProps {
   post: Post;
   onGift: (post: Post) => void;
+  isClickable?: boolean;
 }
 
-export default function PostCard({ post, onGift }: PostCardProps) {
+export default function PostCard({ post, onGift, isClickable = true }: PostCardProps) {
+    const router = useRouter();
+
   if (!post || !post.author) {
     return null;
   }
 
+  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Prevent navigation when clicking on a button or link inside the card
+    if ((e.target as HTMLElement).closest('button, a')) {
+      return;
+    }
+    if (isClickable) {
+        router.push(`/post/${post.id}`);
+    }
+  };
+
   return (
-    <div className="bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform hover:scale-[1.01] duration-300 border border-border">
+    <div 
+        onClick={handleCardClick}
+        className={cn(
+            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border border-border",
+            isClickable && "cursor-pointer hover:scale-[1.01] duration-300"
+        )}
+    >
       <div className="flex items-center mb-4">
         <div className="flex-shrink-0 h-12 w-12 rounded-full bg-gray-700 overflow-hidden border-2 border-primary shadow-neon-primary">
             <Avatar className="h-full w-full">

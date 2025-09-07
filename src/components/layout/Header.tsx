@@ -15,13 +15,22 @@ import Notifications from '../notifications/Notifications';
 export default function Header() {
   return (
     <header className="bg-gradient-to-r from-card to-background/50 shadow-lg py-4 px-6 md:px-12 flex justify-between items-center rounded-b-lg border-b border-border">
-      <div className="flex items-center space-x-2">
-          <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-          <span className="text-xs text-accent font-semibold uppercase tracking-wider">Loom Coin</span>
-      </div>
+      <Link href="/" className="flex items-center space-x-3">
+        <Image
+          src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
+          alt="Mnyama Logo"
+          width={40}
+          height={40}
+          className="rounded-full"
+        />
+        <div className="flex items-baseline space-x-2">
+            <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
+            <span className="text-xs text-accent font-semibold uppercase tracking-wider">Loom Coin</span>
+        </div>
+      </Link>
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex space-x-4">
-            <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Home</Link>
+            <Link href="/" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Home</Link>
             <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Explore</Link>
             <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Profile</Link>
         </nav>
