@@ -35,8 +35,7 @@ function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { is
     const [isPending, startTransition] = useTransition();
     const actionToCall = isFollowing ? handleUnfollowUser : handleFollowUser;
     
-    // We don't use the state from useActionState, but it's needed to wire up the form action correctly.
-    const [_, formAction] = useActionState(actionToCall, { error: null });
+    const [state, formAction] = useActionState(actionToCall, { error: null });
 
     let buttonText = 'Follow';
     if (isFollowing) {
@@ -86,7 +85,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   // Determine follow state
   const isFollowing = loggedInUserProfile?.following?.includes(user.uid) ?? false;
   // Determine friend state (mutual follow)
-  const isFriend = isFollowing && (user.following?.includes(loggedInUser?.uid ?? '') ?? false);
+  const isFriend = isFollowing && (loggedInUserProfile?.followers?.includes(user.uid) ?? false);
   
   const handleGift = () => {
      if (!loggedInUser) {
