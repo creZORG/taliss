@@ -14,7 +14,7 @@ import {
 import Image from 'next/image';
 import Notifications from '../notifications/Notifications';
 import { Input } from '../ui/input';
-import { Search } from 'lucide-react';
+import { Compass, Search } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -102,7 +102,10 @@ export default function Header() {
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" size="icon" className="hidden md:inline-flex" asChild>
+          <Link href="/explore"><Compass/></Link>
+        </Button>
         <ThemeToggle />
         {!loading && user && <Notifications />}
         {renderUserMenu()}

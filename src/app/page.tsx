@@ -10,12 +10,14 @@ import { mockMovements, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare } from 'lucide-react';
+import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare, User, HeartHandshake, Rss } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 import { getPosts } from '@/lib/post-service';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -81,11 +83,7 @@ export default function Home() {
                   <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                   <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
                   <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
-                  <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
               </nav>
-              <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
-                  <Link href="/create-post">Create Post</Link>
-              </Button>
             </aside>
             <main className="flex-1 px-4 py-8 md:px-8">
                 <PostFeedSkeleton />
@@ -155,27 +153,55 @@ export default function Home() {
         <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                <Link href="/explore">
+                    <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                </Link>
                 <Link href="/messages">
                   <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
                 </Link>
-                <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
             </nav>
-             <Button asChild className="mt-4 w-full bg-primary text-primary-foreground">
-                <Link href="/create-post">Create Post</Link>
-            </Button>
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
-            {postsLoading ? <PostFeedSkeleton/> : (
-              posts.length > 0 ? (
-                  <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
-              ) : (
-                  <div className="text-center py-16 text-muted-foreground">
-                      <h3 className="text-xl font-semibold">The feed is quiet...</h3>
-                      <p>Be the first to post something or follow other users to see their posts here.</p>
-                  </div>
-              )
-            )}
+            <Tabs defaultValue="foryou" className="w-full">
+                <TabsList className="grid w-full grid-cols-3 max-w-lg mx-auto">
+                    <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>
+                    <TabsTrigger value="following"><Rss className="mr-2"/> Following</TabsTrigger>
+                    <TabsTrigger value="friends"><HeartHandshake className="mr-2"/> Friends</TabsTrigger>
+                </TabsList>
+                
+                <div className="mt-6">
+                    <TabsContent value="foryou">
+                         {postsLoading ? <PostFeedSkeleton/> : (
+                            posts.length > 0 ? (
+                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">The feed is quiet...</h3>
+                                    <p>Be the first to post something or follow other users to see their posts here.</p>
+                                </div>
+                            )
+                        )}
+                    </TabsContent>
+                    <TabsContent value="following">
+                        {postsLoading ? <PostFeedSkeleton/> : (
+                            posts.length > 0 ? (
+                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">Nothing new...</h3>
+                                    <p>Follow people to see their posts here.</p>
+                                </div>
+                            )
+                        )}
+                    </TabsContent>
+                    <TabsContent value="friends">
+                         <div className="text-center py-16 text-muted-foreground">
+                            <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
+                            <p>When you and another user follow each other, you'll see their posts here.</p>
+                        </div>
+                    </TabsContent>
+                </div>
+            </Tabs>
         </main>
         <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
            <Card>
@@ -220,10 +246,10 @@ export default function Home() {
       <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background p-2 lg:hidden z-10">
           <div className="flex justify-around">
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
-            <Button variant="ghost" size="icon"><Compass /></Button>
-             <Button asChild variant="ghost" size="icon">
-                <Link href="/create-post"><PlusCircle /></Link>
-            </Button>
+            <Link href="/explore">
+                <Button variant="ghost" size="icon"><Compass /></Button>
+            </Link>
+            <div className="w-12 h-12"></div>
             <Link href="/messages">
                 <Button variant="ghost" size="icon"><MessageSquare /></Button>
             </Link>
