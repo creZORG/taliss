@@ -27,6 +27,12 @@ export interface PollOption {
     votes: number;
 }
 
+export interface GiftReceipt {
+    giftId: string;
+    icon: string;
+    name: string;
+    senderId: string;
+}
 
 export interface Post {
   id: string;
@@ -40,6 +46,8 @@ export interface Post {
   createdAt: Timestamp; // Changed from string to Timestamp
   likeCount?: number;
   commentCount?: number;
+  likes?: string[]; // Array of UIDs
+  giftsReceived?: GiftReceipt[];
   'data-ai-hint'?: string;
   comments?: Comment[];
 }

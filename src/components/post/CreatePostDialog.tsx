@@ -7,7 +7,7 @@ import { handleCreatePost } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -109,6 +109,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const { profile } = useUser();
   const [characterCount, setCharacterCount] = useState(0);
   const [showPoll, setShowPoll] = useState(false);
+  const [showMediaInput, setShowMediaInput] = useState(false);
   const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
@@ -122,6 +123,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
       });
       formRef.current?.reset();
       setShowPoll(false);
+      setShowMediaInput(false);
       setCharacterCount(0);
       onOpenChange(false); // Close dialog on success
     }
@@ -139,6 +141,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
         // Reset state when closing
         formRef.current?.reset();
         setShowPoll(false);
+        setShowMediaInput(false);
         setCharacterCount(0);
         setActiveTab('text');
     }
@@ -147,55 +150,12 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    
-    // This is a client-side check to prevent form submission if the user isn't fully authenticated yet.
     if (!auth.currentUser) {
         toast({ title: 'Error', description: 'Authentication still loading. Please try again in a moment.', variant: 'destructive' });
         return;
     }
-
-    const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
-    
-    // Extract link from content if it exists
-    const content = formData.get('content') as string || '';
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const links = content.match(urlRegex);
-    const linkUrl = links ? links[0] : undefined;
-
-    const postData = {
-        type: formData.get('type') as PostType,
-        content: content,
-        title: formData.get('title') as string | undefined,
-        linkUrl: linkUrl,
-        pollOptions: showPoll ? pollOptions : undefined,
-    };
-
-    // Client-side validation
-    if (content.length > characterLimit) {
-        toast({ title: 'Error', description: `Content cannot exceed ${characterLimit} characters.`, variant: 'destructive' });
-        return;
-    }
-     if (showPoll && pollOptions.length < 2) {
-         toast({ title: 'Error', description: 'A poll must have at least two options.', variant: 'destructive' });
-        return;
-    }
-    if ((postData.type === 'blog' || postData.type === 'statement') && !content.trim()) {
-         toast({ title: 'Error', description: 'Content cannot be empty for this post type.', variant: 'destructive' });
-        return;
-    }
-
-    try {
-      await createPost(postData);
-      formAction(formData);
-    } catch (error) {
-      console.error("Error creating post:", error);
-      toast({
-        title: "Error Creating Post",
-        description: (error as Error).message || "An unexpected error occurred.",
-        variant: "destructive",
-      });
-    }
+    const formData = new FormData(event.currentTarget);
+    formAction(formData);
   };
 
 
@@ -228,6 +188,12 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                                     onChange={(e) => setCharacterCount(e.target.value.length)} 
                                 />
                                 {showPoll && <PollCreator onCharacterChange={setCharacterCount} />}
+                                {showMediaInput && (
+                                    <div className="space-y-2 pt-4">
+                                        <Label htmlFor="mediaUrl">Image URL</Label>
+                                        <Input id="mediaUrl" name="mediaUrl" placeholder="https://example.com/image.png" />
+                                    </div>
+                                )}
                             </div>
                         </TabsContent>
                          <TabsContent value="statement">
@@ -269,13 +235,17 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                     </Card>
                 )}
                 <div className="flex justify-between items-center mt-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                          {activeTab === 'text' && (
-                            <Button variant="ghost" size="icon" type="button" onClick={() => setShowPoll(!showPoll)}>
-                                <Vote className={showPoll ? 'text-primary' : ''}/>
-                            </Button>
+                           <>
+                             <Button variant="ghost" size="icon" type="button" onClick={() => setShowPoll(!showPoll)}>
+                                 <Vote className={cn("h-5 w-5", showPoll && 'text-primary')}/>
+                             </Button>
+                             <Button variant="ghost" size="icon" type="button" onClick={() => setShowMediaInput(!showMediaInput)}>
+                                 <ImageIcon className={cn("h-5 w-5", showMediaInput && 'text-primary')}/>
+                             </Button>
+                           </>
                          )}
-                         {/* Placeholder for future add media button */}
                     </div>
                     <p className={cn(
                         "text-xs text-muted-foreground text-right",
@@ -296,4 +266,3 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     </>
   );
 }
-

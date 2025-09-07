@@ -3,13 +3,17 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2 } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
+import { useUser } from '@/hooks/use-user';
+import { useActionState } from 'react';
+import { handleToggleLike } from '@/app/actions';
+import { useFormStatus } from 'react-dom';
 
 
 interface PostCardProps {
@@ -18,51 +22,66 @@ interface PostCardProps {
   isClickable?: boolean;
 }
 
+function LikeButton({ postId, initialLikeCount, isLiked }: { postId: string, initialLikeCount: number, isLiked: boolean }) {
+    const { pending } = useFormStatus();
+
+    return (
+        <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200", isLiked && "text-destructive")}>
+            <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />
+            <span>{initialLikeCount}</span>
+        </Button>
+    )
+}
+
+
 export default function PostCard({ post, onGift, isClickable = true }: PostCardProps) {
     const router = useRouter();
     const { toast } = useToast();
+    const { user } = useUser();
+    const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
 
-  if (!post || !post.author) {
+    if (!post || !post.author) {
     return null;
-  }
-  
-  // Convert Firestore Timestamp to Date if necessary
-  const createdAtDate = post.createdAt && 'seconds' in post.createdAt 
-    ? new Date(post.createdAt.seconds * 1000) 
-    : new Date();
-  const timeAgo = formatDistanceToNow(createdAtDate, { addSuffix: true });
-
-
-  const isPremium = post.author.isPremium;
-
-  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Prevent navigation if a button or link inside the card was clicked
-    if ((e.target as HTMLElement).closest('button, a, input, label')) {
-      return;
     }
-    if (isClickable) {
+  
+    // Convert Firestore Timestamp to Date if necessary
+    const createdAtDate = post.createdAt && 'seconds' in post.createdAt 
+        ? new Date(post.createdAt.seconds * 1000) 
+        : new Date();
+    const timeAgo = formatDistanceToNow(createdAtDate, { addSuffix: true });
+
+
+    const isPremium = post.author.isPremium;
+    const isLiked = user && post.likes ? post.likes.includes(user.uid) : false;
+
+    const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        // Prevent navigation if a button or link inside the card was clicked
+        if ((e.target as HTMLElement).closest('button, a, input, label')) {
+        return;
+        }
+        if (isClickable) {
+            router.push(`/post/${post.id}`);
+        }
+    };
+  
+    const handleCommentClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
         router.push(`/post/${post.id}`);
     }
-  };
-  
-  const handleCommentClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    router.push(`/post/${post.id}`);
-  }
 
-  const handleAction = (feature: string) => {
-    toast({
-        title: "Backend Required",
-        description: `The '${feature}' feature requires backend integration.`,
-        variant: "destructive",
-    });
-  }
+    const handleAction = (feature: string) => {
+        toast({
+            title: "Backend Required",
+            description: `The '${feature}' feature requires backend integration.`,
+            variant: "destructive",
+        });
+    }
   
   const AuthorInfo = () => (
-    <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4">
+    <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-3">
             <Avatar className={cn(
-              "h-12 w-12 border-2",
+              "h-10 w-10 border-2",
                isPremium ? "border-primary" : "border-transparent"
             )}>
               <AvatarImage src={post.author.photoURL} alt={post.author.displayName} data-ai-hint="profile picture" />
@@ -70,13 +89,18 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             </Avatar>
             <div>
                 <div className="flex items-center gap-2">
-                  <div className="text-lg font-semibold text-primary">{post.author.displayName}</div>
+                  <div className="text-base font-semibold text-primary">{post.author.displayName}</div>
                   {isPremium && <Sparkles className="h-4 w-4 text-primary" />}
                 </div>
-                <div className="text-sm text-muted-foreground">@{post.author.username}</div>
+                <div className="text-xs text-muted-foreground">@{post.author.username}</div>
             </div>
         </div>
-        <div className="text-sm text-muted-foreground">{timeAgo}</div>
+        <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground">{timeAgo}</p>
+            <Button variant="ghost" size="icon" className="h-7 w-7">
+                <MoreHorizontal className="h-4 w-4" />
+            </Button>
+        </div>
       </div>
   );
 
@@ -116,32 +140,52 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
 
     return (
-        <a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block border rounded-lg p-4 hover:bg-secondary transition-colors mt-4">
+        <a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block border rounded-lg p-3 hover:bg-secondary transition-colors mt-3">
             <div className="flex items-center gap-3">
-                <Link2 className="h-8 w-8 text-primary" />
+                <Link2 className="h-6 w-6 text-primary" />
                 <div>
-                    <p className="text-sm text-muted-foreground">{domain}</p>
-                    <p className="font-semibold text-foreground truncate">{post.linkUrl}</p>
+                    <p className="text-xs text-muted-foreground">{domain}</p>
+                    <p className="font-semibold text-sm text-foreground truncate">{post.linkUrl}</p>
                 </div>
             </div>
         </a>
     )
   }
 
+    const GiftDisplay = () => {
+        const giftIcons = post.giftsReceived?.slice(0, 5).map(g => g.icon) || ['🎁', '❤️', '🚀'];
+        if (!post.giftsReceived || post.giftsReceived.length === 0) return null;
+
+        return (
+            <div className="mt-3 flex items-center gap-2">
+                 <div className="flex -space-x-2">
+                    {giftIcons.map((icon, index) => (
+                        <div key={index} className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-sm border-2 border-background">
+                            {icon}
+                        </div>
+                    ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    Gifted by <span className="font-semibold text-foreground">User</span> and {post.giftsReceived.length - 1} others.
+                </p>
+            </div>
+        )
+    }
+
   const renderContent = () => {
     switch (post.type) {
       case 'statement':
         return (
-          <div className="my-6 p-8 bg-primary/10 rounded-lg">
-            <p className="text-2xl md:text-3xl font-bold text-center text-primary leading-tight">
+          <div className="my-4 p-6 bg-primary/10 rounded-lg">
+            <p className="text-xl md:text-2xl font-bold text-center text-primary leading-tight">
               "{post.content}"
             </p>
           </div>
         );
       case 'blog':
         return (
-          <div className="post-content space-y-4 mt-4">
-            <h2 className="text-2xl md:text-3xl font-bold font-headline text-foreground">{post.title}</h2>
+          <div className="post-content space-y-3 mt-3">
+            <h2 className="text-xl md:text-2xl font-bold font-headline text-foreground">{post.title}</h2>
             <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none text-foreground/90 leading-relaxed whitespace-pre-wrap">
               {post.content}
             </div>
@@ -150,12 +194,12 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
       case 'text':
       default:
         return (
-          <div className="post-content space-y-2">
-            {post.content && <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>}
+          <div className="post-content space-y-2 text-sm">
+            {post.content && <p className="leading-relaxed whitespace-pre-wrap">{post.content}</p>}
             {post.linkUrl && <LinkContent />}
             {post.pollOptions && <PollContent />}
             {post.mediaUrl && (
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent mt-4">
+                <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
                     <Image
                         src={post.mediaUrl}
                         alt="Post media"
@@ -175,29 +219,32 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     <div 
         onClick={handleCardClick}
         className={cn(
-            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border",
+            "bg-card rounded-2xl shadow-lg overflow-hidden p-4 transition-transform transform border",
             isPremium ? "border-primary/20" : "border-border",
-            isClickable && "cursor-pointer hover:scale-[1.01] duration-300"
+            isClickable && "cursor-pointer hover:bg-accent/20 duration-300"
         )}
     >
       <AuthorInfo />
 
       {renderContent()}
 
-      <div className="mt-6 flex justify-around items-center text-sm font-medium">
-          <Button variant="ghost" onClick={() => handleAction('Like')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
-              <Heart className="w-5 h-5" />
-              <span>{post.likeCount || 0}</span>
-          </Button>
-           <Button variant="ghost" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
+       <GiftDisplay />
+
+      <div className="mt-3 -ml-2 flex justify-start items-center text-sm font-medium">
+          <form action={likeAction}>
+              <input type="hidden" name="postId" value={post.id} />
+              <LikeButton postId={post.id} initialLikeCount={post.likeCount || 0} isLiked={isLiked} />
+          </form>
+           <Button variant="ghost" size="sm" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />
               <span>{post.commentCount || 0}</span>
           </Button>
-           <Button variant="ghost" onClick={() => handleAction('Share')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
+           <Button variant="ghost" size="sm" onClick={() => handleAction('Share')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Share2 className="w-5 h-5" />
               <span>Share</span>
           </Button>
-          <Button onClick={(e) => { e.stopPropagation(); onGift(post); }} className="bg-primary text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary">
+          <div className="flex-grow" />
+          <Button size="sm" onClick={(e) => { e.stopPropagation(); onGift(post); }} className="bg-primary text-primary-foreground px-3 py-1 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary h-auto">
               <Gift className="w-4 h-4 mr-2" />
               <span>Gift</span>
           </Button>

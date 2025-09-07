@@ -5,8 +5,9 @@ import { z } from 'zod';
 import type { UrgencyLevel, PostType } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { auth as adminAuth } from '@/lib/firebase-admin'; // Keep admin for other potential actions
-import { followUser, unfollowUser, getUserProfileOnce } from '@/lib/user-service';
+import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile } from '@/lib/user-service';
 import { cookies } from 'next/headers';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb } from '@/lib/post-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -88,23 +89,80 @@ type PostFormState = {
   error: string | null;
 }
 
+const createPostSchema = z.object({
+    type: z.enum(['text', 'statement', 'blog']),
+    content: z.string(),
+    title: z.string().optional(),
+    linkUrl: z.string().optional(),
+    mediaUrl: z.string().optional(),
+    pollOptions: z.string().optional(),
+});
+
+
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
-  // Server action is now primarily a trigger for revalidation.
-  // The actual post creation logic is in `post-service` and called from the client component.
-  // The client-side function `createPost` already ensures the user is logged in.
-  try {
-    revalidatePath('/'); // Revalidate the homepage feed
-    return { message: 'Post created successfully!', error: null };
-  } catch (error) {
-    console.error("Error in create post action:", error);
-    return { message: null, error: 'An unexpected error occurred while revalidating the feed.' };
-  }
+    const pollOptionsRaw = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
+
+    const validatedFields = createPostSchema.safeParse({
+        type: formData.get('type'),
+        content: formData.get('content'),
+        title: formData.get('title'),
+        linkUrl: formData.get('linkUrl'),
+        mediaUrl: formData.get('mediaUrl'),
+        pollOptions: pollOptionsRaw.length > 0 ? JSON.stringify(pollOptionsRaw) : undefined,
+    });
+    
+    if (!validatedFields.success) {
+        console.error(validatedFields.error);
+        return { message: null, error: 'Invalid post data.' };
+    }
+    
+    try {
+        await createPost({
+            ...validatedFields.data,
+            pollOptions: pollOptionsRaw,
+        });
+        revalidatePath('/'); // Revalidate the homepage feed
+        return { message: 'Post created successfully!', error: null };
+    } catch (error) {
+        console.error("Error in create post action:", error);
+        return { message: null, error: (error as Error).message || 'An unexpected error occurred.' };
+    }
+}
+
+
+// --- LIKE ACTION ---
+const toggleLikeSchema = z.object({
+  postId: z.string(),
+});
+
+type LikeFormState = {
+    error: string | null;
+}
+
+export async function handleToggleLike(prevState: LikeFormState, formData: FormData): Promise<LikeFormState> {
+    const validatedFields = toggleLikeSchema.safeParse({
+        postId: formData.get('postId'),
+    });
+
+    if (!validatedFields.success) {
+        return { error: 'Invalid post ID.' };
+    }
+    
+    try {
+        await toggleLikeInDb(validatedFields.data.postId);
+        revalidatePath('/');
+        return { error: null };
+    } catch (error) {
+        console.error("Error toggling like:", error);
+        return { error: 'Failed to toggle like.' };
+    }
 }
 
 // --- COMMENT CREATION ---
 
 const createCommentSchema = z.object({
     postId: z.string(),
+    content: z.string().min(1, 'Comment cannot be empty'),
 });
 
 type CommentFormState = {
@@ -114,13 +172,15 @@ type CommentFormState = {
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
     const validatedFields = createCommentSchema.safeParse({
         postId: formData.get('postId'),
+        content: formData.get('content'),
     });
 
     if (!validatedFields.success) {
         return { error: 'Invalid comment data.' };
     }
-     // The client-side function `addCommentToPost` already ensures the user is logged in.
+    
     try {
+        await addCommentToPost(validatedFields.data.postId, validatedFields.data.content);
         revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };
     } catch (error) {
@@ -201,5 +261,44 @@ export async function handleUnfollowUser(prevState: FollowFormState, formData: F
     } catch (error) {
         console.error("Error unfollowing user:", error);
         return { error: 'Failed to unfollow user.' };
+    }
+}
+
+// --- PROFILE UPDATE ---
+
+type ProfileFormState = {
+    message: string | null;
+    error: string | null;
+}
+
+const updateProfileSchema = z.object({
+    uid: z.string(),
+    displayName: z.string().optional(),
+    username: z.string().optional(),
+    bio: z.string().optional(),
+    theme: z.string().optional(),
+})
+
+export async function handleUpdateProfile(prevState: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+    const validatedFields = updateProfileSchema.safeParse({
+        uid: formData.get('uid'),
+        displayName: formData.get('displayName'),
+        username: formData.get('username'),
+        bio: formData.get('bio'),
+        theme: formData.get('theme'),
+    });
+
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid profile data.' };
+    }
+
+    try {
+        await updateUserProfile(validatedFields.data.uid, validatedFields.data);
+        revalidatePath('/profile');
+        revalidatePath(`/profile/${validatedFields.data.username}`);
+        return { message: 'Profile updated successfully!', error: null };
+    } catch (error) {
+        console.error("Error updating profile:", error);
+        return { message: null, error: 'Failed to update profile.' };
     }
 }

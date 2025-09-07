@@ -13,6 +13,8 @@ import {
     Timestamp,
     runTransaction,
     increment,
+    arrayUnion,
+    arrayRemove,
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile } from './user-service';
 import type { Post, Comment, PostType } from './types';
@@ -40,11 +42,12 @@ type CreatePostData = {
     content: string;
     title?: string;
     linkUrl?: string;
+    mediaUrl?: string;
     pollOptions?: string[];
 }
 
 // Create a new post
-export const createPost = async (data: CreatePostData): Promise<string> => {
+export const createPost = async (data: CreatePostData) => {
     const currentUser = auth.currentUser;
     if (!currentUser) {
         throw new Error('You must be logged in to create a post.');
@@ -59,6 +62,11 @@ export const createPost = async (data: CreatePostData): Promise<string> => {
     
     const postsCollectionRef = collection(db, 'posts');
     
+    // Automatically detect link in content
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    const links = data.content.match(urlRegex);
+    const linkUrl = data.linkUrl || (links ? links[0] : undefined);
+    
     const postData: any = {
         authorUid: currentUser.uid,
         type: data.type,
@@ -68,7 +76,9 @@ export const createPost = async (data: CreatePostData): Promise<string> => {
         commentCount: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        linkUrl: data.linkUrl || null,
+        linkUrl: linkUrl || null,
+        mediaUrl: data.mediaUrl || null,
+        likes: [],
     };
 
     if (data.pollOptions && data.pollOptions.length > 0) {
@@ -105,6 +115,7 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
             mediaUrl: postData.mediaUrl,
             linkUrl: postData.linkUrl,
             pollOptions: postData.pollOptions,
+            likes: postData.likes || [],
         } as Post;
     }));
 
@@ -132,10 +143,46 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
             comments,
             linkUrl: postData.linkUrl,
             pollOptions: postData.pollOptions,
+            likes: postData.likes || [],
         } as Post;
     } else {
         return null;
     }
+};
+
+// Toggle a like on a post
+export const toggleLike = async (postId: string): Promise<void> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+        throw new Error('You must be logged in to like a post.');
+    }
+
+    const postDocRef = doc(db, 'posts', postId);
+    
+    await runTransaction(db, async (transaction) => {
+        const postDoc = await transaction.get(postDocRef);
+        if (!postDoc.exists()) {
+            throw "Post does not exist!";
+        }
+
+        const postData = postDoc.data();
+        const currentLikes = postData.likes || [];
+        const isLiked = currentLikes.includes(currentUser.uid);
+
+        if (isLiked) {
+            // Unlike the post
+            transaction.update(postDocRef, {
+                likes: arrayRemove(currentUser.uid),
+                likeCount: increment(-1),
+            });
+        } else {
+            // Like the post
+            transaction.update(postDocRef, {
+                likes: arrayUnion(currentUser.uid),
+                likeCount: increment(1),
+            });
+        }
+    });
 };
 
 
