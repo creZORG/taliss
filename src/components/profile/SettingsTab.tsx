@@ -30,6 +30,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
+const themes = [
+    { value: 'theme-warm-orange', name: 'Warm Orange', gradient: 'linear-gradient(to top right, hsl(337 78% 50%), hsl(10 100% 65%))' },
+    { value: 'theme-indigo-teal', name: 'Indigo Teal', gradient: 'linear-gradient(to top right, hsl(247 54% 45%), hsl(210 100% 80%))' },
+    { value: 'theme-electric-blue', name: 'Electric Blue', gradient: 'linear-gradient(to top right, hsl(217 91% 60%), hsl(257 98% 68%))' },
+    { value: 'theme-crimson-red', name: 'Crimson Red', gradient: 'linear-gradient(to top right, hsl(282 81% 25%), hsl(350 100% 50%))' },
+    { value: 'theme-deep-navy', name: 'Deep Navy', gradient: 'linear-gradient(to top right, hsl(200 15% 25%), hsl(197 71% 73%))' },
+    { value: 'theme-charcoal-gray', name: 'Charcoal Gray', gradient: 'linear-gradient(to top right, hsl(220 5% 40%), hsl(220 5% 70%))' },
+];
+
+
 function SaveUsernameButton() {
     const { pending } = useFormStatus();
     return (
