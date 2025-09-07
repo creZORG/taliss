@@ -33,7 +33,7 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
             Send a Gift to {post.author.displayName}
           </DialogTitle>
           <DialogDescription>
-            Show your appreciation by sending some PTKN tokens. Your gift will be sent on-chain.
+            Show your appreciation by sending some testnet PTKN tokens. Your gift will earn you more points for the airdrop.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-6 py-4">

@@ -12,7 +12,7 @@ interface TransactionHistoryProps {
 export default function TransactionHistory({ transactions }: TransactionHistoryProps) {
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Transaction History</h3>
+      <h3 className="text-lg font-semibold">Gifting History</h3>
       <ScrollArea className="h-[250px] pr-4">
         <div className="space-y-4">
           {transactions.map((tx, index) => (
@@ -20,12 +20,12 @@ export default function TransactionHistory({ transactions }: TransactionHistoryP
               <div className="flex items-center gap-4 py-2">
                 <div className={cn(
                   "rounded-full p-2 flex items-center justify-center",
-                  tx.type === 'received' ? 'bg-green-100 dark:bg-green-900' : 'bg-red-100 dark:bg-red-900'
+                  tx.type === 'received' ? 'bg-green-100/10' : 'bg-red-100/10'
                 )}>
                   {tx.type === 'received' ? (
-                    <ArrowDownLeft className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    <ArrowDownLeft className="h-5 w-5 text-green-400" />
                   ) : (
-                    <ArrowUpRight className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    <ArrowUpRight className="h-5 w-5 text-red-400" />
                   )}
                 </div>
                 <div className="flex-1">
@@ -37,7 +37,7 @@ export default function TransactionHistory({ transactions }: TransactionHistoryP
                 <div className="text-right">
                   <p className={cn(
                     "font-bold",
-                    tx.type === 'received' ? 'text-green-600 dark:text-green-400' : 'text-foreground'
+                    tx.type === 'received' ? 'text-green-400' : 'text-foreground'
                   )}>
                     {tx.type === 'received' ? '+' : '-'}{tx.amount.toFixed(2)} PTKN
                   </p>
