@@ -295,6 +295,7 @@ export async function handleUpdateProfile(prevState: ProfileFormState, formData:
 
 
 const updateUsernameSchema = z.object({
+  uid: z.string().min(1, 'User ID is missing.'),
   newUsername: z.string().min(1, 'New username cannot be empty.'),
 });
 
@@ -305,24 +306,19 @@ type UsernameFormState = {
 
 export async function handleUpdateUsername(prevState: UsernameFormState, formData: FormData): Promise<UsernameFormState> {
     const validatedFields = updateUsernameSchema.safeParse({
+        uid: formData.get('uid'),
         newUsername: formData.get('newUsername'),
     });
 
     if (!validatedFields.success) {
-        return { message: null, error: 'Invalid username.' };
-    }
-
-    const sessionCookie = cookies().get('session')?.value;
-    const decodedToken = sessionCookie ? await adminAuth.verifySessionCookie(sessionCookie, true) : null;
-    if (!decodedToken) {
-        return { message: null, error: 'You must be logged in to change your username.' };
+        return { message: null, error: 'Invalid data submitted.' };
     }
     
     try {
-        const { newUsername } = validatedFields.data;
-        const profile = await getUserProfileOnce(decodedToken.uid);
+        const { uid, newUsername } = validatedFields.data;
+        const profile = await getUserProfileOnce(uid);
 
-        await updateUsername(decodedToken.uid, newUsername);
+        await updateUsername(uid, newUsername);
 
         revalidatePath('/profile');
         if (profile?.username) {

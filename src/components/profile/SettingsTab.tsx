@@ -52,6 +52,7 @@ function SaveUsernameButton() {
 
 function UpdateUsernameForm() {
     const { toast } = useToast();
+    const { user } = useUser();
     const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -65,14 +66,27 @@ function UpdateUsernameForm() {
         }
     }, [usernameState, toast]);
 
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        if (!user?.uid) {
+            toast({ title: "Error", description: "You must be logged in.", variant: "destructive" });
+            return;
+        }
+        formData.append('uid', user.uid);
+        formAction(formData);
+    }
+    
+
     return (
-        <form action={formAction} ref={formRef}>
+        <form onSubmit={handleSubmit} ref={formRef}>
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><KeySquare/> Change Username</CardTitle>
                     <CardDescription>You can change your username once every 30 days. Your old username will be released and can be taken by others.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                     <input type="hidden" name="uid" value={user?.uid || ''} />
                     <div className="space-y-2">
                         <Label htmlFor="newUsername">New Username</Label>
                         <Input id="newUsername" name="newUsername" placeholder="your_new_handle" required />
