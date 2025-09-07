@@ -13,9 +13,11 @@ import SettingsTab from '@/components/profile/SettingsTab';
 import { useUser } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Lock } from 'lucide-react';
+import { Lock, UserX } from 'lucide-react';
 import { UserProfile, getUserProfileByUsername } from '@/lib/user-service';
 import { getPostsByAuthor } from '@/lib/post-service';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 
 export default function ProfilePage() {
@@ -78,7 +80,23 @@ export default function ProfilePage() {
   }
   
   if (!displayedUser) {
-    notFound();
+     return (
+        <div className="flex min-h-screen w-full flex-col bg-background">
+            <Header />
+            <main className="flex flex-1 flex-col items-center justify-center bg-background px-4 text-center">
+                <div className="flex flex-col items-center gap-4">
+                    <UserX className="h-24 w-24 text-primary" />
+                    <h2 className="text-2xl font-semibold">User Not Found</h2>
+                    <p className="max-w-md text-muted-foreground">
+                        Sorry, we couldn't find a user with the username "@{username}". They may have changed their username or deleted their account.
+                    </p>
+                    <Button asChild className="mt-4">
+                        <Link href="/">Go Back Home</Link>
+                    </Button>
+                </div>
+            </main>
+        </div>
+    )
   }
 
   const isFollowing = loggedInUserProfile?.following?.includes(displayedUser.uid) ?? false;
@@ -166,3 +184,4 @@ const ProfileSkeleton = () => (
         </main>
     </div>
 )
+
