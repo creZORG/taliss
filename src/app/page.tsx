@@ -75,13 +75,8 @@ export default function Home() {
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Bell /> Notifications</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Bookmark /> Bookmarks</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
-                <Link href={`/profile/${mockUser.username}`}>
-                  <Button variant="ghost" className="justify-start gap-2 w-full"><Avatar className="h-6 w-6"><AvatarImage src={mockUser.profilePicUrl} /></Avatar> Profile</Button>
-                </Link>
             </nav>
             <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
         </aside>
@@ -109,30 +104,6 @@ export default function Home() {
                             <Button size="sm">Follow</Button>
                         </div>
                     ))}
-                </CardContent>
-           </Card>
-           <Card>
-                <CardHeader>
-                    <CardTitle>Trending Movements</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {mockMovements.map(movement => {
-                        const MovementIcon = movement.icon;
-                        return (
-                            <div key={movement.id} className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="bg-secondary p-2 rounded-lg">
-                                        <MovementIcon className="h-5 w-5 text-accent" />
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold text-primary">{movement.name}</p>
-                                        <p className="text-xs text-muted-foreground">Ends {movement.endsAt}</p>
-                                    </div>
-                                </div>
-                                <Button size="sm" variant="outline" onClick={handleJoinMovement}>Join</Button>
-                            </div>
-                        )
-                    })}
                 </CardContent>
            </Card>
             <Card>
