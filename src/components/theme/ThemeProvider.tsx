@@ -45,12 +45,13 @@ export const useTheme = () => {
   useEffect(() => {
     const root = window.document.documentElement;
     if (theme && theme.startsWith('theme-')) {
-        // All our custom themes are dark-based
+        // All our custom themes are dark-based, so ensure the dark class is present
         root.classList.add('dark');
         root.setAttribute('data-theme', theme);
     } else {
         root.removeAttribute('data-theme');
-        // Let next-themes handle light/dark/system classes
+        // Let next-themes handle light/dark/system classes.
+        // It will remove 'dark' if the theme is 'light'.
     }
   }, [theme, systemTheme]);
 

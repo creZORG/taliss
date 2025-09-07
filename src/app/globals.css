@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -56,6 +57,54 @@
     --chart-3: 202 74% 45%;
     --chart-4: 290 60% 55%;
     --chart-5: 140 70% 40%;
+  }
+
+  [data-theme='theme-electric-blue'] {
+    --background: 260 100% 5%;
+    --foreground: 260 10% 95%;
+    --card: 260 50% 10%;
+    --primary: 257 98% 68%; /* Neon Purple */
+    --accent: 217 91% 60%; /* Electric Blue */
+  }
+
+  [data-theme='theme-crimson-red'] {
+    --background: 286 90% 5%;
+    --foreground: 286 10% 95%;
+    --card: 286 40% 12%;
+    --primary: 350 100% 50%; /* Crimson Red */
+    --accent: 282 81% 25%; /* Dark Violet */
+  }
+  
+  [data-theme='theme-deep-navy'] {
+    --background: 200 30% 6%;
+    --foreground: 200 10% 95%;
+    --card: 200 25% 12%;
+    --primary: 197 71% 73%; /* Cyan Blue */
+    --accent: 200 15% 25%; /* Deep Navy */
+  }
+
+  [data-theme='theme-charcoal-gray'] {
+    --background: 220 5% 10%;
+    --foreground: 220 5% 95%;
+    --card: 220 5% 18%;
+    --primary: 220 5% 70%; /* Steel Gray */
+    --accent: 220 5% 40%; /* Charcoal */
+  }
+
+  [data-theme='theme-indigo-teal'] {
+    --background: 247 60% 10%;
+    --foreground: 247 10% 95%;
+    --card: 247 40% 20%;
+    --primary: 210 100% 80%; /* Soft Teal */
+    --accent: 247 54% 45%; /* Indigo */
+  }
+
+  [data-theme='theme-warm-orange'] {
+    --background: 15 80% 5%;
+    --foreground: 15 10% 95%;
+    --card: 15 50% 15%;
+    --primary: 10 100% 65%; /* Warm Orange */
+    --accent: 337 78% 50%; /* Pink */
   }
 }
 
