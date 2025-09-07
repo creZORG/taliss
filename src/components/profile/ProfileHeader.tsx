@@ -12,8 +12,7 @@ import { Card, CardContent } from '../ui/card';
 import { Gem, Leaf, Rocket } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
-import { useFormStatus } from 'react-dom';
-import { useEffect, useState, useTransition } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
 
@@ -29,9 +28,12 @@ const mockDetails = {
 }
 
 function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string, followerId: string }) {
-    const { pending } = useFormStatus();
-    const action = isFollowing ? handleUnfollowUser : handleFollowUser;
+    const [isPending, startTransition] = useTransition();
+    const actionToCall = isFollowing ? handleUnfollowUser : handleFollowUser;
     
+    // We don't use the state from useActionState, but it's needed to wire up the form action correctly.
+    const [_, formAction] = useActionState(actionToCall, { error: null });
+
     let buttonText = 'Follow';
     if (isFollowing) {
         buttonText = 'Following';
@@ -39,13 +41,21 @@ function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { is
         buttonText = 'Request';
     }
 
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => {
+            formAction(formData);
+        });
+    }
+
     return (
-        <form action={action}>
+        <form onSubmit={handleSubmit}>
             <input type="hidden" name="targetUserId" value={targetUserId} />
             <input type="hidden" name="followerId" value={followerId} />
-            <Button type="submit" disabled={pending} variant={isFollowing ? 'secondary' : 'default'}>
+            <Button type="submit" disabled={isPending} variant={isFollowing ? 'secondary' : 'default'}>
                 {isFollowing ? <UserCheck className="mr-2" /> : <UserPlus className="mr-2" />}
-                {pending ? '...' : buttonText}
+                {isPending ? '...' : buttonText}
             </Button>
         </form>
     );
@@ -73,10 +83,18 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   // Determine friend state (mutual follow)
   const isFriend = isFollowing && (user.following?.includes(loggedInUser?.uid ?? '') ?? false);
   
-  const handleBackendRequired = (feature: string) => {
+  const handleGift = () => {
     toast({
         title: "Backend Required",
-        description: `The ${feature} feature requires backend integration.`,
+        description: `The Gift feature requires backend integration.`,
+        variant: "destructive",
+    });
+  }
+
+  const handleBlock = () => {
+     toast({
+        title: "Backend Required",
+        description: `The Block feature requires backend integration.`,
         variant: "destructive",
     });
   }
@@ -171,10 +189,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                         <Button variant="outline" disabled>
                             <MessageSquare className="mr-2" /> Message
                         </Button>
-                        <Button variant="outline" onClick={() => handleBackendRequired('Gift')}>
+                        <Button variant="outline" onClick={handleGift}>
                             <Gift className="mr-2" /> Gift
                         </Button>
-                         <Button variant="destructive" onClick={() => handleBackendRequired('Block')}>
+                         <Button variant="destructive" onClick={handleBlock}>
                             <Ban className="mr-2" /> Block
                         </Button>
                      </>

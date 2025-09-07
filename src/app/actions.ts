@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { auth as adminAuth } from '@/lib/firebase-admin'; // Keep admin for other potential actions
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername } from '@/lib/user-service';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb } from '@/lib/post-service';
 
@@ -99,6 +98,7 @@ const createPostSchema = z.object({
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
     const rawData = Object.fromEntries(formData.entries());
+    
     const validatedFields = createPostSchema.safeParse(rawData);
 
     if (!validatedFields.success) {
@@ -193,7 +193,7 @@ type FollowFormState = {
 }
 
 export async function handleFollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-    const validatedFields = followSchema.safeParse(Object.fromEntries(formData.entries()));
+    const validatedFields = followSchema.safeParse(Object.fromEntries(formData));
 
     if (!validatedFields.success) {
         console.error("Follow validation failed:", validatedFields.error.flatten().fieldErrors);
@@ -222,7 +222,7 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
 
 
 export async function handleUnfollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-    const validatedFields = followSchema.safeParse(Object.fromEntries(formData.entries()));
+    const validatedFields = followSchema.safeParse(Object.fromEntries(formData));
     
     if (!validatedFields.success) {
          console.error("Unfollow validation failed:", validatedFields.error.flatten().fieldErrors);
