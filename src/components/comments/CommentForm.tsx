@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -30,7 +31,7 @@ function SubmitButton() {
 }
 
 export default function CommentForm({ postId }: CommentFormProps) {
-  const [state, formAction] = useFormState(handleAddComment, initialState);
+  const [state, formAction] = useActionState(handleAddComment, initialState);
   const { profile, loading } = useUser();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);

@@ -12,7 +12,7 @@ import { Card, CardContent } from '../ui/card';
 import { Gem, Leaf, Rocket } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
 import { useEffect, useState } from 'react';
 import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
@@ -192,5 +192,3 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
     </>
   );
 }
-
-    

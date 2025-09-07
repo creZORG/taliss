@@ -2,7 +2,8 @@
 
 "use client";
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { getGasFeeSuggestion } from '@/app/actions';
 import type { UrgencyLevel } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -34,7 +35,7 @@ function SubmitButton() {
 }
 
 export default function GasOptimizer() {
-  const [state, formAction] = useFormState(getGasFeeSuggestion, initialState);
+  const [state, formAction] = useActionState(getGasFeeSuggestion, initialState);
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
   const [isPending, startTransition] = useTransition();
 
