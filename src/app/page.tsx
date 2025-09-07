@@ -10,10 +10,11 @@ import { mockMovements, mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bell, Bookmark, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn } from 'lucide-react';
+import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -36,9 +37,20 @@ export default function Home() {
 
   if (loading) {
     return (
-        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background">
-            <div className="text-primary">Loading...</div>
+      <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+        <Header />
+         <div className="flex flex-1">
+          <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
+             {/* Skeleton for sidebar nav */}
+          </aside>
+          <main className="flex-1 px-4 py-8 md:px-8">
+              <PostFeedSkeleton />
+          </main>
+           <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
+              {/* Skeleton for right sidebar */}
+           </aside>
         </div>
+      </div>
     )
   }
 
