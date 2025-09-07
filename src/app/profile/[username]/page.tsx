@@ -12,6 +12,8 @@ import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SettingsTab from '@/components/profile/SettingsTab';
 import { useUser } from '@/hooks/use-user';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 export default function ProfilePage() {
@@ -42,7 +44,7 @@ export default function ProfilePage() {
   }, []);
 
   if (loading) {
-    return <div className="flex h-screen items-center justify-center">Loading profile...</div>;
+    return <ProfileSkeleton />;
   }
   
   if (!user) {
@@ -86,3 +88,40 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+const ProfileSkeleton = () => (
+    <div className="flex min-h-screen w-full flex-col bg-background">
+        <Header />
+        <main className="flex-1">
+            {/* Skeleton for ProfileHeader */}
+            <div className="bg-card pt-12 pb-12 rounded-b-3xl">
+                <div className="mx-auto max-w-xl px-4">
+                    <div className="flex flex-col items-center gap-6 text-center">
+                        <Skeleton className="h-32 w-32 rounded-full border-4 border-border" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-8 w-48 rounded-md" />
+                            <Skeleton className="h-4 w-32 rounded-md" />
+                        </div>
+                        <div className="space-y-2 max-w-md">
+                            <Skeleton className="h-4 w-full rounded-md" />
+                            <Skeleton className="h-4 w-3/4 rounded-md" />
+                        </div>
+                        <div className="flex gap-4">
+                            <Skeleton className="h-10 w-28 rounded-md" />
+                            <Skeleton className="h-10 w-24 rounded-md" />
+                        </div>
+                        <Skeleton className="h-24 w-full max-w-sm rounded-lg" />
+                    </div>
+                </div>
+            </div>
+             {/* Skeleton for Tabs */}
+            <div className="mx-auto max-w-xl py-8 px-4">
+                <Skeleton className="h-10 w-full rounded-md" />
+                <div className="mt-6 space-y-4">
+                    <Skeleton className="h-64 w-full rounded-2xl" />
+                    <Skeleton className="h-48 w-full rounded-2xl" />
+                </div>
+            </div>
+        </main>
+    </div>
+)
