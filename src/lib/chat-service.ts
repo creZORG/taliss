@@ -133,8 +133,16 @@ export const createOrGetDirectConversation = async (user1: UserProfile, user2: U
 
     // If no conversation exists, create one
     const participants: Participant[] = [
-        { uid: user1.uid, displayName: user1.displayName!, photoURL: user1.photoURL! },
-        { uid: user2.uid, displayName: user2.displayName!, photoURL: user2.photoURL! },
+        { 
+            uid: user1.uid, 
+            displayName: user1.displayName || user1.username || 'User 1', 
+            photoURL: user1.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${(user1.displayName || 'U').charAt(0)}`
+        },
+        { 
+            uid: user2.uid, 
+            displayName: user2.displayName || user2.username || 'User 2', 
+            photoURL: user2.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${(user2.displayName || 'U').charAt(0)}`
+        },
     ];
 
     const newConversationData = {
