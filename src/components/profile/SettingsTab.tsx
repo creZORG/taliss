@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -305,8 +305,7 @@ export default function SettingsTab() {
                                     <RadioGroupItem value="anyone" id="anyone" />
                                     <MessageCircle className="h-5 w-5 text-muted-foreground"/>
                                     <div className="flex-1">
-                                        <Label htmlFor="anyone">Anyone</Label>
-                                        <p className="text-xs text-muted-foreground">Anyone on the platform can send you a message request.</p>
+                                        <Label htmlFor="anyone">Anyone on the platform can send you a message request.</Label>
                                     </div>
                                 </div>
                             </RadioGroup>
