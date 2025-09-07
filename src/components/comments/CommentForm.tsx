@@ -43,8 +43,8 @@ export default function CommentForm({ postId }: CommentFormProps) {
             description: state.error,
             variant: "destructive",
         });
-    } else if (!state.error && formRef.current) {
-        // Successfully submitted
+    } else if (state === initialState && formRef.current) {
+        // Successfully submitted and state has been reset
         formRef.current.reset();
     }
   }, [state, toast]);
@@ -57,11 +57,21 @@ export default function CommentForm({ postId }: CommentFormProps) {
     return <p className="text-sm text-muted-foreground">Please log in to comment.</p>
   }
   
-  const handleFormAction = async (formData: FormData) => {
+  const handleFormAction = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     if (auth.currentUser) {
-        const token = await auth.currentUser.getIdToken();
-        formData.set('idToken', token);
-        formAction(formData);
+        try {
+            const token = await auth.currentUser.getIdToken();
+            formData.set('idToken', token);
+            formAction(formData);
+        } catch (error) {
+            toast({
+                title: 'Error',
+                description: 'Could not authenticate. Please try again.',
+                variant: 'destructive',
+            });
+        }
     } else {
         toast({
             title: 'Error',
@@ -72,7 +82,7 @@ export default function CommentForm({ postId }: CommentFormProps) {
   };
 
   return (
-    <form ref={formRef} action={handleFormAction} className="flex items-start gap-4">
+    <form ref={formRef} onSubmit={handleFormAction} className="flex items-start gap-4">
        <Avatar className="h-10 w-10 border-2 border-primary">
           <AvatarImage src={profile.photoURL!} alt={profile.displayName!} data-ai-hint="profile picture" />
           <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>

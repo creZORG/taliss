@@ -101,14 +101,16 @@ type PostFormState = {
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
   const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
   
-  const preliminaryParse = createPostSchemaBase.safeParse({
-      type: formData.get('type'),
-      content: formData.get('content'),
-      title: formData.get('title'),
-      linkUrl: formData.get('linkUrl'),
-      pollOptions: pollOptions.length > 0 ? pollOptions : undefined,
-      idToken: formData.get('idToken')
-  });
+  const rawData = {
+    type: formData.get('type'),
+    content: formData.get('content'),
+    title: formData.get('title'),
+    linkUrl: formData.get('linkUrl'),
+    pollOptions: pollOptions.length > 0 ? pollOptions : undefined,
+    idToken: formData.get('idToken')
+  };
+
+  const preliminaryParse = createPostSchemaBase.safeParse(rawData);
 
   if (!preliminaryParse.success) {
       return { message: null, error: 'Invalid form data or missing authentication.' };

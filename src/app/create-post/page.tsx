@@ -102,11 +102,21 @@ export default function CreatePostPage() {
     setCharacterCount(e.target.value.length);
   }
   
-  const handleFormAction = async (formData: FormData) => {
+  const handleFormAction = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     if (auth.currentUser) {
-        const token = await auth.currentUser.getIdToken();
-        formData.set('idToken', token);
-        formAction(formData);
+        try {
+            const token = await auth.currentUser.getIdToken();
+            formData.set('idToken', token);
+            formAction(formData);
+        } catch (error) {
+             toast({
+                title: 'Error',
+                description: 'Could not authenticate. Please try again.',
+                variant: 'destructive',
+            });
+        }
     } else {
         toast({
             title: 'Error',
@@ -190,7 +200,7 @@ export default function CreatePostPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <form ref={formRef} action={handleFormAction}>
+                <form ref={formRef} onSubmit={handleFormAction}>
                     <input type="hidden" name="type" value={activeTab} />
                     <input type="hidden" name="idToken" />
                     <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">

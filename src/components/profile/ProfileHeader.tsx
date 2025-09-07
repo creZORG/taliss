@@ -20,6 +20,7 @@ import { auth } from '@/lib/firebase';
 
 interface ProfileHeaderProps {
   user: UserProfile;
+  postCount: number;
 }
 
 // In a real app, this would be fetched or be part of user data
@@ -34,9 +35,14 @@ function FollowButton({ isFollowing, targetUserId }: { isFollowing: boolean, tar
 
     const handleFormAction = async (formData: FormData) => {
         if (auth.currentUser) {
-            const token = await auth.currentUser.getIdToken();
-            formData.set('idToken', token);
-            action(formData);
+            try {
+                const token = await auth.currentUser.getIdToken();
+                formData.set('idToken', token);
+                action(formData);
+            } catch (error) {
+                // Handle error, maybe show a toast
+                console.error("Authentication error", error);
+            }
         }
     };
     
@@ -52,7 +58,7 @@ function FollowButton({ isFollowing, targetUserId }: { isFollowing: boolean, tar
     );
 }
 
-export default function ProfileHeader({ user }: ProfileHeaderProps) {
+export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const { toast } = useToast();
   const { user: loggedInUser, profile: loggedInUserProfile } = useUser();
   const isOwnProfile = loggedInUser?.uid === user.uid;
