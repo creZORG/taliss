@@ -51,7 +51,7 @@ export const getConversationsForUser = (
 // Listen for whether any conversations have unread messages
 export const listenForUnreadConversations = (
     userId: string, 
-    onUpdate: (hasUnread: boolean) => void
+    onUpdate: (count: number) => void
 ): (() => void) => {
      const conversationsRef = collection(db, 'conversations');
     const q = query(
@@ -61,7 +61,7 @@ export const listenForUnreadConversations = (
     );
 
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
-        onUpdate(!querySnapshot.empty);
+        onUpdate(querySnapshot.size);
     }, (error) => {
         console.error("Error listening for unread conversations: ", error);
     });

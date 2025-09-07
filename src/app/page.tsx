@@ -19,6 +19,7 @@ import { getFollowingPosts, getPosts, getFriendsPosts } from '@/lib/post-service
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
+import { cn } from '@/lib/utils';
 
 
 export default function Home() {
@@ -34,12 +35,12 @@ export default function Home() {
   const [postsLoading, setPostsLoading] = useState(true);
   const [followingPostsLoading, setFollowingPostsLoading] = useState(false);
   const [friendsPostsLoading, setFriendsPostsLoading] = useState(false);
-  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
+  const [unreadConversationsCount, setUnreadConversationsCount] = useState(0);
 
   useEffect(() => {
     if (user) {
-        const unsubscribe = listenForUnreadConversations(user.uid, (hasUnread) => {
-            setHasUnreadMessages(hasUnread);
+        const unsubscribe = listenForUnreadConversations(user.uid, (count) => {
+            setUnreadConversationsCount(count);
         });
         return () => unsubscribe();
     }
@@ -186,6 +187,20 @@ export default function Home() {
       return renderWelcomeOrLoading();
   }
 
+  const UnreadBadge = ({ count }: { count: number }) => {
+    if (count === 0) return null;
+    return (
+      <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 flex items-center justify-center">
+        <span className="relative flex h-5 w-5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+            <span className="relative inline-flex items-center justify-center rounded-full h-5 w-5 bg-accent text-xs text-accent-foreground font-bold">
+              {count > 9 ? '9+' : count}
+            </span>
+        </span>
+      </div>
+    );
+  }
+
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
@@ -200,12 +215,7 @@ export default function Home() {
                 </Link>
                 <Link href="/messages" className="relative">
                     <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
-                      {hasUnreadMessages && (
-                        <span className="absolute left-2 top-2 flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
-                        </span>
-                    )}
+                     <UnreadBadge count={unreadConversationsCount} />
                 </Link>
             </nav>
         </aside>
@@ -306,12 +316,7 @@ export default function Home() {
             <div className="w-12 h-12"></div>
             <Link href="/messages" className="relative">
                 <Button variant="ghost" size="icon"><MessageSquare /></Button>
-                {hasUnreadMessages && (
-                    <span className="absolute top-0 right-0 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
-                    </span>
-                )}
+                 <UnreadBadge count={unreadConversationsCount} />
             </Link>
             <Link href="/profile">
                 <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={profile.photoURL!} /></Avatar></Button>
