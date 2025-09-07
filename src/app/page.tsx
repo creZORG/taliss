@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -10,7 +9,7 @@ import { mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Bell, Bookmark, Compass, Flame, Home, Mail, PlusCircle, Users } from 'lucide-react';
+import { Bell, Bookmark, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
@@ -28,7 +27,7 @@ export default function Home() {
       <div className="flex flex-1">
         <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
             <nav className="flex flex-col gap-2">
-                <Button variant="ghost" className="justify-start gap-2"><Home /> Home</Button>
+                <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Bell /> Notifications</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
@@ -95,7 +94,7 @@ export default function Home() {
       )}
       <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background p-2 lg:hidden z-10">
           <div className="flex justify-around">
-            <Button variant="ghost" size="icon"><Home /></Button>
+            <Button variant="ghost" size="icon"><HomeIcon /></Button>
             <Button variant="ghost" size="icon"><Compass /></Button>
             <Button variant="ghost" size="icon"><PlusCircle /></Button>
             <Button variant="ghost" size="icon"><Bell /></Button>
