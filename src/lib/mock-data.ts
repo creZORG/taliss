@@ -1,6 +1,6 @@
 
 
-import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge } from './types';
+import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge, ChatConversation, ChatMessage } from './types';
 import { Gem, Leaf, Rocket, Award, Gift, Star, Shield, Zap } from 'lucide-react';
 
 
@@ -192,4 +192,52 @@ export const mockGifts: GiftType[] = [
   { id: 'gift-4', name: 'Heart', cost: 100, icon: '❤️', tier: 'premium' },
   { id: 'gift-5', name: 'Diamond', cost: 500, icon: '💎', tier: 'premium' },
   { id: 'gift-6', name: 'Rocket', cost: 1000, icon: '🚀', tier: 'premium' },
+];
+
+const messages: ChatMessage[] = [
+    { id: 'msg-1', author: mockUsers[1], content: 'Hey, how is it going?', timestamp: '2024-07-22T10:00:00Z'},
+    { id: 'msg-2', author: mockUser, content: 'Hey Amina! Going great. Just working on the new designs. How about you?', timestamp: '2024-07-22T10:01:00Z'},
+    { id: 'msg-3', author: mockUsers[1], content: 'Nice! I am excited to see them. I am doing well, just wrapped up a film shoot.', timestamp: '2024-07-22T10:02:00Z' },
+    { id: 'msg-4', author: mockUser, content: 'Awesome! We should catch up soon.', timestamp: '2024-07-22T10:03:00Z' },
+];
+
+export const mockConversations: ChatConversation[] = [
+    {
+        id: 'convo-1',
+        type: 'dm',
+        name: 'Amina',
+        avatarUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
+        description: '@amina_creates',
+        messages: messages
+    },
+    {
+        id: 'convo-2',
+        type: 'dm',
+        name: 'Kwame',
+        avatarUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=K',
+        description: '@kwame_films',
+        messages: [
+            { id: 'k-msg-1', author: mockUsers[2], content: 'That last post was fire 🔥', timestamp: '2024-07-22T09:00:00Z' }
+        ]
+    },
+    {
+        id: 'convo-3',
+        type: 'group',
+        name: 'Design Collab',
+        avatarUrl: 'https://placehold.co/100x100/A855F7/FFFFFF?text=DC',
+        description: 'Amina, Kwame, Chris',
+        messages: [
+            { id: 'g-msg-1', author: mockUsers[3], content: 'Hey team, I had an idea for the new project.', timestamp: '2024-07-21T15:30:00Z' }
+        ]
+    },
+    {
+        id: 'convo-4',
+        type: 'tribe',
+        name: 'Builders Tribe',
+        avatarUrl: 'https://placehold.co/100x100/F97316/FFFFFF?text=B',
+        description: 'General chat for all builders',
+        messages: [
+            { id: 't-msg-1', author: mockUsers[0], content: 'Welcome to the Builders Tribe! Lets build cool things together.', timestamp: '2024-07-20T12:00:00Z' }
+        ]
+    },
 ];

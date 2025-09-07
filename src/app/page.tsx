@@ -10,7 +10,7 @@ import { mockMovements, mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn } from 'lucide-react';
+import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -44,7 +44,9 @@ export default function Home() {
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
+                <Link href="/messages">
+                  <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
+                </Link>
                 <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
             </nav>
             <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
@@ -111,7 +113,9 @@ export default function Home() {
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                 <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
-                <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
+                <Link href="/messages">
+                  <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
+                </Link>
                 <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
             </nav>
             <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
@@ -164,7 +168,9 @@ export default function Home() {
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
             <Button variant="ghost" size="icon"><Compass /></Button>
             <Button variant="ghost" size="icon"><PlusCircle /></Button>
-            <Button variant="ghost" size="icon"><Bell /></Button>
+            <Link href="/messages">
+                <Button variant="ghost" size="icon"><MessageSquare /></Button>
+            </Link>
             <Link href={`/profile/${mockUser.username}`}>
                 <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={mockUser.profilePicUrl} /></Avatar></Button>
             </Link>

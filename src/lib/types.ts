@@ -77,3 +77,19 @@ export interface Badge {
   icon: React.ElementType;
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
 }
+
+export interface ChatMessage {
+    id: string;
+    author: User;
+    content: string;
+    timestamp: string;
+}
+
+export interface ChatConversation {
+    id: string;
+    type: 'dm' | 'group' | 'tribe';
+    name: string;
+    avatarUrl: string;
+    description: string;
+    messages: ChatMessage[];
+}
