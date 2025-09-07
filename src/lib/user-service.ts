@@ -5,8 +5,8 @@ import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentDa
 export interface UserProfile {
     uid: string;
     email: string;
-    displayName: string;
-    username: string;
+    displayName?: string;
+    username?: string;
     photoURL?: string;
     bio?: string;
     theme?: string;
