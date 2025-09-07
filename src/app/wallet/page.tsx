@@ -1,10 +1,8 @@
 
 "use client";
-import { useState } from 'react';
 import { Award, ArrowLeftRight, CheckCircle, ChevronDown, Coins, Gift, Send, ShieldCheck, Star, Trophy, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import TransactionHistory from "@/components/dashboard/TransactionHistory";
 import { mockTransactions, mockUser } from "@/lib/mock-data";
 import Header from '@/components/layout/Header';
@@ -15,16 +13,26 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useToast } from "@/hooks/use-toast";
 
 
 // In a real app, this would come from a global state/context or Firebase
 const IS_POINTS_PHASE = true;
 
 export default function WalletPage() {
+    const { toast } = useToast();
     const points = 1250;
     const rank = 248;
     const nyamaBalance = 0.00;
     const testnetTokenBalance = 500.00;
+
+    const handleBackendRequired = () => {
+        toast({
+            title: "Backend Required",
+            description: "This feature requires backend integration.",
+            variant: "destructive",
+        });
+    }
 
     return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -91,10 +99,10 @@ export default function WalletPage() {
                     </div>
 
                     <div className="flex gap-2">
-                        <Button className="w-full" disabled={IS_POINTS_PHASE}>
+                        <Button className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
                             <Send className="mr-2" /> Withdraw
                         </Button>
-                        <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE}>
+                        <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
                             <ArrowLeftRight className="mr-2" /> Swap
                         </Button>
                         <DropdownMenu>
@@ -104,8 +112,8 @@ export default function WalletPage() {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-56">
-                                <DropdownMenuItem>From Exchange</DropdownMenuItem>
-                                <DropdownMenuItem>From another wallet</DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleBackendRequired}>From Exchange</DropdownMenuItem>
+                                <DropdownMenuItem onClick={handleBackendRequired}>From another wallet</DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -123,7 +131,7 @@ export default function WalletPage() {
                                     <div className="text-3xl font-bold text-accent">9.8/10</div>
                                     <p className="text-sm text-muted-foreground">Humanity Score</p>
                                 </div>
-                                <Button variant="outline" size="sm">View Details</Button>
+                                <Button variant="outline" size="sm" onClick={handleBackendRequired}>View Details</Button>
                             </div>
                              <p className="mt-2 text-xs text-muted-foreground">
                                 A high score increases your points multiplier. Complete quests to improve it.

@@ -4,6 +4,7 @@ import { User } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Gift, Rss } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { useToast } from '@/hooks/use-toast';
 
 interface ProfileHeaderProps {
   user: User;
@@ -11,6 +12,16 @@ interface ProfileHeaderProps {
 }
 
 export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
+  const { toast } = useToast();
+  
+  const handleBackendRequired = (feature: string) => {
+    toast({
+        title: "Backend Required",
+        description: `The ${feature} feature requires backend integration.`,
+        variant: "destructive",
+    });
+  }
+
   return (
     <div className="bg-card pt-8 pb-12 rounded-b-3xl">
       <div className="mx-auto max-w-xl px-4">
@@ -29,10 +40,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 Lover of decentralized tech, creator of digital things, and a firm believer in the power of community.
             </p>
             <div className="flex gap-4">
-                <Button>
+                <Button onClick={() => handleBackendRequired('Follow')}>
                     <Rss className="mr-2" /> Follow
                 </Button>
-                <Button variant="outline">
+                <Button variant="outline" onClick={() => handleBackendRequired('Gifting')}>
                     <Gift className="mr-2" /> Gift
                 </Button>
             </div>

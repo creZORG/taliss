@@ -6,13 +6,20 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Flame } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminPage() {
   const [isPointsPhaseActive, setIsPointsPhaseActive] = useState(true);
+  const { toast } = useToast();
 
   const togglePhase = () => {
-    setIsPointsPhaseActive(!isPointsPhaseActive);
-    // Here you would typically call a function to update the value in Firebase
+    toast({
+        title: "Backend Required",
+        description: "This feature requires backend integration to persist the state.",
+        variant: "destructive",
+    });
+    // setIsPointsPhaseActive(!isPointsPhaseActive);
+    // In a real app, you would call a function to update the value in Firebase
   };
 
   return (

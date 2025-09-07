@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Post } from '@/lib/types';
 import { Gift, Send } from 'lucide-react';
 import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 interface SendGiftDialogProps {
   isOpen: boolean;
@@ -22,6 +23,16 @@ interface SendGiftDialogProps {
 
 export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftDialogProps) {
   const [amount, setAmount] = useState('');
+  const { toast } = useToast();
+
+  const handleSendGift = () => {
+    toast({
+        title: "Backend Required",
+        description: "This feature requires backend integration to send the gift.",
+        variant: "destructive",
+    });
+    onOpenChange(false);
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -56,7 +67,7 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
           </div>
         </div>
         <DialogFooter>
-          <Button type="submit" size="lg" className="w-full" disabled={!amount}>
+          <Button type="submit" size="lg" className="w-full" disabled={!amount} onClick={handleSendGift}>
             <Send className="mr-2 h-4 w-4" />
             Send Gift
           </Button>
