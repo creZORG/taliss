@@ -10,29 +10,70 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserProfile, getUserProfilesByIds } from '@/lib/user-service';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { HeartHandshake, Loader2, UserPlus, UserCheck } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { handleApproveFollowRequest, handleDeclineFollowRequest } from '@/app/actions';
 
 interface SocialsDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   user: UserProfile;
-  initialTab?: 'followers' | 'following';
+  initialTab?: 'followers' | 'following' | 'requests';
+}
+
+function FollowRequestActionButtons({ requesterId, targetUserId, onAction }: { requesterId: string; targetUserId: string; onAction: () => void }) {
+    const { toast } = useToast();
+    const [approveState, approveAction] = useActionState(handleApproveFollowRequest, { error: null });
+    const [declineState, declineAction] = useActionState(handleDeclineFollowRequest, { error: null });
+
+     useEffect(() => {
+        if (approveState.error) {
+            toast({ title: "Error", description: approveState.error, variant: 'destructive' });
+        } else if (approveState.error === null && approveState.error !== undefined) { 
+             toast({ title: "Success", description: "Follow request approved."});
+             onAction();
+        }
+    }, [approveState, toast, onAction]);
+
+     useEffect(() => {
+        if(declineState.error) {
+            toast({ title: "Error", description: declineState.error, variant: 'destructive' });
+        } else if (declineState.error === null && declineState.error !== undefined) {
+            toast({ title: "Success", description: "Follow request declined."});
+            onAction();
+        }
+    }, [declineState, toast, onAction]);
+
+    return (
+        <div className="flex gap-2">
+            <form action={approveAction}>
+                 <input type="hidden" name="requesterId" value={requesterId} />
+                 <input type="hidden" name="targetUserId" value={targetUserId} />
+                 <Button size="sm" type="submit">Approve</Button>
+            </form>
+             <form action={declineAction}>
+                <input type="hidden" name="requesterId" value={requesterId} />
+                <input type="hidden" name="targetUserId" value={targetUserId} />
+                <Button size="sm" variant="outline" type="submit">Decline</Button>
+            </form>
+        </div>
+    );
 }
 
 export default function SocialsDialog({ isOpen, onOpenChange, user, initialTab = 'followers' }: SocialsDialogProps) {
+  const { user: loggedInUser } = useUser();
+  const isOwnProfile = loggedInUser?.uid === user.uid;
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{user.displayName}'s Socials</DialogTitle>
-          <DialogDescription>
-            See who follows them and who they follow.
-          </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue={initialTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
@@ -40,18 +81,36 @@ export default function SocialsDialog({ isOpen, onOpenChange, user, initialTab =
                 <TabsTrigger value="following">Following ({user.followingCount || 0})</TabsTrigger>
             </TabsList>
             <TabsContent value="followers">
-                <UserList uids={user.followers || []} />
+                <UserList uids={user.followers || []} title="Followers" />
             </TabsContent>
             <TabsContent value="following">
-                <UserList uids={user.following || []} />
+                <UserList uids={user.following || []} title="Following" />
             </TabsContent>
         </Tabs>
+        {isOwnProfile && (user.pendingFollowers?.length || 0) > 0 && (
+             <div className="mt-4">
+                 <h3 className="font-semibold mb-2 px-1">Follow Requests ({user.pendingFollowers?.length})</h3>
+                <UserList 
+                    uids={user.pendingFollowers || []} 
+                    title="Follow Requests" 
+                    showActions={true} 
+                    targetUserId={user.uid}
+                    onAction={() => onOpenChange(false)} // Close dialog on action
+                />
+             </div>
+         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function UserList({ uids }: { uids: string[] }) {
+function UserList({ uids, title, showActions = false, targetUserId, onAction }: { 
+    uids: string[],
+    title: string,
+    showActions?: boolean,
+    targetUserId?: string,
+    onAction?: () => void,
+}) {
     const [profiles, setProfiles] = useState<UserProfile[]>([]);
     const [loading, setLoading] = useState(true);
     const { profile: loggedInUserProfile } = useUser();
@@ -98,7 +157,11 @@ function UserList({ uids }: { uids: string[] }) {
                         </div>
                     </Link>
                     
-                    {loggedInUserProfile?.following?.includes(p.uid) && loggedInUserProfile?.followers?.includes(p.uid) && (
+                    {showActions && targetUserId && onAction && (
+                        <FollowRequestActionButtons requesterId={p.uid} targetUserId={targetUserId} onAction={onAction} />
+                    )}
+
+                    {!showActions && loggedInUserProfile?.uid !== p.uid && loggedInUserProfile?.following?.includes(p.uid) && loggedInUserProfile?.followers?.includes(p.uid) && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
                             <HeartHandshake className="h-3 w-3" />
                             <span>Friend</span>

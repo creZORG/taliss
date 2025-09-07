@@ -11,7 +11,8 @@ import {
     serverTimestamp,
     writeBatch,
     getDocs,
-    doc
+    doc,
+    updateDoc
 } from 'firebase/firestore';
 import { getUserProfileOnce } from './user-service';
 import type { Notification, NotificationType } from './types';
@@ -77,6 +78,7 @@ export const getNotifications = (
     const q = query(
         notificationsRef, 
         where('recipientUid', '==', recipientUid), 
+        // We no longer filter out follow_request here, they are just normal notifications
         orderBy('createdAt', 'desc'),
         limit(50) // Limit to the latest 50 notifications
     );
@@ -115,12 +117,13 @@ export const markNotificationsAsRead = async (recipientUid: string, notification
 
     notificationIds.forEach(id => {
         const notificationRef = doc(db, "notifications", id);
-        // We ensure we only mark notifications belonging to the user, though the query already does this.
-        // This is just an extra client-side safety check if ever needed, but for now we trust the incoming IDs are correct.
         batch.update(notificationRef, { read: true });
     });
 
     await batch.commit();
 };
 
-    
+export const markNotificationAsRead = async (notificationId: string) => {
+    const notificationRef = doc(db, "notifications", notificationId);
+    await updateDoc(notificationRef, { read: true });
+};

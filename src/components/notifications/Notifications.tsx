@@ -12,51 +12,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useUser } from '@/hooks/use-user';
 import { useState, useEffect, useActionState } from 'react';
 import type { Notification, NotificationType } from '@/lib/types';
-import { getNotifications, markNotificationsAsRead } from '@/lib/notification-service';
+import { getNotifications, markNotificationsAsRead, markNotificationAsRead } from '@/lib/notification-service';
 import { formatDistanceToNow } from 'date-fns';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '../ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { handleApproveFollowRequest, handleDeclineFollowRequest } from '@/app/actions';
 
-
-function FollowRequestActionButtons({ notification, onAction }: { notification: Notification; onAction: () => void }) {
-    const { toast } = useToast();
-    const [approveState, approveAction] = useActionState(handleApproveFollowRequest, { error: null });
-    const [declineState, declineAction] = useActionState(handleDeclineFollowRequest, { error: null });
-
-     useEffect(() => {
-        if(approveState.error) {
-            toast({ title: "Error", description: approveState.error, variant: 'destructive' });
-        } else if (approveState.error === null && !approveState.error) { // Check if action was successful
-             onAction();
-        }
-    }, [approveState, toast, onAction]);
-
-     useEffect(() => {
-        if(declineState.error) {
-            toast({ title: "Error", description: declineState.error, variant: 'destructive' });
-        } else if (declineState.error === null && !declineState.error) {
-            onAction();
-        }
-    }, [declineState, toast, onAction]);
-
-    return (
-        <div className="flex gap-2 mt-2">
-            <form action={approveAction}>
-                 <input type="hidden" name="requesterId" value={notification.actor.uid} />
-                 <input type="hidden" name="targetUserId" value={notification.recipientUid} />
-                 <Button size="sm" type="submit">Approve</Button>
-            </form>
-             <form action={declineAction}>
-                <input type="hidden" name="requesterId" value={notification.actor.uid} />
-                <input type="hidden" name="targetUserId" value={notification.recipientUid} />
-                <Button size="sm" variant="outline" type="submit">Decline</Button>
-            </form>
-        </div>
-    );
-}
 
 export default function Notifications() {
   const { user } = useUser();
@@ -64,9 +25,6 @@ export default function Notifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
-
-  const generalNotifications = notifications.filter(n => n.type !== 'follow_request');
-  const followRequests = notifications.filter(n => n.type === 'follow_request');
 
   useEffect(() => {
     if (user) {
@@ -80,9 +38,12 @@ export default function Notifications() {
   }, [user]);
 
   const handleMarkAllRead = async () => {
-    if (!user) return;
+    if (!user || notifications.length === 0) return;
     try {
-      await markNotificationsAsRead(user.uid, generalNotifications.map(n => n.id));
+      const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
+      if (unreadIds.length > 0) {
+        await markNotificationsAsRead(user.uid, unreadIds);
+      }
       toast({
         title: 'Notifications Cleared',
         description: 'All notifications have been marked as read.',
@@ -111,51 +72,23 @@ export default function Notifications() {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="end">
-        <Tabs defaultValue="general" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="general">
-                    Notifications
-                    {generalNotifications.filter(n=>!n.read).length > 0 && <span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">{generalNotifications.filter(n=>!n.read).length}</span>}
-                </TabsTrigger>
-                <TabsTrigger value="requests" disabled={followRequests.length === 0}>
-                    Requests
-                    {followRequests.length > 0 && <span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">{followRequests.length}</span>}
-                </TabsTrigger>
-            </TabsList>
-             <TabsContent value="general">
-                <div className="flex items-center justify-between p-4 border-b">
-                    <h4 className="font-medium leading-none">Notifications</h4>
-                    {generalNotifications.length > 0 && (
-                        <Button variant="ghost" size="sm" onClick={handleMarkAllRead} className="text-xs">
-                            <CheckCheck className="mr-2 h-4 w-4"/> Mark all as read
-                        </Button>
-                    )}
-                </div>
-                <div className="grid max-h-96 overflow-y-auto">
-                {generalNotifications.length > 0 ? (
-                    generalNotifications.map((notification) => (
-                    <NotificationItem key={notification.id} notification={notification} onLinkClick={() => setIsOpen(false)}/>
-                    ))
-                ) : (
-                    <p className="p-4 text-sm text-center text-muted-foreground">You have no notifications yet.</p>
-                )}
-                </div>
-            </TabsContent>
-            <TabsContent value="requests">
-                <div className="flex items-center justify-between p-4 border-b">
-                    <h4 className="font-medium leading-none">Follow Requests</h4>
-                </div>
-                <div className="grid max-h-96 overflow-y-auto">
-                    {followRequests.length > 0 ? (
-                        followRequests.map((notification) => (
-                            <NotificationItem key={notification.id} notification={notification} onLinkClick={() => setIsOpen(false)}/>
-                        ))
-                    ) : (
-                        <p className="p-4 text-sm text-center text-muted-foreground">No new follow requests.</p>
-                    )}
-                </div>
-            </TabsContent>
-        </Tabs>
+        <div className="flex items-center justify-between p-4 border-b">
+            <h4 className="font-medium leading-none">Notifications</h4>
+            {notifications.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={handleMarkAllRead} className="text-xs">
+                    <CheckCheck className="mr-2 h-4 w-4"/> Mark all as read
+                </Button>
+            )}
+        </div>
+        <div className="grid max-h-96 overflow-y-auto">
+        {notifications.length > 0 ? (
+            notifications.map((notification) => (
+            <NotificationItem key={notification.id} notification={notification} onLinkClick={() => setIsOpen(false)}/>
+            ))
+        ) : (
+            <p className="p-4 text-sm text-center text-muted-foreground">You have no notifications yet.</p>
+        )}
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -168,16 +101,15 @@ function NotificationItem({ notification, onLinkClick }: { notification: Notific
     : new Date();
   const timeAgo = formatDistanceToNow(createdAtDate, { addSuffix: true });
 
-  const Wrapper = ({ children }: { children: React.ReactNode }) => {
-    if (notification.type === 'follow_request') {
-        return <div>{children}</div>
+  const handleClick = async () => {
+    if (!notification.read) {
+      await markNotificationAsRead(notification.id);
     }
-    return <Link href={notification.entityUrl || '#'} onClick={onLinkClick}>{children}</Link>
-  }
-
+    onLinkClick();
+  };
 
   return (
-     <Wrapper>
+     <Link href={notification.entityUrl || '#'} onClick={handleClick}>
         <div className="flex items-start gap-3 p-4 hover:bg-secondary transition-colors relative">
             {!notification.read && (
                 <span className="absolute left-1.5 top-1/2 -translate-y-1/2 flex h-2 w-2 rounded-full bg-primary" />
@@ -193,11 +125,8 @@ function NotificationItem({ notification, onLinkClick }: { notification: Notific
                 <p className="text-xs text-muted-foreground">
                     {timeAgo}
                 </p>
-                 {notification.type === 'follow_request' && (
-                    <FollowRequestActionButtons notification={notification} onAction={onLinkClick} />
-                )}
             </div>
         </div>
-     </Wrapper>
+     </Link>
   )
 }
