@@ -93,19 +93,11 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-      {renderLeftSection()}
-      
-      <div className="flex-1 flex justify-center px-4 lg:px-8">
-        <div className="relative w-full max-w-xs lg:max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search users, posts..." className="pl-9" />
-        </div>
+      <div className="flex items-center gap-4">
+        {renderLeftSection()}
       </div>
-
+      
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="hidden md:inline-flex" asChild>
-          <Link href="/explore"><Compass/></Link>
-        </Button>
         <ThemeToggle />
         {!loading && user && <Notifications />}
         {renderUserMenu()}

@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 import { getPosts } from '@/lib/post-service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import SubHeader from '@/components/layout/SubHeader';
 
 
 export default function Home() {
@@ -149,6 +150,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
+      <SubHeader />
       <div className="flex flex-1">
         <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
             <nav className="flex flex-col gap-2">
