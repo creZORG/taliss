@@ -16,7 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { PostType } from '@/lib/types';
-import { auth } from '@/lib/firebase';
+import { createPost } from '@/lib/post-service';
+import * as z from 'zod';
 
 
 const initialState = {
@@ -74,27 +75,59 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     }
   }, [state, toast, onOpenChange]);
   
-  const handleFormAction = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    if (auth.currentUser) {
-       try {
-            const token = await auth.currentUser.getIdToken();
-            formData.set('idToken', token);
-            formAction(formData);
-        } catch (error) {
-             toast({
-                title: 'Error',
-                description: 'Could not authenticate. Please try again.',
-                variant: 'destructive',
-            });
-        }
-    } else {
-        toast({
-            title: 'Error',
-            description: 'You must be logged in to post.',
-            variant: 'destructive',
-        });
+    
+    if (!user) {
+        toast({ title: 'Error', description: 'You must be logged in to post.', variant: 'destructive' });
+        return;
+    }
+
+    const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
+    
+    const postData = {
+        type: formData.get('type') as PostType,
+        content: formData.get('content') as string,
+        title: formData.get('title') as string | undefined,
+        linkUrl: formData.get('linkUrl') as string | undefined,
+        pollOptions: pollOptions.length > 0 ? pollOptions : undefined,
+    };
+
+     // Client-side validation
+    const contentLength = postData.content?.length || 0;
+    if (contentLength > characterLimit) {
+        toast({ title: 'Error', description: `Content cannot exceed ${characterLimit} characters.`, variant: 'destructive' });
+        return;
+    }
+    if (postData.type === 'poll' && (!postData.pollOptions || postData.pollOptions.length < 2)) {
+         toast({ title: 'Error', description: 'A poll must have at least two options.', variant: 'destructive' });
+        return;
+    }
+     if (postData.type === 'link' && !z.string().url().safeParse(postData.linkUrl).success) {
+        toast({ title: 'Error', description: 'Please enter a valid URL for the link.', variant: 'destructive' });
+        return;
+    }
+    if ((postData.type === 'blog' || postData.type === 'statement') && (!postData.content || postData.content.trim().length === 0)) {
+         toast({ title: 'Error', description: 'Content cannot be empty for this post type.', variant: 'destructive' });
+        return;
+    }
+
+
+    try {
+      // 1. Call client-side function to write to DB
+      await createPost(postData);
+
+      // 2. Call server action to revalidate path
+      formAction(formData);
+
+    } catch (error) {
+      console.error("Error creating post:", error);
+      toast({
+        title: "Error Creating Post",
+        description: (error as Error).message || "An unexpected error occurred.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -173,9 +206,8 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
-           <form ref={formRef} onSubmit={handleFormAction}>
+           <form ref={formRef} onSubmit={handleSubmit}>
                 <input type="hidden" name="type" value={activeTab} />
-                <input type="hidden" name="idToken" />
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 mb-6">
                         <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>

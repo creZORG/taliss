@@ -1,5 +1,5 @@
 
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { 
     collection, 
     addDoc, 
@@ -45,11 +45,16 @@ type CreatePostData = {
 }
 
 // Create a new post
-export const createPost = async (authorUid: string, data: CreatePostData): Promise<string> => {
+export const createPost = async (data: CreatePostData): Promise<string> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+        throw new Error('You must be logged in to create a post.');
+    }
+    
     const postsCollectionRef = collection(db, 'posts');
     
     const postData: any = {
-        authorUid,
+        authorUid: currentUser.uid,
         type: data.type,
         content: data.content || null,
         title: data.title || null,
@@ -130,7 +135,12 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
 
 
 // Add a comment to a post
-export const addCommentToPost = async (postId: string, authorUid: string, content: string): Promise<void> => {
+export const addCommentToPost = async (postId: string, content: string): Promise<void> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+        throw new Error('You must be logged in to comment.');
+    }
+
     const postDocRef = doc(db, 'posts', postId);
     const commentsCollectionRef = collection(postDocRef, 'comments');
     
@@ -138,7 +148,7 @@ export const addCommentToPost = async (postId: string, authorUid: string, conten
         // Add the new comment
         const newCommentRef = doc(commentsCollectionRef);
         transaction.set(newCommentRef, {
-            authorUid,
+            authorUid: currentUser.uid,
             content,
             createdAt: serverTimestamp(),
         });
