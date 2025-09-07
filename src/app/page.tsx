@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
-import WalletDashboard from '@/components/dashboard/WalletDashboard';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { mockPosts } from '@/lib/mock-data';
@@ -20,16 +19,14 @@ export default function Home() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <div className="lg:col-span-1">
-            <WalletDashboard />
-          </div>
-          <div className="lg:col-span-2">
+      <main className="flex flex-1 flex-col items-center gap-4 p-4 md:gap-8 md:p-8">
+        <div className="w-full max-w-xl">
             <PostFeed posts={mockPosts} onGift={handleOpenGiftDialog} />
-          </div>
         </div>
       </main>
+      <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
+        © 2025 Mnyama. Powered by Loom Coin.
+    </footer>
       {selectedPost && (
         <SendGiftDialog
           isOpen={isGiftDialogOpen}
