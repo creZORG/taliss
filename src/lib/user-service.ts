@@ -1,6 +1,6 @@
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction } from 'firebase/firestore';
 
 export interface UserProfile {
     uid: string;
@@ -24,36 +24,59 @@ export interface UserProfile {
 
 // Function to create a user profile document in Firestore
 export const createUserProfile = async (uid: string, data: Partial<Omit<UserProfile, 'uid'>>): Promise<void> => {
-  const userDocRef = doc(db, 'users', uid);
-  const docSnap = await getDoc(userDocRef);
-
-  if (!docSnap.exists()) {
-    // Document doesn't exist, create it.
-    const emailUsername = data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
-    const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
-
-    // Default values for a new user
-    const defaults: Partial<UserProfile> = {
-        displayName: displayName,
-        username: emailUsername,
-        theme: 'system',
-        isPremium: false,
-        isPrivate: false,
-        bio: '',
-        followerCount: 0,
-        followingCount: 0,
-        followers: [],
-        following: [],
-    };
     
-    await setDoc(userDocRef, {
-      uid,
-      ...defaults,
-      ...data, // User-provided data overrides defaults
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
+    // For Google Sign-In, username might be undefined. Let's create a default one.
+    const providedUsername = data.username?.toLowerCase();
+    const username = providedUsername || data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
+    
+    const userDocRef = doc(db, 'users', uid);
+    const usernameDocRef = doc(db, 'usernames', username);
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const usernameDoc = await transaction.get(usernameDocRef);
+            if (usernameDoc.exists()) {
+                throw new Error(`Username @${username} is already taken.`);
+            }
+
+            const userDoc = await transaction.get(userDocRef);
+            if (userDoc.exists()) {
+                // This can happen with Google Sign-In if the user record exists but the profile creation failed before.
+                // We can just update the existing record.
+                console.log("User document already exists, updating it.");
+            }
+            
+            // Set the username claim
+            transaction.set(usernameDocRef, { uid });
+
+            // Set the user profile document
+            const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
+            const defaults: Partial<UserProfile> = {
+                displayName: displayName,
+                username: username,
+                theme: 'system',
+                isPremium: false,
+                isPrivate: false,
+                bio: '',
+                followerCount: 0,
+                followingCount: 0,
+                followers: [],
+                following: [],
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+            };
+
+            transaction.set(userDocRef, {
+              uid,
+              ...defaults,
+              ...data,
+            });
+        });
+    } catch (e: any) {
+        console.error("User profile creation transaction failed: ", e);
+        // Re-throw the error so the UI can catch it
+        throw e;
+    }
 };
 
 

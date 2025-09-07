@@ -60,6 +60,7 @@ export default function AuthForm() {
   const {
     register: registerRegister,
     handleSubmit: handleRegisterSubmit,
+    setError: setRegisterError,
     formState: { errors: registerErrors },
   } = useForm<RegisterFormInputs>({
     resolver: zodResolver(registerSchema),
@@ -87,6 +88,17 @@ export default function AuthForm() {
 
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
     setIsLoading(true);
+
+    if (data.username.length <= 4) {
+        setRegisterError("username", {
+            type: "manual",
+            message: "Usernames with 4 characters or less are reserved for brands. If you are a brand, please contact us with your verified social media handle.",
+        });
+        setIsLoading(false);
+        return;
+    }
+
+
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
