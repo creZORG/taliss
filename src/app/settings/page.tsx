@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, notFound } from 'next/navigation';
@@ -10,7 +11,6 @@ import { useState } from 'react';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SettingsTab from '@/components/profile/SettingsTab';
-import { auth } from '@/lib/firebase';
 
 
 export default function ProfilePage() {
