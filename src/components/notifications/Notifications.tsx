@@ -26,26 +26,33 @@ function FollowRequestActionButtons({ notification, onAction }: { notification: 
     const [approveState, approveAction] = useActionState(handleApproveFollowRequest, { error: null });
     const [declineState, declineAction] = useActionState(handleDeclineFollowRequest, { error: null });
 
-    const handleFormAction = (action: (fd: FormData) => void) => {
-        const formData = new FormData();
-        formData.set('requesterId', notification.actor.uid);
-        formData.set('targetUserId', notification.recipientUid);
-        action(formData);
-        onAction();
-    }
-    
      useEffect(() => {
-        if(approveState.error) toast({ title: "Error", description: approveState.error, variant: 'destructive' });
-        if(declineState.error) toast({ title: "Error", description: declineState.error, variant: 'destructive' });
-    }, [approveState, declineState, toast]);
+        if(approveState.error) {
+            toast({ title: "Error", description: approveState.error, variant: 'destructive' });
+        } else if (approveState.error === null && !approveState.error) { // Check if action was successful
+             onAction();
+        }
+    }, [approveState, toast, onAction]);
+
+     useEffect(() => {
+        if(declineState.error) {
+            toast({ title: "Error", description: declineState.error, variant: 'destructive' });
+        } else if (declineState.error === null && !declineState.error) {
+            onAction();
+        }
+    }, [declineState, toast, onAction]);
 
     return (
         <div className="flex gap-2 mt-2">
-            <form action={() => handleFormAction(approveAction)}>
-                 <Button size="sm">Approve</Button>
+            <form action={approveAction}>
+                 <input type="hidden" name="requesterId" value={notification.actor.uid} />
+                 <input type="hidden" name="targetUserId" value={notification.recipientUid} />
+                 <Button size="sm" type="submit">Approve</Button>
             </form>
-             <form action={() => handleFormAction(declineAction)}>
-                <Button size="sm" variant="outline">Decline</Button>
+             <form action={declineAction}>
+                <input type="hidden" name="requesterId" value={notification.actor.uid} />
+                <input type="hidden" name="targetUserId" value={notification.recipientUid} />
+                <Button size="sm" variant="outline" type="submit">Decline</Button>
             </form>
         </div>
     );
@@ -108,7 +115,7 @@ export default function Notifications() {
             <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="general">
                     Notifications
-                    {unreadCount > 0 && <span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">{unreadCount}</span>}
+                    {generalNotifications.filter(n=>!n.read).length > 0 && <span className="ml-2 inline-flex items-center justify-center rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">{generalNotifications.filter(n=>!n.read).length}</span>}
                 </TabsTrigger>
                 <TabsTrigger value="requests" disabled={followRequests.length === 0}>
                     Requests
@@ -194,5 +201,3 @@ function NotificationItem({ notification, onLinkClick }: { notification: Notific
      </Wrapper>
   )
 }
-
-    
