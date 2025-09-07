@@ -211,7 +211,7 @@ export default function Home() {
             <nav className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
                 <Link href="/discover">
-                    <Button variant="ghost" className="justify-start gap-2"><Compass /> Discover</Button>
+                    <Button variant="ghost" className="justify-start gap-2 w-full"><Compass /> Discover</Button>
                 </Link>
                 <Link href="/messages" className="relative">
                     <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
