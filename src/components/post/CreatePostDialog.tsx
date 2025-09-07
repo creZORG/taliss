@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { PostType } from '@/lib/types';
+import { auth } from '@/lib/firebase';
 
 
 const initialState = {
@@ -50,7 +51,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [activeTab, setActiveTab] = useState<PostType>('text');
-  const { profile } = useUser();
+  const { user, profile } = useUser();
   const [characterCount, setCharacterCount] = useState(0);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
@@ -72,6 +73,21 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
       });
     }
   }, [state, toast, onOpenChange]);
+  
+  const handleFormAction = async (formData: FormData) => {
+    if (auth.currentUser) {
+        const token = await auth.currentUser.getIdToken();
+        formData.set('idToken', token);
+        formAction(formData);
+    } else {
+        toast({
+            title: 'Error',
+            description: 'You must be logged in to post.',
+            variant: 'destructive',
+        });
+    }
+  };
+
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     setCharacterCount(e.target.value.length);
@@ -147,8 +163,9 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
-           <form ref={formRef} action={formAction}>
+           <form ref={formRef} action={handleFormAction}>
                 <input type="hidden" name="type" value={activeTab} />
+                <input type="hidden" name="idToken" />
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 mb-6">
                         <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>

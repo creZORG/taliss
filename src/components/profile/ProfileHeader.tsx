@@ -12,11 +12,11 @@ import { Card, CardContent } from '../ui/card';
 import { Gem, Leaf, Rocket } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
-import { useFormStatus } from 'react-dom';
+import { useFormStatus, useFormState } from 'react-dom';
 import { useEffect, useState } from 'react';
 import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
-
+import { auth } from '@/lib/firebase';
 
 interface ProfileHeaderProps {
   user: UserProfile;
@@ -32,9 +32,18 @@ function FollowButton({ isFollowing, targetUserId }: { isFollowing: boolean, tar
     const { pending } = useFormStatus();
     const action = isFollowing ? handleUnfollowUser : handleFollowUser;
 
+    const handleFormAction = async (formData: FormData) => {
+        if (auth.currentUser) {
+            const token = await auth.currentUser.getIdToken();
+            formData.set('idToken', token);
+            action(formData);
+        }
+    };
+    
     return (
-        <form action={action}>
+        <form action={handleFormAction}>
             <input type="hidden" name="targetUserId" value={targetUserId} />
+            <input type="hidden" name="idToken" />
             <Button type="submit" disabled={pending} variant={isFollowing ? 'secondary' : 'default'}>
                 {isFollowing ? <UserCheck className="mr-2" /> : <UserPlus className="mr-2" />}
                 {pending ? '...' : (isFollowing ? 'Following' : 'Follow')}

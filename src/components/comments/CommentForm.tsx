@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +10,7 @@ import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Loader2, Send } from 'lucide-react';
 import { handleAddComment } from '@/app/actions';
-import { useEffect, useRef } from 'react';
+import { auth } from '@/lib/firebase';
 
 interface CommentFormProps {
   postId: string;
@@ -57,14 +57,29 @@ export default function CommentForm({ postId }: CommentFormProps) {
     return <p className="text-sm text-muted-foreground">Please log in to comment.</p>
   }
   
+  const handleFormAction = async (formData: FormData) => {
+    if (auth.currentUser) {
+        const token = await auth.currentUser.getIdToken();
+        formData.set('idToken', token);
+        formAction(formData);
+    } else {
+        toast({
+            title: 'Error',
+            description: 'You must be logged in to comment.',
+            variant: 'destructive',
+        });
+    }
+  };
+
   return (
-    <form ref={formRef} action={formAction} className="flex items-start gap-4">
+    <form ref={formRef} action={handleFormAction} className="flex items-start gap-4">
        <Avatar className="h-10 w-10 border-2 border-primary">
           <AvatarImage src={profile.photoURL!} alt={profile.displayName!} data-ai-hint="profile picture" />
           <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
       </Avatar>
       <div className="flex-1 space-y-2">
         <input type="hidden" name="postId" value={postId} />
+        <input type="hidden" name="idToken" />
         <Textarea
           name="content"
           placeholder="Add a comment..."

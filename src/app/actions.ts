@@ -6,7 +6,6 @@ import type { UrgencyLevel, PostType } from '@/lib/types';
 import { createPost, addCommentToPost } from '@/lib/post-service';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/firebase-admin'; // Use admin SDK for server actions
-import { cookies } from 'next/headers';
 import { followUser, unfollowUser, getUserProfileOnce } from '@/lib/user-service';
 
 
@@ -90,6 +89,7 @@ const createPostSchemaBase = z.object({
   title: z.string().optional(),
   linkUrl: z.string().url("Please enter a valid URL.").optional(),
   pollOptions: z.array(z.string().min(1, "Option cannot be empty.")).optional(),
+  idToken: z.string().min(1, "Authentication token is missing."),
 });
 
 
@@ -99,13 +99,25 @@ type PostFormState = {
 }
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) {
-    return { message: null, error: 'You must be logged in to create a post.' };
+  const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
+  
+  const preliminaryParse = createPostSchemaBase.safeParse({
+      type: formData.get('type'),
+      content: formData.get('content'),
+      title: formData.get('title'),
+      linkUrl: formData.get('linkUrl'),
+      pollOptions: pollOptions.length > 0 ? pollOptions : undefined,
+      idToken: formData.get('idToken')
+  });
+
+  if (!preliminaryParse.success) {
+      return { message: null, error: 'Invalid form data or missing authentication.' };
   }
+  
+  const { idToken } = preliminaryParse.data;
 
   try {
-    const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+    const decodedToken = await auth.verifyIdToken(idToken);
     const authorUid = decodedToken.uid;
     const authorProfile = await getUserProfileOnce(authorUid);
 
@@ -148,15 +160,8 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
         path: ['linkUrl']
     });
 
-    const pollOptions = formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[];
     
-    const validatedFields = refinedPostSchema.safeParse({
-      type: formData.get('type'),
-      content: formData.get('content'),
-      title: formData.get('title'),
-      linkUrl: formData.get('linkUrl'),
-      pollOptions: pollOptions.length > 0 ? pollOptions : undefined
-    });
+    const validatedFields = refinedPostSchema.safeParse(preliminaryParse.data);
 
     if (!validatedFields.success) {
         const errors = validatedFields.error.flatten().fieldErrors;
@@ -181,6 +186,9 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
 
   } catch (error) {
     console.error("Error creating post:", error);
+    if ((error as any).code === 'auth/id-token-expired') {
+        return { message: null, error: 'Your session has expired. Please log in again.'}
+    }
     return { message: null, error: 'An unexpected error occurred while creating the post.' };
   }
 }
@@ -190,6 +198,7 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
 const createCommentSchema = z.object({
     content: z.string().min(1, "Comment cannot be empty.").max(500, "Comment is too long."),
     postId: z.string(),
+    idToken: z.string().min(1, "Authentication token is missing."),
 });
 
 type CommentFormState = {
@@ -197,22 +206,18 @@ type CommentFormState = {
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { error: 'You must be logged in to comment.' };
-    }
-
     const validatedFields = createCommentSchema.safeParse({
         content: formData.get('content'),
         postId: formData.get('postId'),
+        idToken: formData.get('idToken'),
     });
 
     if (!validatedFields.success) {
-        return { error: 'Invalid comment data.' };
+        return { error: 'Invalid comment data or missing authentication.' };
     }
 
     try {
-        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const decodedToken = await auth.verifyIdToken(validatedFields.data.idToken);
         const authorUid = decodedToken.uid;
 
         await addCommentToPost(validatedFields.data.postId, authorUid, validatedFields.data.content);
@@ -229,6 +234,7 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
 
 const followSchema = z.object({
   targetUserId: z.string(),
+  idToken: z.string().min(1, "Authentication token is missing."),
 });
 
 type FollowFormState = {
@@ -236,29 +242,24 @@ type FollowFormState = {
 }
 
 export async function handleFollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { error: 'You must be logged in to follow users.' };
-    }
      const validatedFields = followSchema.safeParse({
         targetUserId: formData.get('targetUserId'),
+        idToken: formData.get('idToken'),
     });
 
     if (!validatedFields.success) {
-        return { error: 'Invalid user to follow.' };
+        return { error: 'Invalid user to follow or missing authentication.' };
     }
 
     try {
-        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const decodedToken = await auth.verifyIdToken(validatedFields.data.idToken);
         const followerId = decodedToken.uid;
         const { targetUserId } = validatedFields.data;
 
         await followUser(followerId, targetUserId);
         
-        // Revalidate both users' profile pages
         revalidatePath(`/profile`);
-        // We don't have the username, so we can't revalidate the target's profile page specifically
-        // but this is a good pattern for when you do.
+        revalidatePath(`/profile/${targetUserId}`); // Invalidate target's profile
         
         return { error: null };
     } catch (error) {
@@ -269,26 +270,24 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
 
 
 export async function handleUnfollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-    const sessionCookie = cookies().get('session')?.value;
-    if (!sessionCookie) {
-        return { error: 'You must be logged in to unfollow users.' };
-    }
      const validatedFields = followSchema.safeParse({
         targetUserId: formData.get('targetUserId'),
+        idToken: formData.get('idToken'),
     });
 
     if (!validatedFields.success) {
-        return { error: 'Invalid user to unfollow.' };
+        return { error: 'Invalid user to unfollow or missing authentication.' };
     }
 
     try {
-        const decodedToken = await auth.verifySessionCookie(sessionCookie, true);
+        const decodedToken = await auth.verifyIdToken(validatedFields.data.idToken);
         const followerId = decodedToken.uid;
         const { targetUserId } = validatedFields.data;
 
         await unfollowUser(followerId, targetUserId);
         
         revalidatePath(`/profile`);
+        revalidatePath(`/profile/${targetUserId}`);
 
         return { error: null };
     } catch (error) {

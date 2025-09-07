@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useActionState, useOptimistic } from 'react';
+import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { handleCreatePost } from '@/app/actions';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { PostType } from '@/lib/types';
+import { auth } from '@/lib/firebase';
 
 
 const initialState = {
@@ -100,6 +101,21 @@ export default function CreatePostPage() {
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => {
     setCharacterCount(e.target.value.length);
   }
+  
+  const handleFormAction = async (formData: FormData) => {
+    if (auth.currentUser) {
+        const token = await auth.currentUser.getIdToken();
+        formData.set('idToken', token);
+        formAction(formData);
+    } else {
+        toast({
+            title: 'Error',
+            description: 'You must be logged in to post.',
+            variant: 'destructive',
+        });
+    }
+  };
+
 
   const PollCreator = () => {
     const [options, setOptions] = useState(['', '']);
@@ -174,8 +190,9 @@ export default function CreatePostPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <form ref={formRef} action={formAction}>
+                <form ref={formRef} action={handleFormAction}>
                     <input type="hidden" name="type" value={activeTab} />
+                    <input type="hidden" name="idToken" />
                     <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                         <TabsList className="grid w-full grid-cols-4 sm:grid-cols-7 mb-6">
                             <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
