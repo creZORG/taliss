@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useContext, createContext } from 'react';
+import { useState, useEffect, useContext, createContext, useCallback } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile, type UserProfile } from '@/lib/user-service';
@@ -23,33 +23,60 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, authLoading, authError] = useAuthState(auth);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
+    
+    const loading = authLoading || profileLoading;
+
+    // Function to manage session cookie
+    const manageSession = useCallback(async (currentUser: User | null) => {
+        if (currentUser) {
+            try {
+                const idToken = await currentUser.getIdToken();
+                await fetch('/api/auth/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idToken }),
+                });
+            } catch (error) {
+                console.error('Failed to create session cookie:', error);
+            }
+        } else {
+             try {
+                await fetch('/api/auth/session', { method: 'DELETE' });
+            } catch (error) {
+                console.error('Failed to clear session cookie:', error);
+            }
+        }
+    }, []);
 
     useEffect(() => {
-        if (authLoading) {
-            setProfileLoading(true);
-            return;
-        }
+        let unsubscribe: (() => void) | undefined;
+        setProfileLoading(true);
 
-        if (!user) {
+        // When user object changes, manage session and get profile
+        manageSession(user);
+
+        if (user) {
+            unsubscribe = getUserProfile(user.uid, (profileData) => {
+                setProfile(profileData);
+                setProfileLoading(false);
+            });
+        } else {
             setProfile(null);
             setProfileLoading(false);
-            return;
         }
-
-        const unsubscribe = getUserProfile(user.uid, (profileData) => {
-            setProfile(profileData);
-            setProfileLoading(false);
-        });
-
-        return () => unsubscribe();
-
-    }, [user, authLoading]);
+        
+        return () => {
+            if (unsubscribe) {
+                unsubscribe();
+            }
+        };
+    }, [user, manageSession]);
     
     const value = {
         user,
         profile,
-        loading: authLoading || profileLoading,
-    }
+        loading,
+    };
 
     return (
         <UserContext.Provider value={value}>

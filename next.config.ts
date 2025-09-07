@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -29,6 +30,12 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       }
     ],
+  },
+  experimental: {
+    serverActions: {
+      // This is necessary to allow the session cookie to be readable by server actions
+      allowedForwardedHosts: ['localhost'],
+    },
   },
 };
 
