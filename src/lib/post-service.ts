@@ -15,7 +15,7 @@ import {
     increment,
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile } from './user-service';
-import type { Post, Comment } from './types';
+import type { Post, Comment, PostType } from './types';
 
 
 // Helper to fetch author info for a post
@@ -35,12 +35,19 @@ async function getAuthorForPost(authorUid: string): Promise<UserProfile> {
     return author || fallbackUser;
 }
 
+type CreatePostData = {
+    type: PostType;
+    content?: string;
+    title?: string;
+    // Add other fields for gallery, poll, etc. here in the future
+}
+
 // Create a new post
-export const createPost = async (authorUid: string, content: string): Promise<string> => {
+export const createPost = async (authorUid: string, data: CreatePostData): Promise<string> => {
     const postsCollectionRef = collection(db, 'posts');
     const newPostDoc = await addDoc(postsCollectionRef, {
         authorUid,
-        content,
+        ...data,
         likeCount: 0,
         commentCount: 0,
         createdAt: serverTimestamp(),
@@ -61,7 +68,9 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
         return {
             id: doc.id,
             author,
+            type: postData.type || 'text',
             content: postData.content,
+            title: postData.title,
             likeCount: postData.likeCount,
             commentCount: postData.commentCount,
             createdAt: postData.createdAt as Timestamp,
@@ -84,7 +93,9 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
         return {
             id: docSnap.id,
             author,
+            type: postData.type || 'text',
             content: postData.content,
+            title: postData.title,
             likeCount: postData.likeCount,
             commentCount: postData.commentCount,
             createdAt: postData.createdAt as Timestamp,

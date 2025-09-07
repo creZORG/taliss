@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import type { UrgencyLevel } from '@/lib/types';
+import type { UrgencyLevel, PostType } from '@/lib/types';
 import { createPost, addCommentToPost } from '@/lib/post-service';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/firebase-admin'; // Use admin SDK for server actions
@@ -85,8 +85,19 @@ export async function getGasFeeSuggestion(prevState: GasFormState, formData: For
 // --- POST CREATION ---
 
 const createPostSchema = z.object({
-  content: z.string().min(1, "Post content cannot be empty.").max(500, "Post content is too long."),
+  type: z.enum(['text', 'statement', 'blog', 'gallery', 'video', 'poll', 'link']),
+  content: z.string().max(10000, "Content is too long.").optional(),
+  title: z.string().max(200, "Title is too long.").optional(),
+}).refine(data => {
+    if (data.type === 'blog' || data.type === 'statement') {
+        return data.content && data.content.trim().length > 0;
+    }
+    return true;
+}, {
+    message: "Content cannot be empty for this post type.",
+    path: ["content"],
 });
+
 
 type PostFormState = {
   message: string | null;
@@ -104,17 +115,22 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
     const authorUid = decodedToken.uid;
     
     const validatedFields = createPostSchema.safeParse({
+      type: formData.get('type'),
       content: formData.get('content'),
+      title: formData.get('title'),
     });
 
     if (!validatedFields.success) {
+        const errors = validatedFields.error.flatten().fieldErrors;
       return {
         message: null,
-        error: validatedFields.error.flatten().fieldErrors.content?.[0] || 'Invalid post content.',
+        error: errors.type?.[0] || errors.content?.[0] || errors.title?.[0] || 'Invalid post data.',
       };
     }
 
-    await createPost(authorUid, validatedFields.data.content);
+    const { type, content, title } = validatedFields.data;
+
+    await createPost(authorUid, { type, content, title });
     
     revalidatePath('/'); // Revalidate the homepage feed
     return { message: 'Post created successfully!', error: null };
@@ -236,4 +252,3 @@ export async function handleUnfollowUser(prevState: FollowFormState, formData: F
         return { error: 'Failed to unfollow user.' };
     }
 }
-

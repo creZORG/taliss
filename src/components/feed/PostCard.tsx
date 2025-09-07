@@ -59,7 +59,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   
   const AuthorInfo = () => (
     <div className="flex items-center justify-between mb-4">
-        {/* In a real app, this would link to a dynamic user profile page */}
         <div className="flex items-center gap-4">
             <Avatar className={cn(
               "h-12 w-12 border-2",
@@ -78,7 +77,48 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         </div>
         <div className="text-sm text-muted-foreground">{timeAgo}</div>
       </div>
-  )
+  );
+
+  const renderContent = () => {
+    switch (post.type) {
+      case 'statement':
+        return (
+          <div className="my-6 p-8 bg-primary/10 rounded-lg">
+            <p className="text-2xl md:text-3xl font-bold text-center text-primary leading-tight">
+              "{post.content}"
+            </p>
+          </div>
+        );
+      case 'blog':
+        return (
+          <div className="post-content space-y-4 mt-4">
+            <h2 className="text-2xl md:text-3xl font-bold font-headline text-foreground">{post.title}</h2>
+            <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none text-foreground/90 leading-relaxed whitespace-pre-wrap">
+              {post.content}
+            </div>
+          </div>
+        );
+      case 'text':
+      default:
+        return (
+          <div className="post-content space-y-4">
+            <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>
+            {post.mediaUrl && (
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent">
+                    <Image
+                        src={post.mediaUrl}
+                        alt="Post media"
+                        fill
+                        className="object-cover"
+                        data-ai-hint={post['data-ai-hint']}
+                    />
+                </div>
+            )}
+          </div>
+        );
+    }
+  };
+
 
   return (
     <div 
@@ -91,20 +131,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     >
       <AuthorInfo />
 
-      <div className="post-content space-y-4">
-        <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>
-        {post.mediaUrl && (
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent">
-                <Image
-                    src={post.mediaUrl}
-                    alt="Post media"
-                    fill
-                    className="object-cover"
-                    data-ai-hint={post['data-ai-hint']}
-                />
-            </div>
-        )}
-      </div>
+      {renderContent()}
+
       <div className="mt-6 flex justify-around items-center text-sm font-medium">
           <Button variant="ghost" onClick={() => handleAction('Like')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Heart className="w-5 h-5" />
