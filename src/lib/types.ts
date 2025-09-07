@@ -1,4 +1,5 @@
 
+
 export interface User {
   id: string;
   username: string;
@@ -9,6 +10,7 @@ export interface User {
   isPremium?: boolean;
   tribe?: Tribe;
   activeMovement?: Movement;
+  ownedBadgeIds?: string[];
 }
 
 export interface Comment {
@@ -66,4 +68,12 @@ export interface Movement {
     description: string;
     icon: React.ElementType;
     endsAt: string;
+}
+
+export interface Badge {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ElementType;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
 }

@@ -86,6 +86,9 @@ export default function Header() {
              <Link href="/wallet">
                 <DropdownMenuItem>Wallet</DropdownMenuItem>
             </Link>
+             <Link href="/badges">
+                <DropdownMenuItem>Badge Centre</DropdownMenuItem>
+            </Link>
              <Link href={`/profile/${mockUser.username}?tab=settings`}>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
             </Link>

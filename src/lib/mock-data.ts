@@ -1,6 +1,7 @@
 
-import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement } from './types';
-import { Gem, Leaf, Rocket } from 'lucide-react';
+
+import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge } from './types';
+import { Gem, Leaf, Rocket, Award, Gift, Star, Shield, Zap } from 'lucide-react';
 
 
 export const mockTribes: Tribe[] = [
@@ -15,6 +16,14 @@ export const mockMovements: Movement[] = [
     { id: 'movement-3', name: '#ArtIsLife', description: 'Celebrate the power of digital art.', icon: Gem, endsAt: 'in 2 days' },
 ]
 
+export const mockBadges: Badge[] = [
+    { id: 'badge-1', name: 'Early Bird', description: 'Awarded to the first 1,000 users to join Mnyama.', icon: Award, rarity: 'epic' },
+    { id: 'badge-2', name: 'Giga Gifter', description: 'Awarded for sending over 1,000 gifts to other users.', icon: Gift, rarity: 'legendary' },
+    { id: 'badge-3', name: 'Community Pillar', description: 'Received 100 gifts on a single post.', icon: Star, rarity: 'rare' },
+    { id: 'badge-4', name: 'Verified Human', description: 'Completed identity verification and achieved a high Humanity Score.', icon: Shield, rarity: 'common' },
+    { id: 'badge-5', name: 'Streak Keeper', description: 'Maintained a login streak for 7 consecutive days.', icon: Zap, rarity: 'common' },
+];
+
 export const mockUser: User = {
   id: 'user-1',
   username: 'web3lover',
@@ -25,6 +34,7 @@ export const mockUser: User = {
   isPremium: true,
   tribe: mockTribes[1],
   activeMovement: mockMovements[1],
+  ownedBadgeIds: ['badge-1', 'badge-4', 'badge-5'],
 };
 
 export const mockUsers: User[] = [
