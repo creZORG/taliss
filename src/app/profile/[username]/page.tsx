@@ -5,7 +5,6 @@ import { useParams, notFound, useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import UserPostList from '@/components/profile/UserPostList';
-import { mockUsers, mockPosts } from '@/lib/mock-data';
 import type { Post } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
@@ -15,23 +14,45 @@ import { useUser } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Lock } from 'lucide-react';
+import { UserProfile, getUserProfileByUsername } from '@/lib/user-service';
+import { getPostsByAuthor } from '@/lib/post-service';
 
 
 export default function ProfilePage() {
   const params = useParams();
   const username = Array.isArray(params.username) ? params.username[0] : params.username;
-  const { user: loggedInUser, profile, loading } = useUser();
+  const { user: loggedInUser, profile: loggedInUserProfile, loading: authLoading } = useUser();
   const router = useRouter();
 
-  const isOwnProfile = loggedInUser && profile && profile.username === username;
+  const [displayedUser, setDisplayedUser] = useState<UserProfile | null>(null);
+  const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [pageLoading, setPageLoading] = useState(true);
 
-  // If it's the logged-in user's profile, use their data from Firestore.
-  // Otherwise, find the user from mock data.
-  // In a real app, you'd fetch the other user's profile from Firestore here.
-  const displayedUser = isOwnProfile ? profile : mockUsers.find((u) => u.username === username);
-  
-  // For now, posts will still come from mock data.
-  const userPosts = mockPosts.filter((p) => p.author.username === username);
+  const isOwnProfile = loggedInUser && displayedUser && loggedInUser.uid === displayedUser.uid;
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (!username) return;
+      setPageLoading(true);
+      try {
+        const user = await getUserProfileByUsername(username);
+        if (user) {
+          setDisplayedUser(user);
+          const posts = await getPostsByAuthor(user.uid);
+          setUserPosts(posts);
+        } else {
+          setDisplayedUser(null);
+        }
+      } catch (error) {
+        console.error("Error fetching user data for profile page:", error);
+        setDisplayedUser(null);
+      } finally {
+        setPageLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, [username]);
   
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -50,9 +71,9 @@ export default function ProfilePage() {
     } else {
       setActiveTab('posts');
     }
-  }, [isOwnProfile, username]); // depend on username as well
+  }, [isOwnProfile, username]);
 
-  if (loading) {
+  if (authLoading || pageLoading) {
     return <ProfileSkeleton />;
   }
   
@@ -60,7 +81,7 @@ export default function ProfilePage() {
     notFound();
   }
 
-  const isFollowing = profile?.following?.includes(displayedUser.uid) ?? false;
+  const isFollowing = loggedInUserProfile?.following?.includes(displayedUser.uid) ?? false;
   const canViewPosts = !displayedUser.isPrivate || isFollowing || isOwnProfile;
 
 

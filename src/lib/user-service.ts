@@ -1,7 +1,6 @@
 
-
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit } from 'firebase/firestore';
 
 export interface UserProfile {
     uid: string;
@@ -86,6 +85,20 @@ export const getUserProfileOnce = async (uid: string): Promise<UserProfile | nul
     return { uid, ...(docSnap.data() as UserProfile) }
   }
   return null;
+}
+
+// Function to get a single user profile by their username
+export const getUserProfileByUsername = async (username: string): Promise<UserProfile | null> => {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where("username", "==", username), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+
+    const userDoc = querySnapshot.docs[0];
+    return { uid: userDoc.id, ...userDoc.data() } as UserProfile;
 }
 
 // Get multiple user profiles from an array of UIDs

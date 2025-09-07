@@ -1,5 +1,4 @@
 
-
 import { db, auth } from './firebase';
 import { 
     collection, 
@@ -127,6 +126,18 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
     const q = query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(postLimit));
     return fetchPosts(q);
 };
+
+// Get posts from a specific author
+export const getPostsByAuthor = async(authorUid: string, postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(
+        postsCollectionRef,
+        where('authorUid', '==', authorUid),
+        orderBy('createdAt', 'desc'),
+        limit(postLimit)
+    );
+    return fetchPosts(q);
+}
 
 // Get posts from users the current user is following
 export const getFollowingPosts = async(userId: string, postLimit = 20): Promise<Post[]> => {
