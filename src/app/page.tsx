@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
-import { getPosts } from '@/lib/post-service';
+import { getFollowingPosts, getPosts, getFriendsPosts } from '@/lib/post-service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SubHeader from '@/components/layout/SubHeader';
 
@@ -27,7 +27,12 @@ export default function Home() {
   const { toast } = useToast();
   
   const [posts, setPosts] = useState<PostType[]>([]);
+  const [followingPosts, setFollowingPosts] = useState<PostType[]>([]);
+  const [friendsPosts, setFriendsPosts] = useState<PostType[]>([]);
+
   const [postsLoading, setPostsLoading] = useState(true);
+  const [followingPostsLoading, setFollowingPostsLoading] = useState(false);
+  const [friendsPostsLoading, setFriendsPostsLoading] = useState(false);
 
   useEffect(() => {
     async function fetchPosts() {
@@ -48,6 +53,32 @@ export default function Home() {
     }
     fetchPosts();
   }, [toast]);
+  
+  const handleTabChange = async (tab: string) => {
+    if (tab === 'following' && followingPosts.length === 0) {
+        if (!user) return;
+        setFollowingPostsLoading(true);
+        try {
+            const fetchedPosts = await getFollowingPosts(user.uid);
+            setFollowingPosts(fetchedPosts);
+        } catch (error) {
+             toast({ title: "Error", description: "Could not load following feed.", variant: "destructive" });
+        } finally {
+            setFollowingPostsLoading(false);
+        }
+    } else if (tab === 'friends' && friendsPosts.length === 0) {
+        if (!user) return;
+        setFriendsPostsLoading(true);
+        try {
+            const fetchedPosts = await getFriendsPosts(user.uid);
+            setFriendsPosts(fetchedPosts);
+        } catch (error) {
+             toast({ title: "Error", description: "Could not load friends feed.", variant: "destructive" });
+        } finally {
+            setFriendsPostsLoading(false);
+        }
+    }
+  }
 
 
   const handleOpenGiftDialog = (post: PostType) => {
@@ -70,8 +101,6 @@ export default function Home() {
         variant: "destructive",
     });
   }
-
-  const loading = userLoading || postsLoading;
 
   const renderWelcomeOrLoading = () => {
     if (userLoading) {
@@ -164,7 +193,7 @@ export default function Home() {
             </nav>
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
-            <Tabs defaultValue="foryou" className="w-full">
+            <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className="grid w-full grid-cols-3 max-w-lg mx-auto">
                     <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>
                     <TabsTrigger value="following"><Rss className="mr-2"/> Following</TabsTrigger>
@@ -185,9 +214,9 @@ export default function Home() {
                         )}
                     </TabsContent>
                     <TabsContent value="following">
-                        {postsLoading ? <PostFeedSkeleton/> : (
-                            posts.length > 0 ? (
-                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+                        {followingPostsLoading ? <PostFeedSkeleton/> : (
+                            followingPosts.length > 0 ? (
+                                <PostFeed posts={followingPosts} onGift={handleOpenGiftDialog} />
                             ) : (
                                 <div className="text-center py-16 text-muted-foreground">
                                     <h3 className="text-xl font-semibold">Nothing new...</h3>
@@ -197,10 +226,16 @@ export default function Home() {
                         )}
                     </TabsContent>
                     <TabsContent value="friends">
-                         <div className="text-center py-16 text-muted-foreground">
-                            <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
-                            <p>When you and another user follow each other, you'll see their posts here.</p>
-                        </div>
+                         {friendsPostsLoading ? <PostFeedSkeleton/> : (
+                            friendsPosts.length > 0 ? (
+                                <PostFeed posts={friendsPosts} onGift={handleOpenGiftDialog} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
+                                    <p>When you and another user follow each other, you'll see their posts here.</p>
+                                </div>
+                            )
+                        )}
                     </TabsContent>
                 </div>
             </Tabs>

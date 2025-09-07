@@ -58,6 +58,11 @@ function UserList({ uids }: { uids: string[] }) {
 
     useEffect(() => {
         const fetchProfiles = async () => {
+            if (uids.length === 0) {
+                setProfiles([]);
+                setLoading(false);
+                return;
+            }
             setLoading(true);
             const fetchedProfiles = await getUserProfilesByIds(uids);
             setProfiles(fetchedProfiles);

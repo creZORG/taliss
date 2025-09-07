@@ -1,4 +1,5 @@
 
+
 import { db, auth } from './firebase';
 import { 
     collection, 
@@ -15,8 +16,9 @@ import {
     increment,
     arrayUnion,
     arrayRemove,
+    where,
 } from 'firebase/firestore';
-import { getUserProfileOnce, UserProfile } from './user-service';
+import { getUserProfileOnce, UserProfile, getFollowing, getFollowers } from './user-service';
 import type { Post, Comment, PostType } from './types';
 
 
@@ -94,12 +96,9 @@ export const createPost = async (data: CreatePostData) => {
     return newPostDoc.id;
 };
 
-// Get a list of recent posts
-export const getPosts = async (postLimit = 20): Promise<Post[]> => {
-    const postsCollectionRef = collection(db, 'posts');
-    const q = query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(postLimit));
+// Generic post fetching function
+const fetchPosts = async (q: any): Promise<Post[]> => {
     const querySnapshot = await getDocs(q);
-    
     const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
         const postData = doc.data();
         const author = await getAuthorForPost(postData.authorUid);
@@ -118,9 +117,43 @@ export const getPosts = async (postLimit = 20): Promise<Post[]> => {
             likes: postData.likes || [],
         } as Post;
     }));
-
     return posts;
+}
+
+
+// Get a list of recent posts for "For You" feed
+export const getPosts = async (postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(postLimit));
+    return fetchPosts(q);
 };
+
+// Get posts from users the current user is following
+export const getFollowingPosts = async(userId: string, postLimit = 20): Promise<Post[]> => {
+    const followingUids = await getFollowing(userId);
+    if (followingUids.length === 0) {
+        return [];
+    }
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(postsCollectionRef, where('authorUid', 'in', followingUids), orderBy('createdAt', 'desc'), limit(postLimit));
+    return fetchPosts(q);
+}
+
+// Get posts from friends (mutual follows)
+export const getFriendsPosts = async(userId: string, postLimit = 20): Promise<Post[]> => {
+    const following = await getFollowing(userId);
+    const followers = await getFollowers(userId);
+
+    const friendsUids = following.filter(uid => followers.includes(uid));
+
+    if (friendsUids.length === 0) {
+        return [];
+    }
+
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(postsCollectionRef, where('authorUid', 'in', friendsUids), orderBy('createdAt', 'desc'), limit(postLimit));
+    return fetchPosts(q);
+}
 
 // Get a single post by its ID
 export const getPostById = async (postId: string): Promise<Post | null> => {

@@ -13,7 +13,7 @@ import { Gem, Leaf, Rocket } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
 
@@ -60,7 +60,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const activeMovement = mockDetails.activeMovement; // Using mock for now
   const tribe = mockDetails.tribe; // Using mock for now
 
+  // Determine follow state
   const isFollowing = loggedInUserProfile?.following?.includes(user.uid) ?? false;
+  // Determine friend state (mutual follow)
+  const isFriend = isFollowing && (user.following?.includes(loggedInUser?.uid ?? '') ?? false);
   
   const handleBackendRequired = (feature: string) => {
     toast({
@@ -146,7 +149,15 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 {bio || "This user hasn't written a bio yet."}
             </p>
             <div className="flex gap-4">
-                {!isOwnProfile && loggedInUser && <FollowButton isFollowing={isFollowing} targetUserId={user.uid} />}
+                {!isOwnProfile && loggedInUser && (
+                  isFriend ? (
+                       <Button variant="secondary" disabled>
+                          <HeartHandshake className="mr-2"/> Friends
+                       </Button>
+                   ) : (
+                       <FollowButton isFollowing={isFollowing} targetUserId={user.uid} />
+                   )
+                )}
                 <Button variant="outline" onClick={() => handleBackendRequired('Gifting')}>
                     <Gift className="mr-2" /> Gift
                 </Button>
