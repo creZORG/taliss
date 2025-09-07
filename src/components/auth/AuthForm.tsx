@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createUserProfile } from '@/lib/user-service';
+import { createUserProfile, getUserProfile } from '@/lib/user-service';
 
 
 const loginSchema = z.object({
@@ -120,14 +120,19 @@ export default function AuthForm() {
     try {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-      // You might want to check if the user already exists in your DB
-      // before creating a new profile. For now, we'll just create or update.
-       await createUserProfile(user.uid, {
-        email: user.email!,
-        displayName: user.displayName || 'Google User',
-        username: user.email!.split('@')[0], // simple username generation
-        theme: 'system',
-      });
+
+      const existingProfile = await getUserProfile(user.uid);
+      
+      if (!existingProfile) {
+        await createUserProfile(user.uid, {
+            email: user.email!,
+            displayName: user.displayName || 'Google User',
+            username: user.email!.split('@')[0].replace(/[^a-zA-Z0-9_]/g, ''),
+            theme: 'system',
+            photoURL: user.photoURL
+        });
+      }
+      
        toast({
         title: 'Login Successful',
         description: 'Welcome!',

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getUserProfile, type UserProfile } from '@/lib/user-service';
+import { User } from 'firebase/auth';
 
 export const useUser = () => {
     const [user, authLoading, authError] = useAuthState(auth);
@@ -13,21 +14,31 @@ export const useUser = () => {
 
     useEffect(() => {
         let isMounted = true;
-        if (user) {
+        let unsubscribe: (() => void) | undefined;
+
+        const fetchProfile = async (currentUser: User) => {
+            if (!isMounted) return;
             setProfileLoading(true);
-            getUserProfile(user.uid)
-                .then(userProfile => {
-                    if (isMounted) {
-                        setProfile(userProfile);
-                    }
-                })
-                .catch(console.error)
-                .finally(() => {
-                    if (isMounted) {
-                        setProfileLoading(false);
-                    }
-                });
-        } else {
+            try {
+                const userProfile = await getUserProfile(currentUser.uid);
+                if (isMounted) {
+                    setProfile(userProfile);
+                }
+            } catch (error) {
+                console.error("Failed to fetch user profile:", error);
+                 if (isMounted) {
+                    setProfile(null);
+                 }
+            } finally {
+                if (isMounted) {
+                    setProfileLoading(false);
+                }
+            }
+        };
+
+        if (user) {
+            fetchProfile(user);
+        } else if (!authLoading) {
             setProfile(null);
             setProfileLoading(false);
         }
@@ -35,7 +46,7 @@ export const useUser = () => {
         return () => {
             isMounted = false;
         };
-    }, [user]);
+    }, [user, authLoading]);
 
     return {
         user,
