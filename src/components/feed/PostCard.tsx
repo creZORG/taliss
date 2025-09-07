@@ -11,6 +11,11 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post, onGift }: PostCardProps) {
+  // Defensive check to ensure post and author exist before rendering
+  if (!post || !post.author) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader>

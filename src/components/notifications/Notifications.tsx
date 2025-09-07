@@ -9,15 +9,18 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { mockNotifications } from '@/lib/mock-data';
 
 export default function Notifications() {
+  const validNotifications = mockNotifications.filter(n => n.user);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="icon" className="relative rounded-full">
           <Bell className="h-5 w-5" />
-          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
-          </span>
+          {validNotifications.length > 0 && (
+            <span className="absolute -top-1 -right-1 flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-accent"></span>
+            </span>
+          )}
           <span className="sr-only">Open notifications</span>
         </Button>
       </PopoverTrigger>
@@ -26,11 +29,11 @@ export default function Notifications() {
           <div className="space-y-2">
             <h4 className="font-medium leading-none">Notifications</h4>
             <p className="text-sm text-muted-foreground">
-              You have {mockNotifications.length} unread messages.
+              You have {validNotifications.length} unread messages.
             </p>
           </div>
           <div className="grid gap-2">
-            {mockNotifications.map((notification) => (
+            {validNotifications.map((notification) => (
               <div
                 key={notification.id}
                 className="grid grid-cols-[25px_1fr] items-start pb-4 last:mb-0 last:pb-0"
