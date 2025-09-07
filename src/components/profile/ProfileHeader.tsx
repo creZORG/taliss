@@ -87,6 +87,31 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   // Determine friend state (mutual follow)
   const isFriend = isFollowing && (loggedInUserProfile?.followers?.includes(user.uid) ?? false);
   
+  const canMessage = user.messagePrivacy === 'anyone' || (user.messagePrivacy === 'friends' && isFriend);
+  
+  const handleMessage = async () => {
+    if (!loggedInUserProfile) {
+        toast({ title: "Please log in to send a message.", variant: "destructive" });
+        return;
+    }
+    if (!canMessage) {
+        toast({
+            title: "Cannot Send Message",
+            description: `This user only accepts messages from friends.`,
+            variant: "destructive",
+        });
+        return;
+    }
+
+    try {
+        const conversationId = await createOrGetDirectConversation(loggedInUserProfile, user);
+        router.push(`/messages?c=${conversationId}`);
+    } catch (error) {
+        console.error("Failed to start conversation: ", error);
+        toast({ title: "Could not start conversation.", variant: "destructive" });
+    }
+  }
+
   const handleGift = () => {
      if (!loggedInUser) {
       toast({
@@ -102,22 +127,6 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
     });
   }
   
-  const canMessage = user.messagePrivacy === 'anyone' || (user.messagePrivacy === 'friends' && isFriend);
-  
-  const handleMessage = async () => {
-    if (!loggedInUserProfile) {
-        toast({ title: "Please log in to send a message.", variant: "destructive" });
-        return;
-    }
-    try {
-        const conversationId = await createOrGetDirectConversation(loggedInUserProfile, user);
-        router.push(`/messages?c=${conversationId}`);
-    } catch (error) {
-        console.error("Failed to start conversation: ", error);
-        toast({ title: "Could not start conversation.", variant: "destructive" });
-    }
-  }
-
   const handleBlock = () => {
      if (!loggedInUser) {
       toast({
@@ -221,13 +230,13 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 )}
                  {!isOwnProfile && (
                      <>
-                        <Button variant="outline" onClick={handleMessage} disabled={!canMessage}>
+                        <Button variant="outline" onClick={handleMessage}>
                             <MessageSquare className="mr-2" /> Message
                         </Button>
                         <Button variant="outline" onClick={handleGift}>
                             <Gift className="mr-2" /> Gift
                         </Button>
-                         <Button variant="destructive" onClick={handleBlock}>
+                         <Button variant="outline" onClick={handleBlock}>
                             <Ban className="mr-2" /> Block
                         </Button>
                      </>
