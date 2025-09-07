@@ -32,12 +32,12 @@ export default function Header() {
         <nav className="hidden md:flex space-x-4">
             <Link href="/" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Home</Link>
             <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Explore</Link>
-            <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Profile</Link>
+            <Link href="/wallet" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Wallet</Link>
         </nav>
         <Notifications />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200 shadow-neon-primary">Wallet</Button>
+            <Button className="text-sm font-semibold bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full hover:opacity-90 transition duration-200 shadow-neon-primary">Account</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
