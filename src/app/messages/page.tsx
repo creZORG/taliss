@@ -2,38 +2,45 @@
 "use client";
 
 import Header from '@/components/layout/Header';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from '@/hooks/use-user';
-import { mockUser, mockConversations } from '@/lib/mock-data';
 import ChatSidebar from '@/components/messages/ChatSidebar';
 import ChatArea from '@/components/messages/ChatArea';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { ChatConversation } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { LogIn, MessageSquare, Users, User } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Loader2, LogIn, MessageSquare } from 'lucide-react';
+import { getConversationsForUser } from '@/lib/chat-service';
 
 
 export default function MessagesPage() {
     const { user, loading } = useUser();
+    const [conversations, setConversations] = useState<ChatConversation[]>([]);
     const [selectedConversation, setSelectedConversation] = useState<ChatConversation | null>(null);
+    const [conversationsLoading, setConversationsLoading] = useState(true);
 
-    const tribeName = mockUser.tribe?.name || "Tribe";
-    const tribeConversations = mockConversations.filter(c => c.type === 'tribe');
-    const groupConversations = mockConversations.filter(c => c.type === 'group');
-    const dmConversations = mockConversations.filter(c => c.type === 'dm');
+    useEffect(() => {
+        if (user) {
+            setConversationsLoading(true);
+            const unsubscribe = getConversationsForUser(user.uid, (loadedConversations) => {
+                setConversations(loadedConversations);
+                setConversationsLoading(false);
+                // If there's no selected conversation, select the first one
+                if (!selectedConversation && loadedConversations.length > 0) {
+                   setSelectedConversation(loadedConversations[0]);
+                }
+            });
 
-    // Automatically select the first DM conversation on load
-    useState(() => {
-        if (dmConversations.length > 0) {
-            setSelectedConversation(dmConversations[0]);
+            return () => unsubscribe();
+        } else if (!loading) {
+            setConversationsLoading(false);
         }
-    });
+    }, [user, loading, selectedConversation]);
+
 
     if (loading) {
-        return <div>Loading...</div>
+        return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div>
     }
 
     if (!user) {
@@ -65,48 +72,16 @@ export default function MessagesPage() {
             <Header />
             <div className="flex flex-1 overflow-hidden border-t">
                 <div className="w-80 border-r xl:w-96">
-                    <Tabs defaultValue="dms" className="flex h-full flex-col">
-                        <div className="p-4">
-                             <TabsList className="grid w-full grid-cols-3">
-                                <TabsTrigger value="dms">
-                                    <User className="mr-2 h-4 w-4" /> DMs
-                                </TabsTrigger>
-                                <TabsTrigger value="groups">
-                                    <Users className="mr-2 h-4 w-4" /> Groups
-                                </TabsTrigger>
-                                <TabsTrigger value="tribe">
-                                    {mockUser.tribe?.icon && <mockUser.tribe.icon className="mr-2 h-4 w-4" />}
-                                    {tribeName}
-                                </TabsTrigger>
-                            </TabsList>
-                        </div>
-                       
-                        <TabsContent value="dms" className="flex-1 overflow-y-auto">
-                            <ChatSidebar 
-                                conversations={dmConversations} 
-                                selectedConversationId={selectedConversation?.id}
-                                onSelectConversation={setSelectedConversation}
-                            />
-                        </TabsContent>
-                        <TabsContent value="groups" className="flex-1 overflow-y-auto">
-                             <ChatSidebar 
-                                conversations={groupConversations} 
-                                selectedConversationId={selectedConversation?.id}
-                                onSelectConversation={setSelectedConversation}
-                            />
-                        </TabsContent>
-                         <TabsContent value="tribe" className="flex-1 overflow-y-auto">
-                             <ChatSidebar 
-                                conversations={tribeConversations} 
-                                selectedConversationId={selectedConversation?.id}
-                                onSelectConversation={setSelectedConversation}
-                            />
-                        </TabsContent>
-                    </Tabs>
+                    <ChatSidebar 
+                        conversations={conversations}
+                        selectedConversationId={selectedConversation?.id}
+                        onSelectConversation={setSelectedConversation}
+                        isLoading={conversationsLoading}
+                    />
                 </div>
                 <main className="flex flex-1 flex-col">
                     {selectedConversation ? (
-                        <ChatArea conversation={selectedConversation} />
+                        <ChatArea key={selectedConversation.id} conversation={selectedConversation} />
                     ) : (
                         <div className="flex flex-1 items-center justify-center text-center text-muted-foreground">
                            <div className="flex flex-col items-center gap-4">
@@ -121,4 +96,3 @@ export default function MessagesPage() {
         </div>
     );
 }
-

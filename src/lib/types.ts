@@ -1,4 +1,5 @@
 
+
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -109,18 +110,37 @@ export interface Badge {
 
 export interface ChatMessage {
     id: string;
-    author: User;
+    authorUid: string;
     content: string;
-    timestamp: string;
+    createdAt: Timestamp;
+    // For UI display, denormalized
+    author?: UserProfile;
+}
+
+export type ConversationType = 'dm' | 'group';
+
+// Holds participant info for display
+export interface Participant {
+    uid: string;
+    displayName: string;
+    photoURL: string;
 }
 
 export interface ChatConversation {
     id: string;
-    type: 'dm' | 'group' | 'tribe';
-    name: string;
-    avatarUrl: string;
-    description: string;
-    messages: ChatMessage[];
-}
-
+    type: ConversationType;
+    participantUids: string[];
+    participants: Participant[]; // Denormalized data for easy access
     
+    // For group chats
+    groupName?: string;
+    groupAvatar?: string;
+
+    // For quick display in conversation list
+    lastMessage?: {
+        content: string;
+        senderUid: string;
+        createdAt: Timestamp;
+    };
+    updatedAt: Timestamp;
+}

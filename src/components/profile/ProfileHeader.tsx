@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import Image from 'next/image';
@@ -15,6 +16,9 @@ import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { createOrGetDirectConversation } from '@/lib/chat-service';
+
 
 interface ProfileHeaderProps {
   user: UserProfile;
@@ -63,6 +67,7 @@ function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { is
 
 export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const { toast } = useToast();
+  const router = useRouter();
   const { user: loggedInUser, profile: loggedInUserProfile } = useUser();
   const isOwnProfile = loggedInUser?.uid === user.uid;
 
@@ -89,6 +94,20 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
         description: `The Gift feature requires backend integration.`,
         variant: "destructive",
     });
+  }
+
+  const handleMessage = async () => {
+    if (!loggedInUserProfile) {
+        toast({ title: "Please log in to send a message.", variant: "destructive" });
+        return;
+    }
+    try {
+        const conversationId = await createOrGetDirectConversation(loggedInUserProfile, user);
+        router.push(`/messages?c=${conversationId}`);
+    } catch (error) {
+        console.error("Failed to start conversation: ", error);
+        toast({ title: "Could not start conversation.", variant: "destructive" });
+    }
   }
 
   const handleBlock = () => {
@@ -186,7 +205,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 )}
                  {!isOwnProfile && (
                      <>
-                        <Button variant="outline" disabled>
+                        <Button variant="outline" onClick={handleMessage}>
                             <MessageSquare className="mr-2" /> Message
                         </Button>
                         <Button variant="outline" onClick={handleGift}>

@@ -1,16 +1,18 @@
 
+
 import type { ChatMessage } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { mockUser } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import Link from 'next/link';
 
 interface MessageProps {
   message: ChatMessage;
+  currentUserId: string;
 }
 
-export default function Message({ message }: MessageProps) {
-  const isOwnMessage = message.author.id === mockUser.id;
+export default function Message({ message, currentUserId }: MessageProps) {
+  const isOwnMessage = message.authorUid === currentUserId;
+  const author = message.author;
 
   return (
     <div
@@ -19,11 +21,11 @@ export default function Message({ message }: MessageProps) {
         isOwnMessage ? 'justify-end' : 'justify-start'
       )}
     >
-      {!isOwnMessage && (
-        <Link href={`/profile/${message.author.username}`}>
+      {!isOwnMessage && author && (
+        <Link href={`/profile/${author.username}`}>
             <Avatar className="h-8 w-8">
-            <AvatarImage src={message.author.profilePicUrl} alt={message.author.displayName} data-ai-hint="profile picture" />
-            <AvatarFallback>{message.author.displayName?.charAt(0)}</AvatarFallback>
+            <AvatarImage src={author.photoURL} alt={author.displayName} data-ai-hint="profile picture" />
+            <AvatarFallback>{author.displayName?.charAt(0)}</AvatarFallback>
             </Avatar>
         </Link>
       )}
@@ -35,9 +37,9 @@ export default function Message({ message }: MessageProps) {
             : 'bg-muted'
         )}
       >
-        {!isOwnMessage && (
-             <Link href={`/profile/${message.author.username}`} className="mb-1 block text-xs font-semibold text-primary hover:underline">
-                {message.author.displayName}
+        {!isOwnMessage && author && (
+             <Link href={`/profile/${author.username}`} className="mb-1 block text-xs font-semibold text-primary hover:underline">
+                {author.displayName}
             </Link>
         )}
         <p className="text-sm">{message.content}</p>
