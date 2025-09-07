@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,7 +31,7 @@ export default function Header() {
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex space-x-4">
             <Link href="/" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Home</Link>
-            <Link href="#" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Explore</Link>
+            <Link href="/quests" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Quests</Link>
             <Link href="/wallet" className="text-sm font-semibold text-gray-300 hover:text-primary transition duration-200">Wallet</Link>
         </nav>
         <Notifications />
