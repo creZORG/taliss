@@ -1,3 +1,4 @@
+
 "use client"
 
 // Inspired by react-hot-toast library
@@ -9,13 +10,16 @@ import type {
 } from "@/components/ui/toast"
 
 const TOAST_LIMIT = 5
-const TOAST_REMOVE_DELAY = 1000000
+const TOAST_REMOVE_DELAY = 5000 // 5 seconds
 
 type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
   description?: React.ReactNode
   action?: ToastActionElement
+  value?: string
+  onMouseEnter?: (event: React.MouseEvent<HTMLLIElement>) => void
+  onMouseLeave?: (event: React.MouseEvent<HTMLLIElement>) => void
 }
 
 const actionTypes = {
@@ -23,6 +27,8 @@ const actionTypes = {
   UPDATE_TOAST: "UPDATE_TOAST",
   DISMISS_TOAST: "DISMISS_TOAST",
   REMOVE_TOAST: "REMOVE_TOAST",
+  PAUSE: "PAUSE",
+  RESUME: "RESUME",
 } as const
 
 let count = 0
@@ -51,6 +57,15 @@ type Action =
       type: ActionType["REMOVE_TOAST"]
       toastId?: ToasterToast["id"]
     }
+  | {
+      type: ActionType["PAUSE"]
+      toastId: ToasterToast["id"]
+    }
+  | {
+      type: ActionType["RESUME"]
+      toastId: ToasterToast["id"]
+    }
+
 
 interface State {
   toasts: ToasterToast[]
@@ -74,6 +89,17 @@ const addToRemoveQueue = (toastId: string) => {
   toastTimeouts.set(toastId, timeout)
 }
 
+const pauseTimer = (toastId: string) => {
+    if(toastTimeouts.has(toastId)) {
+        clearTimeout(toastTimeouts.get(toastId));
+        toastTimeouts.delete(toastId);
+    }
+}
+
+const resumeTimer = (toastId: string) => {
+    addToRemoveQueue(toastId);
+}
+
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case "ADD_TOAST":
@@ -92,14 +118,11 @@ export const reducer = (state: State, action: Action): State => {
 
     case "DISMISS_TOAST": {
       const { toastId } = action
-
-      // ! Side effects ! - This could be extracted into a dismissToast() action,
-      // but I'll keep it here for simplicity
       if (toastId) {
-        addToRemoveQueue(toastId)
+        pauseTimer(toastId); // Stop timer on manual dismiss
       } else {
         state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id)
+          pauseTimer(toast.id);
         })
       }
 
@@ -126,6 +149,14 @@ export const reducer = (state: State, action: Action): State => {
         ...state,
         toasts: state.toasts.filter((t) => t.id !== action.toastId),
       }
+    
+    case "PAUSE":
+        pauseTimer(action.toastId);
+        return state;
+
+    case "RESUME":
+        resumeTimer(action.toastId);
+        return state;
   }
 }
 
@@ -161,8 +192,13 @@ function toast({ ...props }: Toast) {
       onOpenChange: (open) => {
         if (!open) dismiss()
       },
+      onMouseEnter: () => dispatch({ type: "PAUSE", toastId: id }),
+      onMouseLeave: () => dispatch({ type: "RESUME", toastId: id }),
     },
   })
+
+  // Start the timer for auto-dismissal
+  addToRemoveQueue(id);
 
   return {
     id: id,

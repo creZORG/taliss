@@ -1,10 +1,11 @@
+
 "use client"
 
 import * as React from "react"
 import * as ToastPrimitives from "@radix-ui/react-toast"
 import { cva, type VariantProps } from "class-variance-authority"
-import { X } from "lucide-react"
-
+import { Check, Copy, X } from "lucide-react"
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { cn } from "@/lib/utils"
 
 const ToastProvider = ToastPrimitives.Provider
@@ -70,6 +71,34 @@ const ToastAction = React.forwardRef<
 ))
 ToastAction.displayName = ToastPrimitives.Action.displayName
 
+const CopyAction = React.forwardRef<
+  HTMLButtonElement,
+  {
+    value: string
+  }
+>(({ value }, ref) => {
+  const { isCopied, copyToClipboard } = useCopyToClipboard({ timeout: 2000 })
+
+  const onCopy = React.useCallback(() => {
+    copyToClipboard(value)
+  }, [copyToClipboard, value])
+
+  return (
+    <button
+      ref={ref}
+      onClick={onCopy}
+      className="p-1 text-foreground/50 transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+    >
+      {isCopied ? (
+        <Check className="h-4 w-4 text-green-500" />
+      ) : (
+        <Copy className="h-4 w-4" />
+      )}
+    </button>
+  )
+})
+CopyAction.displayName = "CopyAction"
+
 const ToastClose = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Close>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Close>
@@ -126,4 +155,5 @@ export {
   ToastDescription,
   ToastClose,
   ToastAction,
+  CopyAction,
 }
