@@ -3,7 +3,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -11,7 +11,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
 import { useUser } from '@/hooks/use-user';
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 import { handleToggleLike } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
@@ -23,12 +23,10 @@ interface PostCardProps {
   isClickable?: boolean;
 }
 
-function LikeButton({ initialLikeCount, isLiked }: { initialLikeCount: number, isLiked: boolean }) {
-    const { pending } = useFormStatus();
-
+function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: number, isLiked: boolean, pending: boolean }) {
     return (
         <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-destructive transition duration-200", isLiked && "text-destructive")}>
-            <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />
+            {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />}
             <span>{initialLikeCount}</span>
         </Button>
     )
@@ -40,10 +38,47 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const { toast } = useToast();
     const { user } = useUser();
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
+    const [isPending, startTransition] = useTransition();
 
     if (!post || !post.author) {
-    return null;
+        return null;
     }
+
+    // --- Optimistic Like State ---
+    const [optimisticLiked, setOptimisticLiked] = useState(post.likes?.includes(user?.uid || '') || false);
+    const [optimisticLikeCount, setOptimisticLikeCount] = useState(post.likeCount || 0);
+
+    // Re-sync with post props if they change
+    useEffect(() => {
+        setOptimisticLiked(post.likes?.includes(user?.uid || '') || false);
+        setOptimisticLikeCount(post.likeCount || 0);
+    }, [post.likes, post.likeCount, user?.uid]);
+    
+    useEffect(() => {
+        if (likeState.error) {
+            toast({ title: "Error", description: "Failed to update like.", variant: 'destructive' });
+            // Revert optimistic state
+            setOptimisticLiked(prev => !prev);
+            setOptimisticLikeCount(prev => optimisticLiked ? prev + 1 : prev - 1);
+        }
+    }, [likeState.error, toast, optimisticLiked]);
+
+    const handleLikeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!user) {
+            toast({title: "Login Required", description: "You must be logged in to like a post.", variant: "destructive"});
+            return;
+        }
+
+        startTransition(() => {
+            // Optimistic update
+            setOptimisticLiked(prev => !prev);
+            setOptimisticLikeCount(prev => optimisticLiked ? prev - 1 : prev + 1);
+
+            const formData = new FormData(e.currentTarget);
+            likeAction(formData);
+        });
+    };
   
     // Convert Firestore Timestamp to Date if necessary
     const createdAtDate = post.createdAt && 'seconds' in post.createdAt 
@@ -53,7 +88,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
 
     const isPremium = post.author.isPremium;
-    const isLiked = user && post.likes ? post.likes.includes(user.uid) : false;
 
     const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
         // Prevent navigation if a button or link inside the card was clicked
@@ -232,10 +266,10 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
        <GiftDisplay />
 
       <div className="mt-3 -ml-2 flex justify-start items-center text-sm font-medium">
-          <form action={likeAction}>
+          <form onSubmit={handleLikeSubmit}>
               <input type="hidden" name="postId" value={post.id} />
               <input type="hidden" name="userId" value={user?.uid || ''} />
-              <LikeButton initialLikeCount={post.likeCount || 0} isLiked={isLiked} />
+              <LikeButton initialLikeCount={optimisticLikeCount} isLiked={optimisticLiked} pending={isPending}/>
           </form>
            <Button variant="ghost" size="sm" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />
@@ -254,3 +288,5 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     </div>
   );
 }
+
+    

@@ -25,10 +25,10 @@ const initialState = {
   error: null,
 };
 
-function SubmitButton() {
+function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} size="lg">
+    <Button type="submit" disabled={pending || disabled} size="lg">
       {pending ? <Loader2 className="animate-spin" /> : <Send />}
       {pending ? 'Posting...' : 'Create Post'}
     </Button>
@@ -112,6 +112,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
   const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
+  const isPostEmpty = characterCount === 0;
 
   useEffect(() => {
     if (state.message) {
@@ -160,8 +161,8 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-3 mb-4">
                         <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
-                        <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Statement</span></TabsTrigger>
-                        <TabsTrigger value="blog"><FileText className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
+                        <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm_inline">Statement</span></TabsTrigger>
+                        <TabsTrigger value="blog"><FileText className="w-4 h-4 sm_mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
                     </TabsList>
 
                     <div className="p-1 min-h-[150px]">
@@ -245,7 +246,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
             </div>
             <DialogFooter className="mt-4">
                 <Button variant="outline" type="button" onClick={() => handleOpenChange(false)}>Cancel</Button>
-                <SubmitButton />
+                <SubmitButton disabled={isOverLimit || isPostEmpty} />
             </DialogFooter>
           </form>
       </DialogContent>
@@ -254,3 +255,5 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     </>
   );
 }
+
+    

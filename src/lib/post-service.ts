@@ -16,6 +16,7 @@ import {
     arrayUnion,
     arrayRemove,
     where,
+    onSnapshot
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers } from './user-service';
 import type { Post, Comment, PostType } from './types';
@@ -173,7 +174,6 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
     if (docSnap.exists()) {
         const postData = docSnap.data();
         const author = await getAuthorForPost(postData.authorUid);
-        const comments = await getCommentsForPost(postId);
         return {
             id: docSnap.id,
             author,
@@ -183,7 +183,7 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
             likeCount: postData.likeCount,
             commentCount: postData.commentCount,
             createdAt: postData.createdAt as Timestamp,
-            comments,
+            mediaUrl: postData.mediaUrl,
             linkUrl: postData.linkUrl,
             pollOptions: postData.pollOptions,
             likes: postData.likes || [],
@@ -193,31 +193,32 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
     }
 };
 
-// Toggle a like on a post
-export const toggleLike = async (postId: string, userId: string): Promise<{ wasLiked: boolean }> => {
-    const postDocRef = doc(db, 'posts', postId);
+// Toggle a like on a post or a comment
+export const toggleLike = async (postId: string, userId: string, commentId?: string): Promise<{ wasLiked: boolean }> => {
+    const docRef = commentId 
+        ? doc(db, 'posts', postId, 'comments', commentId)
+        : doc(db, 'posts', postId);
+
     let wasLiked = false;
     
     await runTransaction(db, async (transaction) => {
-        const postDoc = await transaction.get(postDocRef);
-        if (!postDoc.exists()) {
-            throw "Post does not exist!";
+        const docSnap = await transaction.get(docRef);
+        if (!docSnap.exists()) {
+            throw new Error("Document does not exist!");
         }
 
-        const postData = postDoc.data();
-        const currentLikes = postData.likes || [];
+        const data = docSnap.data();
+        const currentLikes = data.likes || [];
         const isLiked = currentLikes.includes(userId);
 
         if (isLiked) {
-            // Unlike the post
-            transaction.update(postDocRef, {
+            transaction.update(docRef, {
                 likes: arrayRemove(userId),
                 likeCount: increment(-1),
             });
             wasLiked = false;
         } else {
-            // Like the post
-            transaction.update(postDocRef, {
+            transaction.update(docRef, {
                 likes: arrayUnion(userId),
                 likeCount: increment(1),
             });
@@ -230,40 +231,63 @@ export const toggleLike = async (postId: string, userId: string): Promise<{ wasL
 
 
 // Add a comment to a post
-export const addCommentToPost = async (authorUid: string, postId: string, content: string): Promise<void> => {
+export const addCommentToPost = async (authorUid: string, postId: string, content: string, parentId?: string): Promise<void> => {
     const postDocRef = doc(db, 'posts', postId);
     const commentsCollectionRef = collection(postDocRef, 'comments');
+    
+    const newCommentData: any = {
+        authorUid,
+        content,
+        postId,
+        likeCount: 0,
+        likes: [],
+        createdAt: serverTimestamp(),
+    };
+
+    if (parentId) {
+        newCommentData.parentId = parentId;
+    }
     
     await runTransaction(db, async (transaction) => {
         // Add the new comment
         const newCommentRef = doc(commentsCollectionRef);
-        transaction.set(newCommentRef, {
-            authorUid,
-            content,
-            createdAt: serverTimestamp(),
-        });
+        transaction.set(newCommentRef, newCommentData);
 
         // Atomically increment the comment count on the post
         transaction.update(postDocRef, { commentCount: increment(1) });
     });
 };
 
-// Get all comments for a post
-export const getCommentsForPost = async (postId: string): Promise<Comment[]> => {
+// Get all comments for a post with real-time updates
+export const getCommentsForPost = (
+    postId: string, 
+    onUpdate: (comments: Comment[]) => void
+): (() => void) => {
     const commentsCollectionRef = collection(db, 'posts', postId, 'comments');
-    const q = query(commentsCollectionRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
+    const q = query(commentsCollectionRef, orderBy('createdAt', 'asc'));
 
-    const comments: Comment[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
-        const commentData = doc.data();
-        const author = await getAuthorForPost(commentData.authorUid);
-        return {
-            id: doc.id,
-            author,
-            content: commentData.content,
-            createdAt: commentData.createdAt as Timestamp,
-        } as Comment;
-    }));
-    
-    return comments;
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+        const comments: Comment[] = await Promise.all(
+            querySnapshot.docs.map(async (docSnap) => {
+                const commentData = docSnap.data();
+                const author = await getAuthorForPost(commentData.authorUid);
+                return {
+                    id: docSnap.id,
+                    author,
+                    content: commentData.content,
+                    createdAt: commentData.createdAt as Timestamp,
+                    parentId: commentData.parentId,
+                    likeCount: commentData.likeCount || 0,
+                    likes: commentData.likes || [],
+                } as Comment;
+            })
+        );
+        onUpdate(comments);
+    }, (error) => {
+        console.error("Error fetching real-time comments:", error);
+    });
+
+    return unsubscribe;
 }
+
+    

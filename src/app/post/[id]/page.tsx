@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,7 +9,7 @@ import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import type { Post } from '@/lib/types';
 import CommentSection from '@/components/comments/CommentSection';
 import { Separator } from '@/components/ui/separator';
-import { getPostById, getCommentsForPost } from '@/lib/post-service';
+import { getPostById } from '@/lib/post-service';
 import PostCardSkeleton from '@/components/feed/PostCardSkeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -81,7 +80,7 @@ export default function PostDetailPage() {
         <div className="w-full max-w-xl">
           <PostCard post={post} onGift={handleOpenGiftDialog} isClickable={false} />
           <Separator className="my-6" />
-          <CommentSection postId={post.id} initialComments={post.comments || []} />
+          <CommentSection postId={post.id} />
         </div>
       </main>
       {post && (
@@ -94,3 +93,5 @@ export default function PostDetailPage() {
     </div>
   );
 }
+
+    

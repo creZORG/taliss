@@ -13,6 +13,10 @@ import { handleAddComment } from '@/app/actions';
 
 interface CommentFormProps {
   postId: string;
+  parentId?: string;
+  onCommentPosted?: () => void;
+  showAvatar?: boolean;
+  autoFocus?: boolean;
 }
 
 const initialState = {
@@ -23,18 +27,19 @@ const initialState = {
 function SubmitButton() {
     const { pending } = useFormStatus();
     return (
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} size="sm">
             {pending ? <Loader2 className="animate-spin"/> : <Send />}
-            Post Comment
+            {pending ? 'Posting...' : 'Post Comment'}
         </Button>
     )
 }
 
-export default function CommentForm({ postId }: CommentFormProps) {
+export default function CommentForm({ postId, parentId, onCommentPosted, showAvatar = true, autoFocus = false }: CommentFormProps) {
   const [state, formAction] = useActionState(handleAddComment, initialState);
   const { user, profile, loading } = useUser();
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (state.message) {
@@ -43,6 +48,9 @@ export default function CommentForm({ postId }: CommentFormProps) {
             description: state.message,
         });
         formRef.current?.reset();
+        if (onCommentPosted) {
+            onCommentPosted();
+        }
     }
     if (state.error) {
         toast({
@@ -51,7 +59,14 @@ export default function CommentForm({ postId }: CommentFormProps) {
             variant: "destructive",
         });
     }
-  }, [state, toast]);
+  }, [state, toast, onCommentPosted]);
+  
+  useEffect(() => {
+    if (autoFocus && textareaRef.current) {
+        textareaRef.current.focus();
+    }
+  }, [autoFocus]);
+
 
   if (loading) {
     return <div>Loading...</div>;
@@ -63,16 +78,20 @@ export default function CommentForm({ postId }: CommentFormProps) {
   
   return (
     <form ref={formRef} action={formAction} className="flex items-start gap-4">
+      {showAvatar && (
        <Avatar className="h-10 w-10 border-2 border-primary">
           <AvatarImage src={profile.photoURL!} alt={profile.displayName!} data-ai-hint="profile picture" />
           <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
       </Avatar>
+      )}
       <div className="flex-1 space-y-2">
         <input type="hidden" name="uid" value={user.uid} />
         <input type="hidden" name="postId" value={postId} />
+        {parentId && <input type="hidden" name="parentId" value={parentId} />}
         <Textarea
+          ref={textareaRef}
           name="content"
-          placeholder="Add a comment..."
+          placeholder={parentId ? "Write a reply..." : "Add a comment..."}
           className="w-full"
           required
         />
@@ -83,3 +102,5 @@ export default function CommentForm({ postId }: CommentFormProps) {
     </form>
   );
 }
+
+    

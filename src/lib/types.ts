@@ -1,5 +1,4 @@
 
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -18,9 +17,12 @@ export interface User extends UserProfile {
 
 export interface Comment {
     id: string;
-    author: UserProfile; // Changed from User to UserProfile
+    author: UserProfile;
     content: string;
-    createdAt: Timestamp; // Changed from string to Timestamp
+    createdAt: Timestamp;
+    parentId?: string; // For threaded replies
+    likeCount?: number;
+    likes?: string[]; // Array of UIDs who liked the comment
 }
 
 export interface PollOption {
@@ -143,4 +145,8 @@ export interface ChatConversation {
         createdAt: Timestamp;
     };
     updatedAt: Timestamp;
+    // Tracks unread messages for each participant
+    unreadCount: { [key: string]: number };
 }
+
+    

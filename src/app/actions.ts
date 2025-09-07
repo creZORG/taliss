@@ -133,6 +133,7 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
 const toggleLikeSchema = z.object({
   postId: z.string(),
   userId: z.string().min(1),
+  commentId: z.string().optional(), // Add commentId for liking comments
 });
 
 type LikeFormState = {
@@ -148,27 +149,35 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
     
     try {
-        const { postId, userId } = validatedFields.data;
-        const { wasLiked } = await toggleLikeInDb(postId, userId);
+        const { postId, userId, commentId } = validatedFields.data;
+        const { wasLiked } = await toggleLikeInDb(postId, userId, commentId);
 
-        // Send notification only when a post is liked, not unliked
+        // Send notification only when a post/comment is liked, not unliked
         if (wasLiked) {
-            const post = await getPostById(postId);
-            const liker = await getUserProfileOnce(userId);
-            // Don't notify if you like your own post
-            if (post && liker && post.author.uid !== userId) {
-                 await createNotification({
-                    recipientUid: post.author.uid,
-                    actorUid: userId,
-                    type: 'like',
-                    entityId: postId,
-                    entityUrl: `/post/${postId}`,
-                });
+            if (commentId) {
+                // TODO: Notify comment author
+            } else {
+                 const post = await getPostById(postId);
+                 const liker = await getUserProfileOnce(userId);
+                // Don't notify if you like your own post
+                if (post && liker && post.author.uid !== userId) {
+                     await createNotification({
+                        recipientUid: post.author.uid,
+                        actorUid: userId,
+                        type: 'like',
+                        entityId: postId,
+                        entityUrl: `/post/${postId}`,
+                    });
+                }
             }
         }
-
-        revalidatePath('/');
-        revalidatePath(`/post/${postId}`);
+        
+        if (commentId) {
+            revalidatePath(`/post/${postId}`);
+        } else {
+            revalidatePath('/');
+            revalidatePath(`/post/${postId}`);
+        }
         return { error: null };
     } catch (error) {
         console.error("Error toggling like:", error);
@@ -181,6 +190,7 @@ const addCommentSchema = z.object({
     uid: z.string().min(1, 'User ID is missing.'),
     postId: z.string(),
     content: z.string().min(1),
+    parentId: z.string().optional(), // For threaded replies
 });
 
 type CommentFormState = {
@@ -201,8 +211,8 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
     }
 
     try {
-        const { postId, content } = validatedFields.data;
-        await addCommentToPost(uid, postId, content);
+        const { postId, content, parentId } = validatedFields.data;
+        await addCommentToPost(uid, postId, content, parentId);
         
         // Create notification for the post author
         const post = await getPostById(postId);
@@ -215,6 +225,7 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
                 entityUrl: `/post/${postId}`,
             });
         }
+        // TODO: Also notify parent comment author if it's a reply
 
         revalidatePath(`/post/${postId}`);
         return { message: "Comment posted!", error: null };

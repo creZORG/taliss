@@ -12,7 +12,9 @@ import {
     serverTimestamp,
     doc,
     runTransaction,
-    getDocs
+    getDocs,
+    updateDoc,
+    increment,
 } from 'firebase/firestore';
 import type { 
     ChatConversation,
@@ -45,6 +47,28 @@ export const getConversationsForUser = (
 
     return unsubscribe;
 }
+
+// Listen for whether any conversations have unread messages
+export const listenForUnreadConversations = (
+    userId: string, 
+    onUpdate: (hasUnread: boolean) => void
+): (() => void) => {
+     const conversationsRef = collection(db, 'conversations');
+    const q = query(
+        conversationsRef, 
+        where('participantUids', 'array-contains', userId),
+        where(`unreadCount.${userId}`, '>', 0)
+    );
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        onUpdate(!querySnapshot.empty);
+    }, (error) => {
+        console.error("Error listening for unread conversations: ", error);
+    });
+
+    return unsubscribe;
+};
+
 
 // Gets a stream of messages for a given conversation
 export const getMessagesForConversation = (
@@ -96,6 +120,19 @@ export const sendMessage = async (
 
     // Use a transaction to update both the new message and the conversation's last message atomically
     await runTransaction(db, async (transaction) => {
+        const convoDoc = await transaction.get(conversationRef);
+        if (!convoDoc.exists()) throw new Error("Conversation not found.");
+
+        const convoData = convoDoc.data() as ChatConversation;
+        const unreadCountUpdates: { [key: string]: any } = {};
+
+        // Increment unread count for all participants except the sender
+        convoData.participantUids.forEach(uid => {
+            if (uid !== authorUid) {
+                unreadCountUpdates[`unreadCount.${uid}`] = increment(1);
+            }
+        });
+        
         // First, add the new message
         transaction.set(doc(messagesRef), newMessage);
 
@@ -107,9 +144,24 @@ export const sendMessage = async (
                 createdAt: serverTimestamp(), // Use server timestamp for consistency
             },
             updatedAt: serverTimestamp(),
+            ...unreadCountUpdates, // Apply unread count increments
         });
     });
 }
+
+// Mark a conversation as read for the current user
+export const markConversationAsRead = async (conversationId: string, userId: string) => {
+    const conversationRef = doc(db, 'conversations', conversationId);
+    const updatePath = `unreadCount.${userId}`;
+
+    await updateDoc(conversationRef, {
+        [updatePath]: 0
+    }).catch(error => {
+        console.error("Error marking conversation as read: ", error);
+        // It's okay to fail silently here, as it's not a critical operation
+    });
+};
+
 
 // Creates a new direct message conversation (or returns an existing one)
 export const createOrGetDirectConversation = async (user1: UserProfile, user2: UserProfile): Promise<string> => {
@@ -131,16 +183,21 @@ export const createOrGetDirectConversation = async (user1: UserProfile, user2: U
         return existingConvo.id;
     }
 
+    const unreadCount = {
+        [user1.uid]: 0,
+        [user2.uid]: 0
+    };
+
     // If no conversation exists, create one
     const participants: Participant[] = [
         { 
             uid: user1.uid, 
-            displayName: user1.displayName || user1.username || 'User 1', 
+            displayName: user1.displayName || user1.username || 'User', 
             photoURL: user1.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${(user1.displayName || 'U').charAt(0)}`
         },
         { 
             uid: user2.uid, 
-            displayName: user2.displayName || user2.username || 'User 2', 
+            displayName: user2.displayName || user2.username || 'User', 
             photoURL: user2.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${(user2.displayName || 'U').charAt(0)}`
         },
     ];
@@ -151,8 +208,11 @@ export const createOrGetDirectConversation = async (user1: UserProfile, user2: U
         participants: participants,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        unreadCount: unreadCount,
     };
 
     const newConversationDoc = await addDoc(conversationsRef, newConversationData);
     return newConversationDoc.id;
 };
+
+    

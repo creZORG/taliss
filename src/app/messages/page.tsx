@@ -5,20 +5,29 @@ import Header from '@/components/layout/Header';
 import { useUser } from '@/hooks/use-user';
 import ChatSidebar from '@/components/messages/ChatSidebar';
 import ChatArea from '@/components/messages/ChatArea';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { ChatConversation } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Loader2, LogIn, MessageSquare } from 'lucide-react';
-import { getConversationsForUser } from '@/lib/chat-service';
+import { getConversationsForUser, markConversationAsRead } from '@/lib/chat-service';
+import { useSearchParams } from 'next/navigation';
 
 
 export default function MessagesPage() {
     const { user, loading } = useUser();
+    const searchParams = useSearchParams();
     const [conversations, setConversations] = useState<ChatConversation[]>([]);
     const [selectedConversation, setSelectedConversation] = useState<ChatConversation | null>(null);
     const [conversationsLoading, setConversationsLoading] = useState(true);
+
+    const handleSelectConversation = useCallback((conversation: ChatConversation) => {
+        setSelectedConversation(conversation);
+        if (user && (conversation.unreadCount?.[user.uid] ?? 0) > 0) {
+            markConversationAsRead(conversation.id, user.uid);
+        }
+    }, [user]);
 
     useEffect(() => {
         if (user) {
@@ -26,9 +35,20 @@ export default function MessagesPage() {
             const unsubscribe = getConversationsForUser(user.uid, (loadedConversations) => {
                 setConversations(loadedConversations);
                 setConversationsLoading(false);
+                
+                const conversationIdFromUrl = searchParams.get('c');
+
+                if (conversationIdFromUrl) {
+                    const convoFromUrl = loadedConversations.find(c => c.id === conversationIdFromUrl);
+                    if (convoFromUrl) {
+                         handleSelectConversation(convoFromUrl);
+                         return; // Don't override selection
+                    }
+                }
+
                 // If there's no selected conversation, select the first one
                 if (!selectedConversation && loadedConversations.length > 0) {
-                   setSelectedConversation(loadedConversations[0]);
+                   handleSelectConversation(loadedConversations[0]);
                 }
             });
 
@@ -36,7 +56,7 @@ export default function MessagesPage() {
         } else if (!loading) {
             setConversationsLoading(false);
         }
-    }, [user, loading, selectedConversation]);
+    }, [user, loading, selectedConversation, searchParams, handleSelectConversation]);
 
 
     if (loading) {
@@ -75,7 +95,7 @@ export default function MessagesPage() {
                     <ChatSidebar 
                         conversations={conversations}
                         selectedConversationId={selectedConversation?.id}
-                        onSelectConversation={setSelectedConversation}
+                        onSelectConversation={handleSelectConversation}
                         isLoading={conversationsLoading}
                     />
                 </div>
@@ -96,3 +116,5 @@ export default function MessagesPage() {
         </div>
     );
 }
+
+    
