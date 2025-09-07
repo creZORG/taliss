@@ -41,13 +41,38 @@ export default function Home() {
         <Header />
          <div className="flex flex-1">
           <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-             {/* Skeleton for sidebar nav */}
+            <nav className="flex flex-col gap-2">
+                <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Compass /> Explore</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Mail /> Messages</Button>
+                <Button variant="ghost" className="justify-start gap-2"><Users /> Communities</Button>
+            </nav>
+            <Button className="mt-4 w-full bg-primary text-primary-foreground">Create Post</Button>
           </aside>
           <main className="flex-1 px-4 py-8 md:px-8">
               <PostFeedSkeleton />
           </main>
            <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
-              {/* Skeleton for right sidebar */}
+             <Card>
+                <CardHeader>
+                    <CardTitle>People you may know</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {[...Array(3)].map((_, i) => (
+                         <div key={i} className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <Avatar>
+                                    <AvatarFallback />
+                                </Avatar>
+                                <div>
+                                    <p className="font-semibold" />
+                                    <p className="text-sm text-muted-foreground" />
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </CardContent>
+           </Card>
            </aside>
         </div>
       </div>

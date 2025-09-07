@@ -16,10 +16,34 @@ import { Search } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Skeleton } from '../ui/skeleton';
 
 
 export default function Header() {
-  const { user, profile } = useUser();
+  const { user, profile, loading } = useUser();
+
+  if (loading) {
+    return (
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
+         <Link href="/" className="flex items-center space-x-3">
+          <Image
+            src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
+            alt="Mnyama Logo"
+            width={40}
+            height={40}
+            className="rounded-full"
+          />
+           <div className="hidden items-baseline space-x-2 sm:flex">
+              <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
+          </div>
+        </Link>
+        <div className="flex items-center gap-4">
+            <Skeleton className="h-9 w-24 rounded-md" />
+            <Skeleton className="h-9 w-9 rounded-full" />
+        </div>
+      </header>
+    )
+  }
 
   if (!user || !profile) {
     return (
@@ -85,6 +109,9 @@ export default function Header() {
             </Link>
              <Link href="/wallet">
                 <DropdownMenuItem>Wallet</DropdownMenuItem>
+            </Link>
+             <Link href="/quests">
+                <DropdownMenuItem>Quests</DropdownMenuItem>
             </Link>
              <Link href="/badges">
                 <DropdownMenuItem>Badge Centre</DropdownMenuItem>
