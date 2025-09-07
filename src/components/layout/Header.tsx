@@ -23,23 +23,27 @@ import ThemeToggle from '../theme/ThemeToggle';
 export default function Header() {
   const { user, profile, loading } = useUser();
 
+  const renderLeftSection = () => (
+    <Link href="/" className="flex items-center space-x-3">
+      <Image
+        src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
+        alt="Mnyama Logo"
+        width={40}
+        height={40}
+        className="rounded-full"
+      />
+      <div className="hidden items-baseline space-x-2 sm:flex">
+          <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
+      </div>
+    </Link>
+  );
+
   if (loading) {
     return (
       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-         <Link href="/" className="flex items-center space-x-3">
-          <Image
-            src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
-            alt="Mnyama Logo"
-            width={40}
-            height={40}
-            className="rounded-full"
-          />
-           <div className="hidden items-baseline space-x-2 sm:flex">
-              <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-          </div>
-        </Link>
+        {renderLeftSection()}
         <div className="flex items-center gap-4">
-            <Skeleton className="h-9 w-24 rounded-md" />
+            <Skeleton className="h-9 w-24 rounded-full" />
             <Skeleton className="h-9 w-9 rounded-full" />
         </div>
       </header>
@@ -49,21 +53,13 @@ export default function Header() {
   if (!user || !profile) {
     return (
        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-         <Link href="/" className="flex items-center space-x-3">
-          <Image
-            src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
-            alt="Mnyama Logo"
-            width={40}
-            height={40}
-            className="rounded-full"
-          />
-          <div className="hidden items-baseline space-x-2 sm:flex">
-              <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-          </div>
-        </Link>
-         <Button asChild>
-            <Link href="/login">Login</Link>
+        {renderLeftSection()}
+        <div className="flex items-center gap-4">
+          <ThemeToggle />
+          <Button asChild>
+              <Link href="/login">Login</Link>
           </Button>
+        </div>
        </header>
     )
   }
@@ -73,20 +69,9 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
-      <Link href="/" className="flex items-center space-x-3">
-        <Image
-          src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
-          alt="Mnyama Logo"
-          width={40}
-          height={40}
-          className="rounded-full"
-        />
-        <div className="hidden items-baseline space-x-2 sm:flex">
-            <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-        </div>
-      </Link>
+      {renderLeftSection()}
       
-      <div className="flex-1 flex justify-center px-4">
+      <div className="flex-1 flex justify-center px-4 lg:px-8">
         <div className="relative w-full max-w-xs lg:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search users, posts..." className="pl-9" />
