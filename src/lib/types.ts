@@ -6,6 +6,14 @@ export interface User {
   profilePicUrl: string;
   walletAddress: string;
   'data-ai-hint'?: string;
+  isPremium?: boolean;
+}
+
+export interface Comment {
+    id: string;
+    author: User;
+    content: string;
+    createdAt: string;
 }
 
 export interface Post {
@@ -15,6 +23,7 @@ export interface Post {
   mediaUrl?: string;
   createdAt: string;
   'data-ai-hint'?: string;
+  comments?: Comment[];
 }
 
 export interface Transaction {

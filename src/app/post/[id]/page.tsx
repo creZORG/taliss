@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -7,6 +8,8 @@ import PostCard from '@/components/feed/PostCard';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { mockPosts } from '@/lib/mock-data';
 import type { Post } from '@/lib/types';
+import CommentSection from '@/components/comments/CommentSection';
+import { Separator } from '@/components/ui/separator';
 
 export default function PostDetailPage() {
   const { id } = useParams();
@@ -30,7 +33,8 @@ export default function PostDetailPage() {
       <main className="flex flex-1 flex-col items-center gap-4 p-4 md:gap-8 md:p-8">
         <div className="w-full max-w-xl">
           <PostCard post={post} onGift={handleOpenGiftDialog} isClickable={false} />
-          {/* Potential for comments section or related posts */}
+          <Separator className="my-6" />
+          <CommentSection comments={post.comments || []} />
         </div>
       </main>
       <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">

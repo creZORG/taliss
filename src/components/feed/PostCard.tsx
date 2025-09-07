@@ -32,6 +32,11 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         router.push(`/post/${post.id}`);
     }
   };
+  
+  const handleCommentClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    router.push(`/post/${post.id}`);
+  }
 
   const handleAction = (feature: string) => {
     toast({
@@ -87,9 +92,9 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               <Heart className="w-5 h-5" />
               <span>12.5K</span>
           </Button>
-           <Button variant="ghost" onClick={() => handleAction('Comment')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
+           <Button variant="ghost" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />
-              <span>842</span>
+              <span>{post.comments?.length || 0}</span>
           </Button>
            <Button variant="ghost" onClick={() => handleAction('Share')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Share2 className="w-5 h-5" />
