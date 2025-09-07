@@ -30,23 +30,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
-const themes = [
-    { name: 'Default Dark', value: 'dark', gradient: 'linear-gradient(90deg, hsl(20 14% 4%), hsl(20 14% 10%))' },
-    { name: 'Default Light', value: 'light', gradient: 'linear-gradient(90deg, hsl(48 83% 97%), hsl(48 83% 90%))' },
-    { name: 'Electric Blue', value: 'theme-electric-blue', gradient: 'linear-gradient(90deg, #3A0CA3, #7209B7)' },
-    { name: 'Crimson Red', value: 'theme-crimson-red', gradient: 'linear-gradient(90deg, #D00000, #6A0572)' },
-    { name: 'Deep Navy', value: 'theme-deep-navy', gradient: 'linear-gradient(90deg, #0F2027, #2C5364)' },
-    { name: 'Charcoal Gray', value: 'theme-charcoal-gray', gradient: 'linear-gradient(90deg, #232526, #414345)' },
-    { name: 'Indigo & Teal', value: 'theme-indigo-teal', gradient: 'linear-gradient(90deg, #3F2B96, #A8C0FF)' },
-    { name: 'Warm Orange', value: 'theme-warm-orange', gradient: 'linear-gradient(90deg, #FF512F, #DD2476)' },
-];
-
-function SubmitUsernameButton() {
+function SaveUsernameButton() {
     const { pending } = useFormStatus();
     return (
         <Button type="submit" disabled={pending}>
              {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Confirm Change
+            Save Changes
         </Button>
     )
 }
@@ -55,7 +44,6 @@ function UpdateUsernameForm() {
     const { toast } = useToast();
     const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
     const formRef = useRef<HTMLFormElement>(null);
-    const { pending } = useFormStatus();
 
     useEffect(() => {
         if (usernameState.message) {
@@ -82,7 +70,7 @@ function UpdateUsernameForm() {
                     <div className="flex justify-end">
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button type="button" disabled={pending}>Save Changes</Button>
+                                <Button type="button">Save Changes</Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
@@ -93,8 +81,8 @@ function UpdateUsernameForm() {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction asChild>
-                                        <SubmitUsernameButton/>
+                                    <AlertDialogAction onClick={() => formRef.current?.requestSubmit()}>
+                                        Confirm Change
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
