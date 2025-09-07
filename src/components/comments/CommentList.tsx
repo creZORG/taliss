@@ -5,6 +5,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Check, Gift, Sparkles } from 'lucide-react';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface CommentListProps {
   comments: CommentType[];
@@ -29,12 +31,24 @@ export default function CommentList({ comments }: CommentListProps) {
 }
 
 function CommentItem({ comment }: { comment: CommentType }) {
+  const { toast } = useToast();
   const isPremium = comment.author.isPremium;
+
+  const handleGiftComment = () => {
+    toast({
+      title: "Backend Required",
+      description: "Gifting on comments requires backend integration.",
+      variant: 'destructive',
+    });
+  };
 
   return (
     <div className="flex items-start gap-4">
       <Link href={`/profile/${comment.author.username}`}>
-        <Avatar className="h-10 w-10 border-2 border-transparent hover:border-primary transition-colors">
+        <Avatar className={cn(
+          "h-10 w-10 border-2 transition-colors hover:border-primary",
+          isPremium ? "border-primary" : "border-transparent"
+        )}>
           <AvatarImage src={comment.author.profilePicUrl} alt={comment.author.displayName} data-ai-hint="profile picture" />
           <AvatarFallback>{comment.author.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
@@ -60,7 +74,10 @@ function CommentItem({ comment }: { comment: CommentType }) {
           </div>
           <p className="text-foreground/90">{comment.content}</p>
            <div className="flex items-center justify-end mt-2">
-                <button className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors">
+                <button 
+                  onClick={handleGiftComment}
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
+                >
                     <Gift className="h-3 w-3" />
                     <span>Gift</span>
                 </button>

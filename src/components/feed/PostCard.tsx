@@ -3,7 +3,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2 } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -23,6 +23,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   if (!post || !post.author) {
     return null;
   }
+
+  const isPremium = post.author.isPremium;
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, a')) {
@@ -49,14 +51,18 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   const AuthorInfo = () => (
     <div className="flex items-center mb-4">
         <Link href={`/profile/${post.author.username}`} className="flex items-center gap-4 hover:opacity-80 transition-opacity">
-            <div className="flex-shrink-0 h-12 w-12 rounded-full bg-gray-700 overflow-hidden border-2 border-primary shadow-neon-primary">
-                <Avatar className="h-full w-full">
-                <AvatarImage src={post.author.profilePicUrl} alt={post.author.displayName} data-ai-hint="profile picture" />
-                <AvatarFallback>{post.author.displayName.charAt(0)}</AvatarFallback>
-                </Avatar>
-            </div>
+            <Avatar className={cn(
+              "h-12 w-12 border-2",
+               isPremium ? "border-primary" : "border-transparent"
+            )}>
+              <AvatarImage src={post.author.profilePicUrl} alt={post.author.displayName} data-ai-hint="profile picture" />
+              <AvatarFallback>{post.author.displayName.charAt(0)}</AvatarFallback>
+            </Avatar>
             <div>
-                <div className="text-lg font-semibold text-primary">{post.author.displayName}</div>
+                <div className="flex items-center gap-2">
+                  <div className="text-lg font-semibold text-primary">{post.author.displayName}</div>
+                  {isPremium && <Sparkles className="h-4 w-4 text-primary" />}
+                </div>
                 <div className="text-sm text-muted-foreground">@{post.author.username}</div>
             </div>
         </Link>
@@ -67,7 +73,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     <div 
         onClick={handleCardClick}
         className={cn(
-            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border border-border",
+            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border",
+            isPremium ? "border-primary/20" : "border-border",
             isClickable && "cursor-pointer hover:scale-[1.01] duration-300"
         )}
     >
@@ -100,7 +107,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               <Share2 className="w-5 h-5" />
               <span>Share</span>
           </Button>
-          <Button onClick={() => onGift(post)} className="bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary">
+          <Button onClick={(e) => { e.stopPropagation(); onGift(post); }} className="bg-gradient-to-r from-[hsl(var(--primary-gradient-from))] to-[hsl(var(--primary-gradient-to))] text-primary-foreground px-4 py-2 rounded-full font-bold hover:opacity-90 transition duration-200 shadow-neon-primary">
               <Gift className="w-4 h-4 mr-2" />
               <span>Gift</span>
           </Button>
