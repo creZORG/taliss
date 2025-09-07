@@ -86,7 +86,7 @@ export default function Header() {
              <Link href="/wallet">
                 <DropdownMenuItem>Wallet</DropdownMenuItem>
             </Link>
-             <Link href="/settings">
+             <Link href={`/profile/${mockUser.username}?tab=settings`}>
                 <DropdownMenuItem>Settings</DropdownMenuItem>
             </Link>
             <DropdownMenuSeparator />
