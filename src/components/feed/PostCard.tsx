@@ -3,15 +3,13 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, Vote } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-import { Label } from '../ui/label';
 import { Progress } from '../ui/progress';
+import { Label } from '../ui/label';
 
 
 interface PostCardProps {
@@ -83,25 +81,23 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   );
 
   const PollContent = () => {
-    const totalVotes = (post.pollOptions || []).reduce((acc, option) => acc + (option.votes || 0), 0);
+    if (!post.pollOptions) return null;
+    const totalVotes = post.pollOptions.reduce((acc, option) => acc + (option.votes || 0), 0);
     
     return (
-        <div className="space-y-4 mt-4">
-            <h3 className="font-semibold text-lg">{post.content}</h3>
-             <RadioGroup defaultValue={post.pollOptions?.[0].option} className="space-y-2">
-                {post.pollOptions?.map((option, index) => {
-                    const percentage = totalVotes > 0 ? ((option.votes || 0) / totalVotes) * 100 : 0;
-                    return (
-                        <div key={index} className="space-y-2">
-                             <div className="flex items-center justify-between text-sm">
-                                <Label htmlFor={`poll-option-${index}`} className="font-medium">{option.option}</Label>
-                                <span className="text-muted-foreground">{percentage.toFixed(0)}% ({option.votes || 0})</span>
-                            </div>
-                            <Progress value={percentage} className="h-2" />
+        <div className="space-y-3 mt-2">
+            {post.pollOptions?.map((option, index) => {
+                const percentage = totalVotes > 0 ? ((option.votes || 0) / totalVotes) * 100 : 0;
+                return (
+                    <div key={index} className="space-y-2">
+                         <div className="flex items-center justify-between text-sm">
+                            <Label htmlFor={`poll-option-${index}`} className="font-medium">{option.option}</Label>
+                            <span className="text-muted-foreground">{percentage.toFixed(0)}% ({option.votes || 0})</span>
                         </div>
-                    )
-                })}
-            </RadioGroup>
+                        <Progress value={percentage} className="h-2" />
+                    </div>
+                )
+            })}
             <p className="text-xs text-muted-foreground">{totalVotes} votes</p>
         </div>
     )
@@ -111,24 +107,26 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     if (!post.linkUrl) return null;
     
     // Basic domain extraction
-    const domain = new URL(post.linkUrl).hostname;
+    let domain = 'link';
+    try {
+        domain = new URL(post.linkUrl).hostname;
+    } catch (e) {
+        // ignore invalid url
+    }
+
 
     return (
-        <div className="space-y-4 mt-4">
-            {post.content && <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>}
-            <a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block border rounded-lg p-4 hover:bg-secondary transition-colors">
-                <div className="flex items-center gap-3">
-                    <Link2 className="h-8 w-8 text-primary" />
-                    <div>
-                        <p className="text-sm text-muted-foreground">{domain}</p>
-                        <p className="font-semibold text-foreground truncate">{post.linkUrl}</p>
-                    </div>
+        <a href={post.linkUrl} target="_blank" rel="noopener noreferrer" className="block border rounded-lg p-4 hover:bg-secondary transition-colors mt-4">
+            <div className="flex items-center gap-3">
+                <Link2 className="h-8 w-8 text-primary" />
+                <div>
+                    <p className="text-sm text-muted-foreground">{domain}</p>
+                    <p className="font-semibold text-foreground truncate">{post.linkUrl}</p>
                 </div>
-            </a>
-        </div>
+            </div>
+        </a>
     )
   }
-
 
   const renderContent = () => {
     switch (post.type) {
@@ -149,17 +147,15 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             </div>
           </div>
         );
-       case 'poll':
-        return <PollContent />;
-      case 'link':
-        return <LinkContent />;
       case 'text':
       default:
         return (
-          <div className="post-content space-y-4">
-            <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>
+          <div className="post-content space-y-2">
+            {post.content && <p className="text-base leading-relaxed whitespace-pre-wrap">{post.content}</p>}
+            {post.linkUrl && <LinkContent />}
+            {post.pollOptions && <PollContent />}
             {post.mediaUrl && (
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-accent shadow-neon-accent mt-4">
                     <Image
                         src={post.mediaUrl}
                         alt="Post media"

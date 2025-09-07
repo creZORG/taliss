@@ -37,11 +37,10 @@ async function getAuthorForPost(authorUid: string): Promise<UserProfile> {
 
 type CreatePostData = {
     type: PostType;
-    content?: string;
+    content: string;
     title?: string;
     linkUrl?: string;
     pollOptions?: string[];
-    // Add other fields for gallery, poll, etc. here in the future
 }
 
 // Create a new post
@@ -56,23 +55,22 @@ export const createPost = async (data: CreatePostData): Promise<string> => {
     const postData: any = {
         authorUid: currentUser.uid,
         type: data.type,
-        content: data.content || null,
+        content: data.content,
         title: data.title || null,
         likeCount: 0,
         commentCount: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        linkUrl: data.linkUrl || null,
     };
 
-    if (data.type === 'link' && data.linkUrl) {
-        postData.linkUrl = data.linkUrl;
-    }
-
-    if (data.type === 'poll' && data.pollOptions) {
+    if (data.pollOptions && data.pollOptions.length > 0) {
         postData.pollOptions = data.pollOptions.map(option => ({
             option,
             votes: 0
         }));
+    } else {
+        postData.pollOptions = null;
     }
 
     const newPostDoc = await addDoc(postsCollectionRef, postData);

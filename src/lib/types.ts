@@ -2,7 +2,7 @@
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
-export type PostType = 'text' | 'statement' | 'blog' | 'images' | 'video' | 'poll' | 'link';
+export type PostType = 'text' | 'statement' | 'blog';
 
 // Note: We are now using UserProfile from user-service as the primary user type
 // The old User type can be deprecated or kept for mock data compatibility.
@@ -33,9 +33,8 @@ export interface Post {
   author: UserProfile; // Changed from User to UserProfile
   type: PostType;
   content: string;
-  title?: string;
-  mediaUrl?: string;
-  mediaUrls?: string[]; // For galleries
+  title?: string; // For blogs
+  mediaUrl?: string; // For a single image/video preview
   linkUrl?: string; // For link previews
   pollOptions?: PollOption[]; // For polls
   createdAt: Timestamp; // Changed from string to Timestamp
