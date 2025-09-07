@@ -6,6 +6,7 @@ import { Gift, Rss, Sparkles } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Card, CardContent } from '../ui/card';
 
 interface ProfileHeaderProps {
   user: User;
@@ -24,8 +25,36 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
     });
   }
 
+  const MovementBanner = () => {
+    if (!user.activeMovement) return null;
+    const MovementIcon = user.activeMovement.icon;
+    return (
+        <Card className="absolute -top-6 left-1/2 -translate-x-1/2 w-3/4 bg-accent/20 border-accent/50 backdrop-blur-sm p-2 rounded-lg text-center shadow-lg">
+            <div className="flex items-center justify-center gap-2">
+                <MovementIcon className="h-5 w-5 text-accent" />
+                <p className="font-semibold text-sm text-accent-foreground">{user.activeMovement.name}</p>
+            </div>
+        </Card>
+    )
+  }
+
+  const TribeBadge = () => {
+      if (!user.tribe) return null;
+      const TribeIcon = user.tribe.icon;
+      return (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold bg-secondary px-2 py-1 rounded-full">
+              <TribeIcon className="h-3.5 w-3.5" />
+              <span>{user.tribe.name}</span>
+          </div>
+      )
+  }
+
   return (
-    <div className={cn("bg-card pt-8 pb-12 rounded-b-3xl", isPremium && "bg-gradient-to-br from-primary/10 to-card")}>
+    <div className={cn(
+        "bg-card pt-12 pb-12 rounded-b-3xl relative",
+         isPremium && "bg-gradient-to-br from-primary/10 to-card"
+    )}>
+      <MovementBanner />
       <div className="mx-auto max-w-xl px-4">
         <div className="flex flex-col items-center gap-6 text-center">
             <div className="relative">
@@ -37,8 +66,8 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                     <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
-            <div className="space-y-1">
-                <div className="flex items-center gap-2 justify-center">
+            <div className="space-y-2">
+                <div className="flex items-center gap-3 justify-center">
                     <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{user.displayName}</h1>
                     {isPremium && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
@@ -47,7 +76,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                         </div>
                     )}
                 </div>
-                <p className="text-muted-foreground">@{user.username}</p>
+                 <div className="flex items-center justify-center gap-2">
+                    <p className="text-muted-foreground">@{user.username}</p>
+                    {user.tribe && <TribeBadge />}
+                </div>
             </div>
             <p className="max-w-md text-center text-foreground/80">
                 Lover of decentralized tech, creator of digital things, and a firm believer in the power of community.

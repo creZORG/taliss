@@ -7,6 +7,8 @@ export interface User {
   walletAddress: string;
   'data-ai-hint'?: string;
   isPremium?: boolean;
+  tribe?: Tribe;
+  activeMovement?: Movement;
 }
 
 export interface Comment {
@@ -50,4 +52,18 @@ export interface Gift {
   cost: number;
   icon: string;
   tier: 'basic' | 'premium' | 'sponsored';
+}
+
+export interface Tribe {
+    id: string;
+    name: string;
+    icon: React.ElementType;
+}
+
+export interface Movement {
+    id: string;
+    name: string;
+    description: string;
+    icon: React.ElementType;
+    endsAt: string;
 }

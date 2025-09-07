@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
-import { mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
+import { mockMovements, mockPosts, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,16 +14,26 @@ import { Bell, Bookmark, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Use
 import Link from 'next/link';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostType | null>(null);
   const [user, loading] = useAuthState(auth);
+  const { toast } = useToast();
 
   const handleOpenGiftDialog = (post: PostType) => {
     setSelectedPost(post);
     setIsGiftDialogOpen(true);
   };
+
+  const handleJoinMovement = () => {
+    toast({
+        title: "Backend Required",
+        description: "Joining a movement requires backend integration.",
+        variant: "destructive",
+    });
+  }
 
   if (loading) {
     return (
@@ -102,12 +113,26 @@ export default function Home() {
            </Card>
            <Card>
                 <CardHeader>
-                    <CardTitle>Trending Topics</CardTitle>
+                    <CardTitle>Trending Movements</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
-                    <p className="font-semibold text-primary">#Web3</p>
-                    <p className="font-semibold text-primary">#Crypto</p>p>
-                    <p className="font-semibold text-primary">#SocialFi</p>
+                <CardContent className="space-y-4">
+                    {mockMovements.map(movement => {
+                        const MovementIcon = movement.icon;
+                        return (
+                            <div key={movement.id} className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="bg-secondary p-2 rounded-lg">
+                                        <MovementIcon className="h-5 w-5 text-accent" />
+                                    </div>
+                                    <div>
+                                        <p className="font-semibold text-primary">{movement.name}</p>
+                                        <p className="text-xs text-muted-foreground">Ends {movement.endsAt}</p>
+                                    </div>
+                                </div>
+                                <Button size="sm" variant="outline" onClick={handleJoinMovement}>Join</Button>
+                            </div>
+                        )
+                    })}
                 </CardContent>
            </Card>
             <Card>

@@ -1,5 +1,19 @@
 
-import type { User, Post, Transaction, Notification, Gift as GiftType, Comment } from './types';
+import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement } from './types';
+import { Gem, Leaf, Rocket } from 'lucide-react';
+
+
+export const mockTribes: Tribe[] = [
+    { id: 'tribe-1', name: 'Creators', icon: Gem },
+    { id: 'tribe-2', name: 'Builders', icon: Rocket },
+    { id: 'tribe-3', name: 'Explorers', icon: Leaf },
+];
+
+export const mockMovements: Movement[] = [
+    { id: 'movement-1', name: '#EcoWarriors', description: 'Show your support for a greener planet.', icon: Leaf, endsAt: 'in 3 days' },
+    { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
+    { id: 'movement-3', name: '#ArtIsLife', description: 'Celebrate the power of digital art.', icon: Gem, endsAt: 'in 2 days' },
+]
 
 export const mockUser: User = {
   id: 'user-1',
@@ -9,6 +23,8 @@ export const mockUser: User = {
   'data-ai-hint': 'profile picture',
   walletAddress: '0x1234...5678',
   isPremium: true,
+  tribe: mockTribes[1],
+  activeMovement: mockMovements[1],
 };
 
 export const mockUsers: User[] = [
@@ -21,6 +37,7 @@ export const mockUsers: User[] = [
     'data-ai-hint': 'profile picture',
     walletAddress: '0xabcd...efgh',
     isPremium: false,
+    tribe: mockTribes[0],
   },
   {
     id: 'user-3',
@@ -30,6 +47,7 @@ export const mockUsers: User[] = [
     'data-ai-hint': 'profile picture',
     walletAddress: '0xijkl...mnop',
     isPremium: true,
+    activeMovement: mockMovements[2],
   },
   {
     id: 'user-4',
@@ -39,6 +57,7 @@ export const mockUsers: User[] = [
     'data-ai-hint': 'profile picture',
     walletAddress: '0xqrst...uvwx',
     isPremium: false,
+    tribe: mockTribes[2],
   },
 ];
 
