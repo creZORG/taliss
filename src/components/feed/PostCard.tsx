@@ -23,7 +23,7 @@ interface PostCardProps {
   isClickable?: boolean;
 }
 
-function LikeButton({ postId, initialLikeCount, isLiked }: { postId: string, initialLikeCount: number, isLiked: boolean }) {
+function LikeButton({ initialLikeCount, isLiked }: { initialLikeCount: number, isLiked: boolean }) {
     const { pending } = useFormStatus();
 
     return (
@@ -234,7 +234,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
       <div className="mt-3 -ml-2 flex justify-start items-center text-sm font-medium">
           <form action={likeAction}>
               <input type="hidden" name="postId" value={post.id} />
-              <LikeButton postId={post.id} initialLikeCount={post.likeCount || 0} isLiked={isLiked} />
+              <input type="hidden" name="userId" value={user?.uid || ''} />
+              <LikeButton initialLikeCount={post.likeCount || 0} isLiked={isLiked} />
           </form>
            <Button variant="ghost" size="sm" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />

@@ -2,11 +2,10 @@
 'use server';
 
 import { z } from 'zod';
-import type { UrgencyLevel, PostType } from '@/lib/types';
+import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { auth as adminAuth } from '@/lib/firebase-admin'; // Keep admin for other potential actions
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername } from '@/lib/user-service';
-import { cookies } from 'next/headers';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb } from '@/lib/post-service';
 
 
@@ -99,7 +98,8 @@ const createPostSchema = z.object({
 });
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
-    const validatedFields = createPostSchema.safeParse(Object.fromEntries(formData.entries()));
+    const rawData = Object.fromEntries(formData.entries());
+    const validatedFields = createPostSchema.safeParse(rawData);
 
     if (!validatedFields.success) {
         console.error(validatedFields.error.flatten().fieldErrors);
@@ -126,6 +126,7 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
 // --- LIKE ACTION ---
 const toggleLikeSchema = z.object({
   postId: z.string(),
+  userId: z.string().min(1),
 });
 
 type LikeFormState = {
@@ -133,21 +134,15 @@ type LikeFormState = {
 }
 
 export async function handleToggleLike(prevState: LikeFormState, formData: FormData): Promise<LikeFormState> {
-    const validatedFields = toggleLikeSchema.safeParse({
-        postId: formData.get('postId'),
-    });
+    const validatedFields = toggleLikeSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
-        return { error: 'Invalid post ID.' };
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { error: 'Invalid data.' };
     }
     
     try {
-        const sessionCookie = cookies().get('session')?.value;
-        if (!sessionCookie) {
-            return { error: 'You must be logged in to like a post.' };
-        }
-        const decodedToken = await adminAuth.verifySessionCookie(sessionCookie);
-        await toggleLikeInDb(validatedFields.data.postId, decodedToken.uid);
+        await toggleLikeInDb(validatedFields.data.postId, validatedFields.data.userId);
         revalidatePath('/');
         revalidatePath(`/post/${validatedFields.data.postId}`);
         return { error: null };
@@ -189,7 +184,8 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
 // --- FOLLOW ACTIONS ---
 
 const followSchema = z.object({
-  targetUserId: z.string(),
+  followerId: z.string().min(1),
+  targetUserId: z.string().min(1),
 });
 
 type FollowFormState = {
@@ -197,29 +193,24 @@ type FollowFormState = {
 }
 
 export async function handleFollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-     const validatedFields = followSchema.safeParse({
-        targetUserId: formData.get('targetUserId'),
-    });
-    const sessionCookie = cookies().get('session')?.value;
-    const decodedToken = sessionCookie ? await adminAuth.verifySessionCookie(sessionCookie) : null;
-
-
-    if (!decodedToken) {
-        return { error: 'You must be logged in to follow users.' };
-    }
+    const validatedFields = followSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
+        console.error("Follow validation failed:", validatedFields.error.flatten().fieldErrors);
         return { error: 'Invalid user to follow.' };
     }
 
     try {
-        const followerId = decodedToken.uid;
-        const { targetUserId } = validatedFields.data;
+        const { followerId, targetUserId } = validatedFields.data;
         const targetUser = await getUserProfileOnce(targetUserId);
+
+        if (!targetUser) {
+            return { error: 'Target user not found.' };
+        }
 
         await followUser(followerId, targetUserId);
         
-        revalidatePath(`/profile/${targetUser?.username}`);
+        revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
         
         return { error: null };
@@ -231,29 +222,24 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
 
 
 export async function handleUnfollowUser(prevState: FollowFormState, formData: FormData): Promise<FollowFormState> {
-     const validatedFields = followSchema.safeParse({
-        targetUserId: formData.get('targetUserId'),
-    });
+    const validatedFields = followSchema.safeParse(Object.fromEntries(formData.entries()));
     
-    const sessionCookie = cookies().get('session')?.value;
-    const decodedToken = sessionCookie ? await adminAuth.verifySessionCookie(sessionCookie) : null;
-
-    if (!decodedToken) {
-        return { error: 'You must be logged in to unfollow users.' };
-    }
-
     if (!validatedFields.success) {
+         console.error("Unfollow validation failed:", validatedFields.error.flatten().fieldErrors);
         return { error: 'Invalid user to unfollow.' };
     }
 
     try {
-        const followerId = decodedToken.uid;
-        const { targetUserId } = validatedFields.data;
+        const { followerId, targetUserId } = validatedFields.data;
         const targetUser = await getUserProfileOnce(targetUserId);
+
+        if (!targetUser) {
+            return { error: 'Target user not found.' };
+        }
 
         await unfollowUser(followerId, targetUserId);
         
-        revalidatePath(`/profile/${targetUser?.username}`);
+        revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
 
 

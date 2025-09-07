@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -28,7 +28,7 @@ const mockDetails = {
     activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
 }
 
-function FollowButton({ isFollowing, isPrivate, targetUserId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string }) {
+function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string, followerId: string }) {
     const { pending } = useFormStatus();
     const action = isFollowing ? handleUnfollowUser : handleFollowUser;
     
@@ -39,10 +39,10 @@ function FollowButton({ isFollowing, isPrivate, targetUserId }: { isFollowing: b
         buttonText = 'Request';
     }
 
-
     return (
         <form action={action}>
             <input type="hidden" name="targetUserId" value={targetUserId} />
+            <input type="hidden" name="followerId" value={followerId} />
             <Button type="submit" disabled={pending} variant={isFollowing ? 'secondary' : 'default'}>
                 {isFollowing ? <UserCheck className="mr-2" /> : <UserPlus className="mr-2" />}
                 {pending ? '...' : buttonText}
@@ -163,13 +163,21 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                           <HeartHandshake className="mr-2"/> Friends
                        </Button>
                    ) : (
-                       <FollowButton isFollowing={isFollowing} isPrivate={user.isPrivate || false} targetUserId={user.uid} />
+                       <FollowButton isFollowing={isFollowing} isPrivate={user.isPrivate || false} targetUserId={user.uid} followerId={loggedInUser.uid} />
                    )
                 )}
                  {!isOwnProfile && (
-                     <Button variant="outline" disabled>
-                        <MessageSquare className="mr-2" /> Message
-                    </Button>
+                     <>
+                        <Button variant="outline" disabled>
+                            <MessageSquare className="mr-2" /> Message
+                        </Button>
+                        <Button variant="outline" onClick={() => handleBackendRequired('Gift')}>
+                            <Gift className="mr-2" /> Gift
+                        </Button>
+                         <Button variant="destructive" onClick={() => handleBackendRequired('Block')}>
+                            <Ban className="mr-2" /> Block
+                        </Button>
+                     </>
                  )}
             </div>
             <div className="flex justify-around rounded-lg bg-secondary/50 p-4 w-full max-w-sm">
