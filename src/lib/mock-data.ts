@@ -1,20 +1,22 @@
+
 import type { User, Post, Transaction, Notification } from './types';
 
 export const mockUser: User = {
   id: 'user-1',
   username: 'web3lover',
   displayName: 'Alex',
-  'profilePicUrl': 'https://placehold.co/100x100/374151/FFFFFF?text=A',
+  profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
   'data-ai-hint': 'profile picture',
   walletAddress: '0x1234...5678',
 };
 
 export const mockUsers: User[] = [
+  mockUser,
   {
     id: 'user-2',
     username: 'amina_creates',
     displayName: 'Amina',
-    'profilePicUrl': 'https://placehold.co/100x100/374151/FFFFFF?text=A',
+    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=A',
     'data-ai-hint': 'profile picture',
     walletAddress: '0xabcd...efgh',
   },
@@ -22,7 +24,7 @@ export const mockUsers: User[] = [
     id: 'user-3',
     username: 'kwame_films',
     displayName: 'Kwame',
-    'profilePicUrl': 'https://placehold.co/100x100/374151/FFFFFF?text=K',
+    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=K',
     'data-ai-hint': 'profile picture',
     walletAddress: '0xijkl...mnop',
   },
@@ -30,7 +32,7 @@ export const mockUsers: User[] = [
     id: 'user-4',
     username: 'chris_writes',
     displayName: 'Chris',
-    'profilePicUrl': 'https://placehold.co/100x100/374151/FFFFFF?text=C',
+    profilePicUrl: 'https://placehold.co/100x100/374151/FFFFFF?text=C',
     'data-ai-hint': 'profile picture',
     walletAddress: '0xqrst...uvwx',
   },
@@ -39,7 +41,7 @@ export const mockUsers: User[] = [
 export const mockPosts: Post[] = [
   {
     id: 'post-1',
-    author: mockUsers[0],
+    author: mockUsers[1],
     content: 'Exploring new textures and colors in my latest art piece. The joy is in the process, not just the finished product. Thank you to everyone who supports creators! #art #painting #creative',
     mediaUrl: 'https://placehold.co/700x400/1F2937/F3F4F6?text=Captivating+Art',
     'data-ai-hint': 'art piece',
@@ -47,7 +49,7 @@ export const mockPosts: Post[] = [
   },
   {
     id: 'post-2',
-    author: mockUsers[1],
+    author: mockUsers[2],
     content: 'A short clip on the beauty of nature and the inspiration behind my latest work. Every single detail matters. 🎬',
     mediaUrl: 'https://placehold.co/700x400/1F2937/F3F4F6?text=Video+Preview',
     'data-ai-hint': 'nature video',
@@ -55,9 +57,17 @@ export const mockPosts: Post[] = [
   },
   {
     id: 'post-3',
-    author: mockUsers[2],
-    content: 'Feeling grateful today! A big thank you to the Loom community for your support. I believe in the power of giving and the value it brings to creators. The future is here, and it feels a lot like home. ❤️',
+    author: mockUsers[3],
+    content: 'Feeling grateful today! A big thank you to the Mnyama community for your support. I believe in the power of giving and the value it brings to creators. The future is here, and it feels a lot like home. ❤️',
     createdAt: '1d ago',
+  },
+   {
+    id: 'post-4',
+    author: mockUsers[1],
+    content: 'Just minted my latest creation on the blockchain. So excited to share it with you all!',
+    mediaUrl: 'https://placehold.co/700x400/1F2937/F3F4F6?text=NFT+Artwork',
+    'data-ai-hint': 'NFT art',
+    createdAt: '3d ago',
   },
 ];
 
@@ -99,19 +109,19 @@ export const mockTransactions: Transaction[] = [
 export const mockNotifications: Notification[] = [
     {
         id: 'notif-1',
-        user: mockUsers[0],
+        user: mockUsers[1],
         message: 'sent you a gift of 100 tokens!',
         createdAt: '1h ago',
     },
     {
         id: 'notif-2',
-        user: mockUsers[1],
+        user: mockUsers[2],
         message: 'liked your post.',
         createdAt: '3h ago',
     },
     {
         id: 'notif-3',
-        user: mockUsers[2],
+        user: mockUsers[3],
         message: 'sent you a gift: "For the coffee! ☕️"',
         createdAt: '1d ago',
     }

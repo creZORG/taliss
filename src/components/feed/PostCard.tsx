@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Heart, Gift } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 
 interface PostCardProps {
@@ -29,16 +31,9 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         router.push(`/post/${post.id}`);
     }
   };
-
-  return (
-    <div 
-        onClick={handleCardClick}
-        className={cn(
-            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border border-border",
-            isClickable && "cursor-pointer hover:scale-[1.01] duration-300"
-        )}
-    >
-      <div className="flex items-center mb-4">
+  
+  const AuthorInfo = () => (
+    <div className="flex items-center mb-4">
         <div className="flex-shrink-0 h-12 w-12 rounded-full bg-gray-700 overflow-hidden border-2 border-primary shadow-neon-primary">
             <Avatar className="h-full w-full">
               <AvatarImage src={post.author.profilePicUrl} alt={post.author.displayName} data-ai-hint="profile picture" />
@@ -50,6 +45,24 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             <div className="text-sm text-muted-foreground">@{post.author.username}</div>
         </div>
       </div>
+  )
+
+  return (
+    <div 
+        onClick={handleCardClick}
+        className={cn(
+            "bg-card rounded-2xl shadow-xl overflow-hidden p-6 transition-transform transform border border-border",
+            isClickable && "cursor-pointer hover:scale-[1.01] duration-300"
+        )}
+    >
+      {isClickable ? (
+        <Link href={`/profile/${post.author.username}`} className="hover:opacity-80 transition-opacity">
+            <AuthorInfo />
+        </Link>
+      ) : (
+        <AuthorInfo />
+      )}
+
       <div className="post-content space-y-4">
         <p className="text-base leading-relaxed">{post.content}</p>
         {post.mediaUrl && (
