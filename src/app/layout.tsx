@@ -5,9 +5,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import CreatePostButton from '@/components/post/CreatePostButton';
 
 export const metadata: Metadata = {
   title: 'Mnyama',
@@ -38,12 +36,7 @@ export default function RootLayout({
             <UserProvider>
                 {children}
                 <Toaster />
-                <Button asChild className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-20" size="icon">
-                    <Link href="/create-post">
-                        <Plus className="h-8 w-8" />
-                        <span className="sr-only">Create Post</span>
-                    </Link>
-                </Button>
+                <CreatePostButton />
             </UserProvider>
         </ThemeProvider>
       </body>
