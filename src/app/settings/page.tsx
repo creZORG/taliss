@@ -10,13 +10,11 @@ import { useState } from 'react';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SettingsTab from '@/components/profile/SettingsTab';
-import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 
 
 export default function ProfilePage() {
   const { username } = useParams();
-  const [loggedInUser] = useAuthState(auth);
   const user = mockUsers.find((u) => u.username === username);
   const userPosts = mockPosts.filter((p) => p.author.username === username);
   
@@ -33,7 +31,7 @@ export default function ProfilePage() {
   }
   
   // A simple check to see if the logged-in user is viewing their own profile
-  const isOwnProfile = loggedInUser && user.username === 'web3lover'; // In a real app, you'd compare against loggedInUser.username
+  const isOwnProfile = user.username === 'web3lover'; // In a real app, you'd compare against loggedInUser.username
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
