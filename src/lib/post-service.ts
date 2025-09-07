@@ -49,6 +49,13 @@ export const createPost = async (data: CreatePostData): Promise<string> => {
     if (!currentUser) {
         throw new Error('You must be logged in to create a post.');
     }
+
+    const profile = await getUserProfileOnce(currentUser.uid);
+    const characterLimit = profile?.isPremium ? 3000 : 300;
+
+    if (data.content.length > characterLimit) {
+        throw new Error(`Post content exceeds the character limit of ${characterLimit}.`);
+    }
     
     const postsCollectionRef = collection(db, 'posts');
     

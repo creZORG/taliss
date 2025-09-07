@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import Header from '@/components/layout/Header';
-import { Loader2, Send, Type, Mic, FileText, PlusCircle, MinusCircle, Vote } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, PlusCircle, MinusCircle, Vote, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -19,8 +19,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import type { PostType } from '@/lib/types';
 import { createPost } from '@/lib/post-service';
-import * as z from 'zod';
 import { auth } from '@/lib/firebase';
+import { cn } from '@/lib/utils';
+import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
 
 
 const initialState = {
@@ -28,10 +29,10 @@ const initialState = {
   error: null,
 };
 
-function SubmitButton() {
+function SubmitButton({ disabled }: { disabled?: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} size="lg" className="w-full md:w-auto">
+    <Button type="submit" disabled={pending || disabled} size="lg" className="w-full md:w-auto">
       {pending ? <Loader2 className="animate-spin" /> : <Send />}
       {pending ? 'Posting...' : 'Create Post'}
     </Button>
@@ -43,11 +44,13 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [activeTab, setActiveTab] = useState<PostType>('blog'); // Default to blog for this page
+  const [activeTab, setActiveTab] = useState<PostType>('blog');
   const { user, profile, loading } = useUser();
   const [characterCount, setCharacterCount] = useState(0);
+  const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
+  const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
 
   useEffect(() => {
     if (state.message) {
@@ -155,6 +158,7 @@ export default function CreatePostPage() {
   };
 
   return (
+    <>
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 p-4 md:p-8">
@@ -188,7 +192,12 @@ export default function CreatePostPage() {
                                 <div className="space-y-2">
                                     <Label htmlFor="content-statement" className="sr-only">Statement Content</Label>
                                     <Textarea id="content-statement" name="content" placeholder="Make a bold statement..." className="min-h-[300px] text-2xl text-center font-bold p-8 border-2 border-dashed" onChange={handleContentChange} />
-                                     <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
+                                     <p className={cn(
+                                        "text-xs text-muted-foreground text-right",
+                                        isOverLimit && "text-destructive font-bold"
+                                      )}>
+                                        {characterCount}/{characterLimit}
+                                    </p>
                                 </div>
                             </TabsContent>
                              <TabsContent value="blog" className="space-y-4">
@@ -199,14 +208,34 @@ export default function CreatePostPage() {
                                 <div className="space-y-2">
                                     <Label htmlFor="content-blog">Blog Content</Label>
                                     <Textarea id="content-blog" name="content" placeholder="Tell your story..." className="min-h-[300px]" onChange={handleContentChange} />
-                                    <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit} (Supports Markdown)</p>
+                                    <p className={cn(
+                                        "text-xs text-muted-foreground text-right",
+                                        isOverLimit && "text-destructive font-bold"
+                                      )}>
+                                        {characterCount}/{characterLimit} (Supports Markdown)
+                                    </p>
                                 </div>
                             </TabsContent>
                         </div>
                     </Tabs>
+                     {isOverLimit && (
+                        <Card className="mt-4 border-destructive bg-destructive/10">
+                            <CardContent className="p-4 text-center text-sm">
+                                <p className="font-semibold text-destructive-foreground">You've exceeded the {characterLimit} character limit.</p>
+                                <p className="text-muted-foreground mt-1">You can create a threaded post, or get 10x the limit with Premium.</p>
+                                <div className="flex gap-4 justify-center mt-3">
+                                    <Button type="button" variant="outline" onClick={() => toast({ title: "Coming Soon!", description: "Threaded posts are not yet available."})}>Create Thread</Button>
+                                    <Button type="button" onClick={() => setIsPremiumDialogOpen(true)}>
+                                        <Sparkles className="mr-2" />
+                                        Go Premium
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
                     <div className="flex justify-end gap-4 mt-6">
                         <Button variant="outline" type="button" onClick={() => router.back()}>Cancel</Button>
-                        <SubmitButton />
+                        <SubmitButton disabled={isOverLimit} />
                     </div>
               </form>
             </CardContent>
@@ -214,5 +243,7 @@ export default function CreatePostPage() {
         </div>
       </main>
     </div>
+    <PremiumSubscribeDialog isOpen={isPremiumDialogOpen} onOpenChange={setIsPremiumDialogOpen} />
+    </>
   );
 }

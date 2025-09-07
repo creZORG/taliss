@@ -7,7 +7,7 @@ import { handleCreatePost } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -17,6 +17,9 @@ import { Input } from '@/components/ui/input';
 import { createPost } from '@/lib/post-service';
 import { auth } from '@/lib/firebase';
 import type { PostType } from '@/lib/types';
+import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
+import { cn } from '@/lib/utils';
+import { Card, CardContent } from '../ui/card';
 
 
 const initialState = {
@@ -106,8 +109,10 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const { profile } = useUser();
   const [characterCount, setCharacterCount] = useState(0);
   const [showPoll, setShowPoll] = useState(false);
+  const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
+  const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
 
   useEffect(() => {
     if (state.message) {
@@ -167,7 +172,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     };
 
     // Client-side validation
-    if (contentLength > characterLimit) {
+    if (content.length > characterLimit) {
         toast({ title: 'Error', description: `Content cannot exceed ${characterLimit} characters.`, variant: 'destructive' });
         return;
     }
@@ -193,9 +198,9 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     }
   };
 
-  const contentLength = formRef.current ? (formRef.current.elements.namedItem('content') as HTMLTextAreaElement)?.value.length : 0;
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <form ref={formRef} onSubmit={handleSubmit}>
@@ -248,6 +253,21 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                          </TabsContent>
                     </div>
                 </Tabs>
+                 {isOverLimit && (
+                    <Card className="mt-4 border-destructive bg-destructive/10">
+                        <CardContent className="p-4 text-center text-sm">
+                            <p className="font-semibold text-destructive-foreground">You've exceeded the {characterLimit} character limit.</p>
+                            <p className="text-muted-foreground mt-1">You can create a threaded post, or get 10x the limit with Premium.</p>
+                            <div className="flex gap-4 justify-center mt-3">
+                                <Button type="button" variant="outline" onClick={() => toast({ title: "Coming Soon!", description: "Threaded posts are not yet available."})}>Create Thread</Button>
+                                <Button type="button" onClick={() => setIsPremiumDialogOpen(true)}>
+                                    <Sparkles className="mr-2" />
+                                    Go Premium
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
                 <div className="flex justify-between items-center mt-2">
                     <div className="flex items-center gap-2">
                          {activeTab === 'text' && (
@@ -257,7 +277,12 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                          )}
                          {/* Placeholder for future add media button */}
                     </div>
-                    <p className="text-xs text-muted-foreground text-right">{characterCount}/{characterLimit}</p>
+                    <p className={cn(
+                        "text-xs text-muted-foreground text-right",
+                         isOverLimit && "text-destructive font-bold"
+                    )}>
+                        {characterCount}/{characterLimit}
+                    </p>
                 </div>
             </div>
             <DialogFooter className="mt-4">
@@ -267,5 +292,8 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
           </form>
       </DialogContent>
     </Dialog>
+    <PremiumSubscribeDialog isOpen={isPremiumDialogOpen} onOpenChange={setIsPremiumDialogOpen} />
+    </>
   );
 }
+
