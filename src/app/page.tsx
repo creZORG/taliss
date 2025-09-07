@@ -248,16 +248,16 @@ export default function Home() {
                 <CardContent className="space-y-4">
                     {mockUsers.slice(1, 4).map(user => (
                         <div key={user.id} className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
+                            <Link href={`/profile/${user.username}`} className="flex items-center gap-3 group/suggestion">
                                 <Avatar>
                                     <AvatarImage src={user.profilePicUrl} />
                                     <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                                 </Avatar>
                                 <div>
-                                    <p className="font-semibold">{user.displayName}</p>
+                                    <p className="font-semibold group-hover/suggestion:underline">{user.displayName}</p>
                                     <p className="text-sm text-muted-foreground">@{user.username}</p>
                                 </div>
-                            </div>
+                            </Link>
                             <Button size="sm">Follow</Button>
                         </div>
                     ))}

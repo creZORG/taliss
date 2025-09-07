@@ -50,13 +50,15 @@ function CommentItem({ comment }: { comment: CommentType }) {
 
   return (
     <div className="flex items-start gap-4">
+      <Link href={`/profile/${comment.author.username}`}>
         <Avatar className={cn(
           "h-10 w-10 border-2 transition-colors hover:border-primary",
           isPremium ? "border-primary" : "border-transparent"
         )}>
           <AvatarImage src={comment.author.photoURL} alt={comment.author.displayName} data-ai-hint="profile picture" />
-          <AvatarFallback>{comment.author.displayName.charAt(0)}</AvatarFallback>
+          <AvatarFallback>{comment.author.displayName?.charAt(0)}</AvatarFallback>
         </Avatar>
+      </Link>
       <Card className={cn(
         "flex-1",
         isPremium ? "bg-primary/10 border-primary/50" : "bg-secondary/50"
@@ -64,9 +66,11 @@ function CommentItem({ comment }: { comment: CommentType }) {
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-2">
              <div className="flex items-center gap-2">
-                <p className="font-semibold text-foreground hover:underline">
-                    {comment.author.displayName}
-                </p>
+                <Link href={`/profile/${comment.author.username}`}>
+                  <p className="font-semibold text-foreground hover:underline">
+                      {comment.author.displayName}
+                  </p>
+                </Link>
                  {isPremium && (
                     <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full">
                         <Sparkles className="h-3 w-3" />

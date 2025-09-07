@@ -78,13 +78,13 @@ export default function ExplorePage() {
                                     <h4 className="font-semibold text-muted-foreground">Top Creators</h4>
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                         {mockUsers.slice(0, 4).map(user => (
-                                            <Link href={`/profile/${user.username}`} key={user.id}>
+                                            <Link href={`/profile/${user.username}`} key={user.id} className="group/creator">
                                                 <Card className="text-center p-4 hover:border-primary transition-colors">
                                                     <Avatar className="mx-auto h-16 w-16 mb-2">
                                                         <AvatarImage src={user.profilePicUrl} />
                                                         <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                                                     </Avatar>
-                                                    <p className="font-semibold truncate">{user.displayName}</p>
+                                                    <p className="font-semibold truncate group-hover/creator:underline">{user.displayName}</p>
                                                     <p className="text-xs text-muted-foreground truncate">@{user.username}</p>
                                                 </Card>
                                             </Link>

@@ -23,7 +23,7 @@ export default function Message({ message }: MessageProps) {
         <Link href={`/profile/${message.author.username}`}>
             <Avatar className="h-8 w-8">
             <AvatarImage src={message.author.profilePicUrl} alt={message.author.displayName} data-ai-hint="profile picture" />
-            <AvatarFallback>{message.author.displayName.charAt(0)}</AvatarFallback>
+            <AvatarFallback>{message.author.displayName?.charAt(0)}</AvatarFallback>
             </Avatar>
         </Link>
       )}

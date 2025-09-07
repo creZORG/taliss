@@ -14,6 +14,7 @@ import { useUser } from '@/hooks/use-user';
 import { useActionState } from 'react';
 import { handleToggleLike } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
+import Link from 'next/link';
 
 
 interface PostCardProps {
@@ -26,7 +27,7 @@ function LikeButton({ postId, initialLikeCount, isLiked }: { postId: string, ini
     const { pending } = useFormStatus();
 
     return (
-        <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200", isLiked && "text-destructive")}>
+        <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-destructive transition duration-200", isLiked && "text-destructive")}>
             <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />
             <span>{initialLikeCount}</span>
         </Button>
@@ -79,22 +80,22 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   
   const AuthorInfo = () => (
     <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
+        <Link href={`/profile/${post.author.username}`} className="flex items-center gap-3 group/author">
             <Avatar className={cn(
               "h-10 w-10 border-2",
                isPremium ? "border-primary" : "border-transparent"
             )}>
               <AvatarImage src={post.author.photoURL} alt={post.author.displayName} data-ai-hint="profile picture" />
-              <AvatarFallback>{post.author.displayName.charAt(0)}</AvatarFallback>
+              <AvatarFallback>{post.author.displayName?.charAt(0)}</AvatarFallback>
             </Avatar>
             <div>
                 <div className="flex items-center gap-2">
-                  <div className="text-base font-semibold text-primary">{post.author.displayName}</div>
+                  <div className="text-base font-semibold text-primary group-hover/author:underline">{post.author.displayName}</div>
                   {isPremium && <Sparkles className="h-4 w-4 text-primary" />}
                 </div>
                 <div className="text-xs text-muted-foreground">@{post.author.username}</div>
             </div>
-        </div>
+        </Link>
         <div className="flex items-center gap-2">
             <p className="text-xs text-muted-foreground">{timeAgo}</p>
             <Button variant="ghost" size="icon" className="h-7 w-7">

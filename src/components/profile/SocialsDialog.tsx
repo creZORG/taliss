@@ -87,13 +87,13 @@ function UserList({ uids }: { uids: string[] }) {
         <div className="space-y-4 max-h-80 overflow-y-auto p-1 mt-4">
             {profiles.map(p => (
                 <div key={p.uid} className="flex items-center justify-between">
-                    <Link href={`/profile/${p.username}`} className="flex items-center gap-3">
+                    <Link href={`/profile/${p.username}`} className="flex items-center gap-3 group/socialitem">
                          <Avatar className="h-10 w-10">
                             <AvatarImage src={p.photoURL} alt={p.displayName} />
                             <AvatarFallback>{p.displayName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
-                            <p className="font-semibold hover:underline">{p.displayName}</p>
+                            <p className="font-semibold group-hover/socialitem:underline">{p.displayName}</p>
                             <p className="text-sm text-muted-foreground">@{p.username}</p>
                         </div>
                     </Link>
