@@ -1,9 +1,10 @@
 
+'use client';
 
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -14,6 +15,7 @@ import { handleFollowUser, handleUnfollowUser } from '@/app/actions';
 import { useFormState, useFormStatus } from 'react-dom';
 import { useEffect, useState } from 'react';
 import SocialsDialog from './SocialsDialog';
+import Link from 'next/link';
 
 
 interface ProfileHeaderProps {
@@ -130,6 +132,16 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
                     {tribe && <TribeBadge />}
                 </div>
             </div>
+
+            {!isOwnProfile && isPremium && (
+                 <Card className="border-primary/30 bg-primary/10 p-3 text-center text-xs w-full max-w-sm">
+                    <div className="flex items-center justify-center gap-2 text-primary">
+                        <Eye className="h-4 w-4"/>
+                        <p><span className="font-bold">{displayName}</span> will see you viewed their profile because they have Premium.</p>
+                    </div>
+                </Card>
+            )}
+
             <p className="max-w-md text-center text-foreground/80">
                 {bio || "This user hasn't written a bio yet."}
             </p>
@@ -153,6 +165,21 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
                     <p className="text-sm text-muted-foreground">Gifts Received</p>
                 </div>
             </div>
+
+            {isOwnProfile && !isPremium && (
+                 <Card className="w-full max-w-sm border-dashed border-primary">
+                     <CardContent className="p-4 flex items-center justify-between">
+                         <p className="text-sm font-medium">Unlock exclusive features!</p>
+                         <Button asChild size="sm">
+                             <Link href="/premium">
+                                 <Sparkles className="mr-2 h-4 w-4"/>
+                                 Go Premium
+                             </Link>
+                         </Button>
+                     </CardContent>
+                 </Card>
+            )}
+
         </div>
       </div>
     </div>
@@ -165,3 +192,5 @@ export default function ProfileHeader({ user }: ProfileHeaderProps) {
     </>
   );
 }
+
+    

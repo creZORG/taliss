@@ -10,9 +10,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
-import { useTheme } from 'next-themes';
 import { updateUserProfile } from '@/lib/user-service';
-import { Check } from 'lucide-react';
+import { Check, ShieldCheck, UserCog, Palette, Trash2 } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from '@/components/ui/switch';
 
 const themes = [
     { name: 'Default Dark', value: 'dark', gradient: 'linear-gradient(90deg, hsl(20 14% 4%), hsl(20 14% 10%))' },
@@ -31,7 +33,7 @@ export default function SettingsTab() {
     const { user, profile, loading } = useUser();
     const { theme, setTheme } = useTheme();
 
-    const handleSave = () => {
+    const handleSaveProfile = () => {
         if (!user || !profile) return;
 
         const displayName = (document.getElementById('displayName') as HTMLInputElement).value;
@@ -80,92 +82,138 @@ export default function SettingsTab() {
 
   return (
     <div className="space-y-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Profile</CardTitle>
-                <CardDescription>Update your public profile information.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="flex items-center gap-6">
-                    <Avatar className="h-20 w-20">
-                        <AvatarImage src={profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${profile.displayName?.charAt(0)}`} />
-                        <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <Button variant="outline">Change Photo</Button>
-                </div>
+        <Tabs defaultValue="profile" className="w-full">
+            <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="profile">Profile</TabsTrigger>
+                <TabsTrigger value="theme">Appearance</TabsTrigger>
+                <TabsTrigger value="privacy">Privacy</TabsTrigger>
+                <TabsTrigger value="account">Account</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="profile" className="mt-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Public Profile</CardTitle>
+                        <CardDescription>This information will be displayed on your profile.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-center gap-6">
+                            <Avatar className="h-20 w-20">
+                                <AvatarImage src={profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${profile.displayName?.charAt(0)}`} />
+                                <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <Button variant="outline">Change Photo</Button>
+                        </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                        <Label htmlFor="displayName">Display Name</Label>
-                        <Input id="displayName" defaultValue={profile.displayName} />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="username">Username</Label>
-                        <Input id="username" defaultValue={profile.username} />
-                    </div>
-                </div>
-
-                <div className="space-y-2">
-                    <Label htmlFor="bio">Bio</Label>
-                    <Textarea id="bio" placeholder="Tell the community about yourself." defaultValue={profile.bio} />
-                </div>
-            </CardContent>
-        </Card>
-
-        <Card>
-            <CardHeader>
-                <CardTitle>Theme</CardTitle>
-                <CardDescription>Customize the look and feel of the application. Your choice is saved automatically.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                 <div className="space-y-2">
-                    <Label>Custom Color Themes</Label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                        {themes.map(t => (
-                            <div key={t.value} onClick={() => handleThemeChange(t.value)} className="cursor-pointer">
-                                <div
-                                    className={cn(
-                                        "rounded-lg border-2 p-4 flex flex-col justify-between h-24 transition-all",
-                                        theme === t.value ? "border-primary ring-2 ring-primary scale-105" : "border-border hover:border-primary/50"
-                                    )}
-                                    style={{ background: t.gradient }}
-                                >
-                                    <div className="flex justify-end">
-                                        {theme === t.value && (
-                                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-black">
-                                                <Check className="h-4 w-4" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <p className="text-sm font-medium text-white mt-3 truncate">{t.name}</p>
-                                </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="space-y-2">
+                                <Label htmlFor="displayName">Display Name</Label>
+                                <Input id="displayName" defaultValue={profile.displayName} />
                             </div>
-                        ))}
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
+                            <div className="space-y-2">
+                                <Label htmlFor="username">Username</Label>
+                                <Input id="username" defaultValue={profile.username} />
+                            </div>
+                        </div>
 
-        <Card>
-            <CardHeader>
-                <CardTitle>Account</CardTitle>
-                <CardDescription>Manage your account settings.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div>
-                    <Label>Email</Label>
-                    <p className="text-sm text-muted-foreground">{profile.email}</p>
-                </div>
-                 <div>
-                    <Label>Wallet Address</Label>
-                    <p className="text-sm text-muted-foreground font-mono">{profile.walletAddress || 'Not connected'}</p>
-                </div>
-            </CardContent>
-        </Card>
-        
-        <div className="flex justify-end">
-            <Button onClick={handleSave}>Save Changes</Button>
-        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="bio">Bio</Label>
+                            <Textarea id="bio" placeholder="Tell the community about yourself." defaultValue={profile.bio} />
+                        </div>
+
+                        <div className="flex justify-end">
+                            <Button onClick={handleSaveProfile}>Save Changes</Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="theme" className="mt-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Palette/> Theme</CardTitle>
+                        <CardDescription>Customize the look and feel of the application. Your choice is saved automatically.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label>Custom Color Themes</Label>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                                {themes.map(t => (
+                                    <div key={t.value} onClick={() => handleThemeChange(t.value)} className="cursor-pointer">
+                                        <div
+                                            className={cn(
+                                                "rounded-lg border-2 p-4 flex flex-col justify-between h-24 transition-all",
+                                                theme === t.value ? "border-primary ring-2 ring-primary scale-105" : "border-border hover:border-primary/50"
+                                            )}
+                                            style={{ background: t.gradient }}
+                                        >
+                                            <div className="flex justify-end">
+                                                {theme === t.value && (
+                                                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-black">
+                                                        <Check className="h-4 w-4" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <p className="text-sm font-medium text-white mt-3 truncate">{t.name}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="privacy" className="mt-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><ShieldCheck/> Privacy</CardTitle>
+                        <CardDescription>Manage who can see your activity and information.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-center justify-between rounded-lg border p-4">
+                            <div>
+                                <Label htmlFor="private-account" className="font-semibold">Private Account</Label>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                    If enabled, you will have to approve followers, and only they can see your posts and activity.
+                                </p>
+                            </div>
+                            <Switch id="private-account" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="account" className="mt-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><UserCog/> Account</CardTitle>
+                        <CardDescription>Manage your account settings.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div>
+                            <Label>Email Address</Label>
+                            <p className="text-sm text-muted-foreground">{profile.email}</p>
+                        </div>
+                        <div>
+                            <Label>Wallet Address</Label>
+                            <p className="text-sm text-muted-foreground font-mono">{profile.walletAddress || 'Not connected'}</p>
+                        </div>
+                        <div className="pt-4">
+                            <Button variant="destructive" className="flex items-center gap-2">
+                                <Trash2/> Delete Account
+                            </Button>
+                             <p className="text-xs text-muted-foreground mt-2">
+                                This action is permanent and cannot be undone.
+                            </p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+        </Tabs>
     </div>
   );
 }
+
+    
