@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -28,16 +28,24 @@ const mockDetails = {
     activeMovement: { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity.', icon: Rocket, endsAt: 'in 5 days' },
 }
 
-function FollowButton({ isFollowing, targetUserId }: { isFollowing: boolean, targetUserId: string }) {
+function FollowButton({ isFollowing, isPrivate, targetUserId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string }) {
     const { pending } = useFormStatus();
     const action = isFollowing ? handleUnfollowUser : handleFollowUser;
+    
+    let buttonText = 'Follow';
+    if (isFollowing) {
+        buttonText = 'Following';
+    } else if (isPrivate) {
+        buttonText = 'Request';
+    }
+
 
     return (
         <form action={action}>
             <input type="hidden" name="targetUserId" value={targetUserId} />
             <Button type="submit" disabled={pending} variant={isFollowing ? 'secondary' : 'default'}>
                 {isFollowing ? <UserCheck className="mr-2" /> : <UserPlus className="mr-2" />}
-                {pending ? '...' : (isFollowing ? 'Following' : 'Follow')}
+                {pending ? '...' : buttonText}
             </Button>
         </form>
     );
@@ -155,12 +163,14 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                           <HeartHandshake className="mr-2"/> Friends
                        </Button>
                    ) : (
-                       <FollowButton isFollowing={isFollowing} targetUserId={user.uid} />
+                       <FollowButton isFollowing={isFollowing} isPrivate={user.isPrivate || false} targetUserId={user.uid} />
                    )
                 )}
-                <Button variant="outline" onClick={() => handleBackendRequired('Gifting')}>
-                    <Gift className="mr-2" /> Gift
-                </Button>
+                 {!isOwnProfile && (
+                     <Button variant="outline" disabled>
+                        <MessageSquare className="mr-2" /> Message
+                    </Button>
+                 )}
             </div>
             <div className="flex justify-around rounded-lg bg-secondary/50 p-4 w-full max-w-sm">
                 <button onClick={() => openSocialsDialog('followers')} className="text-center hover:bg-black/10 p-2 rounded-md">

@@ -14,6 +14,7 @@ import SettingsTab from '@/components/profile/SettingsTab';
 import { useUser } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Lock } from 'lucide-react';
 
 
 export default function ProfilePage() {
@@ -59,6 +60,10 @@ export default function ProfilePage() {
     notFound();
   }
 
+  const isFollowing = profile?.following?.includes(displayedUser.uid) ?? false;
+  const canViewPosts = !displayedUser.isPrivate || isFollowing || isOwnProfile;
+
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
@@ -75,7 +80,15 @@ export default function ProfilePage() {
                     {isOwnProfile && <TabsTrigger value="settings">Settings</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="posts" className="mt-6">
-                    <UserPostList posts={userPosts} onGift={handleOpenGiftDialog} />
+                    {canViewPosts ? (
+                        <UserPostList posts={userPosts} onGift={handleOpenGiftDialog} />
+                    ) : (
+                        <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg">
+                             <Lock className="h-12 w-12 mx-auto mb-4" />
+                            <h2 className="text-2xl font-bold text-foreground">This Account is Private</h2>
+                            <p>Follow this account to see their posts.</p>
+                        </div>
+                    )}
                 </TabsContent>
                 {isOwnProfile && (
                   <TabsContent value="settings" className="mt-6">

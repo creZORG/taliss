@@ -76,6 +76,24 @@ export default function SettingsTab() {
         });
     }
 
+    const handlePrivacyChange = (isPrivate: boolean) => {
+        if (!user) return;
+        updateUserProfile(user.uid, { isPrivate })
+            .then(() => {
+                toast({
+                    title: "Privacy Updated",
+                    description: `Your account is now ${isPrivate ? 'private' : 'public'}.`,
+                });
+            })
+            .catch((error) => {
+                 toast({
+                    title: "Error",
+                    description: `Failed to update privacy settings: ${error.message}`,
+                    variant: "destructive",
+                });
+            })
+    }
+
     if (loading || !profile) {
         return <div>Loading settings...</div>
     }
@@ -178,7 +196,11 @@ export default function SettingsTab() {
                                     If enabled, you will have to approve followers, and only they can see your posts and activity.
                                 </p>
                             </div>
-                            <Switch id="private-account" />
+                            <Switch 
+                                id="private-account"
+                                checked={profile.isPrivate}
+                                onCheckedChange={handlePrivacyChange}
+                             />
                         </div>
                     </CardContent>
                 </Card>
@@ -215,5 +237,3 @@ export default function SettingsTab() {
     </div>
   );
 }
-
-    

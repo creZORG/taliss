@@ -15,6 +15,7 @@ export interface UserProfile {
     createdAt?: any;
     updatedAt?: any;
     isPremium?: boolean;
+    isPrivate?: boolean;
     // Social fields
     followerCount?: number;
     followingCount?: number;
@@ -38,6 +39,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
         username: emailUsername,
         theme: 'system',
         isPremium: false,
+        isPrivate: false,
         bio: '',
         followerCount: 0,
         followingCount: 0,
