@@ -10,9 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Inter"', 'sans-serif'],
-        body: ['"Inter"', 'sans-serif'],
-        headline: ['"Inter"', 'sans-serif'],
+        sans: ['var(--font-pt-sans)'],
+        body: ['var(--font-pt-sans)'],
+        headline: ['var(--font-playfair)'],
         code: ['monospace'],
       },
       colors: {

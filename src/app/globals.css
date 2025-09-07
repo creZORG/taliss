@@ -4,86 +4,58 @@
 
 @layer base {
   :root {
-    --background: 230 25% 8%; /* Deep space blue */
-    --foreground: 210 40% 96%;
-    --card: 230 20% 12%;
-    --card-foreground: 210 40% 96%;
-    --popover: 230 20% 12%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 320 100% 58%; /* Neon Pink */
-    --primary-foreground: 320 100% 98%;
-    --primary-gradient-from: 320 100% 58%; /* Neon Pink */
-    --primary-gradient-to: 180 100% 50%; /* Neon Cyan */
-    --secondary: 230 20% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 230 20% 18%;
-    --muted-foreground: 215 28% 65%;
-    --accent: 180 100% 50%; /* Neon Cyan */
-    --accent-foreground: 210 40% 98%;
+    --background: 48 83% 97%; /* Light Beige */
+    --foreground: 20 14% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 14% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 14% 4%;
+    --primary: 34 100% 50%; /* Warm Orange */
+    --primary-foreground: 20 14% 98%;
+    --secondary: 60 4.8% 95.9%;
+    --secondary-foreground: 24 9.8% 10%;
+    --muted: 60 4.8% 95.9%;
+    --muted-foreground: 25 5.3% 44.7%;
+    --accent: 4 81% 60%; /* Soft Red */
+    --accent-foreground: 24 9.8% 10%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 230 20% 25%;
-    --input: 230 20% 18%;
-    --ring: 180 100% 50%;
-    --chart-1: 320 100% 58%;
-    --chart-2: 180 100% 50%;
-    --chart-3: 280 80% 60%;
-    --chart-4: 50 100% 55%;
-    --chart-5: 210 100% 60%;
+    --destructive-foreground: 60 9.1% 97.8%;
+    --border: 20 5.9% 90%;
+    --input: 20 5.9% 90%;
+    --ring: 34 100% 50%;
     --radius: 0.5rem;
-  }
-  .dark {
-    --background: 230 25% 8%;
-    --foreground: 210 40% 96%;
-    --card: 230 20% 12%;
-    --card-foreground: 210 40% 96%;
-    --popover: 230 20% 12%;
-    --popover-foreground: 210 40% 96%;
-    --primary: 320 100% 58%;
-    --primary-foreground: 320 100% 98%;
-    --primary-gradient-from: 320 100% 58%;
-    --primary-gradient-to: 180 100% 50%;
-    --secondary: 230 20% 18%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 230 20% 18%;
-    --muted-foreground: 215 28% 65%;
-    --accent: 180 100% 50%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 230 20% 25%;
-    --input: 230 20% 18%;
-    --ring: 180 100% 50%;
-    --chart-1: 320 100% 58%;
-    --chart-2: 180 100% 50%;
-    --chart-3: 280 80% 60%;
-    --chart-4: 50 100% 55%;
-    --chart-5: 210 100% 60%;
+    --chart-1: 34 100% 50%;
+    --chart-2: 4 81% 60%;
+    --chart-3: 202 74% 45%;
+    --chart-4: 290 60% 55%;
+    --chart-5: 140 70% 40%;
   }
 
-  .dark[data-theme="theme-electric-blue"] {
-    --primary: 257 95% 42%;
-    --accent: 295 86% 38%;
-  }
-  .dark[data-theme="theme-crimson-red"] {
-    --primary: 0 100% 41%;
-    --accent: 290 90% 23%;
-  }
-  .dark[data-theme="theme-deep-navy"] {
-    --primary: 202 39% 22%;
-    --accent: 198 39% 34%;
-  }
-  .dark[data-theme="theme-charcoal-gray"] {
-    --primary: 210 2% 21%;
-    --accent: 210 2% 32%;
-  }
-  .dark[data-theme="theme-indigo-teal"] {
-    --primary: 249 59% 38%;
-    --accent: 221 100% 84%;
-  }
-  .dark[data-theme="theme-warm-orange"] {
-    --primary: 11 100% 59%;
-    --accent: 332 72% 51%;
+  .dark {
+    --background: 20 14% 4%;
+    --foreground: 60 9.1% 97.8%;
+    --card: 24 9.8% 10%;
+    --card-foreground: 60 9.1% 97.8%;
+    --popover: 20 14% 4%;
+    --popover-foreground: 60 9.1% 97.8%;
+    --primary: 34 100% 50%;
+    --primary-foreground: 14 7.9% 95.1%;
+    --secondary: 12 6.5% 15.1%;
+    --secondary-foreground: 60 9.1% 97.8%;
+    --muted: 12 6.5% 15.1%;
+    --muted-foreground: 24 5.4% 63.9%;
+    --accent: 4 81% 60%;
+    --accent-foreground: 60 9.1% 97.8%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 60 9.1% 97.8%;
+    --border: 12 6.5% 15.1%;
+    --input: 12 6.5% 15.1%;
+    --ring: 34 100% 50%;
+    --chart-1: 34 100% 50%;
+    --chart-2: 4 81% 60%;
+    --chart-3: 202 74% 45%;
+    --chart-4: 290 60% 55%;
+    --chart-5: 140 70% 40%;
   }
 }
 
@@ -93,5 +65,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-pt-sans);
+  }
+  h1, h2, h3, h4, h5, h6, .font-headline {
+    font-family: var(--font-playfair);
   }
 }

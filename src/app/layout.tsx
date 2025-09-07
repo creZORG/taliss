@@ -3,11 +3,23 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { UserProvider } from '@/components/auth/UserProvider';
+import { Playfair_Display, PT_Sans } from 'next/font/google';
 
 export const metadata: Metadata = {
-  title: 'Mnyama',
+  title: 'GiftChain',
   description: 'A social gifting platform.',
 };
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-playfair',
+});
+
+const ptSans = PT_Sans({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-pt-sans',
+});
 
 export default function RootLayout({
   children,
@@ -15,12 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
+      <head/>
       <body className="antialiased">
         <UserProvider>
           <ThemeProvider>
