@@ -194,8 +194,9 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
 };
 
 // Toggle a like on a post
-export const toggleLike = async (postId: string, userId: string): Promise<void> => {
+export const toggleLike = async (postId: string, userId: string): Promise<{ wasLiked: boolean }> => {
     const postDocRef = doc(db, 'posts', postId);
+    let wasLiked = false;
     
     await runTransaction(db, async (transaction) => {
         const postDoc = await transaction.get(postDocRef);
@@ -213,14 +214,18 @@ export const toggleLike = async (postId: string, userId: string): Promise<void> 
                 likes: arrayRemove(userId),
                 likeCount: increment(-1),
             });
+            wasLiked = false;
         } else {
             // Like the post
             transaction.update(postDocRef, {
                 likes: arrayUnion(userId),
                 likeCount: increment(1),
             });
+            wasLiked = true;
         }
     });
+
+    return { wasLiked };
 };
 
 

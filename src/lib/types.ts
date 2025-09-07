@@ -1,4 +1,3 @@
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -61,11 +60,18 @@ export interface Transaction {
   status: 'Confirmed' | 'Pending' | 'Failed';
 }
 
+export type NotificationType = 'follow' | 'like' | 'comment' | 'reply' | 'gift';
+
 export interface Notification {
   id: string;
-  user: User;
+  actor: UserProfile;
+  recipientUid: string;
+  type: NotificationType;
+  entityId: string; // e.g., postId, commentId, followerUid
+  entityUrl?: string;
   message: string;
-  createdAt: string;
+  read: boolean;
+  createdAt: Timestamp;
 }
 
 export type UrgencyLevel = 'low' | 'medium' | 'high';
@@ -85,7 +91,7 @@ export interface Tribe {
 }
 
 export interface Movement {
-    id: string;
+    id:string;
     name: string;
     description: string;
     icon: React.ElementType;

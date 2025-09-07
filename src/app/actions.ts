@@ -5,7 +5,8 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById } from '@/lib/post-service';
+import { createNotification } from '@/lib/notification-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -98,6 +99,11 @@ const createPostSchema = z.object({
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
     const rawData = Object.fromEntries(formData.entries());
+    const uid = formData.get('uid') as string;
+
+    if (!uid) {
+        return { message: null, error: 'You must be logged in to create a post.' };
+    }
     
     const validatedFields = createPostSchema.safeParse(rawData);
 
@@ -142,9 +148,27 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
     
     try {
-        await toggleLikeInDb(validatedFields.data.postId, validatedFields.data.userId);
+        const { postId, userId } = validatedFields.data;
+        const { wasLiked } = await toggleLikeInDb(postId, userId);
+
+        // Send notification only when a post is liked, not unliked
+        if (wasLiked) {
+            const post = await getPostById(postId);
+            const liker = await getUserProfileOnce(userId);
+            // Don't notify if you like your own post
+            if (post && liker && post.author.uid !== userId) {
+                 await createNotification({
+                    recipientUid: post.author.uid,
+                    actorUid: userId,
+                    type: 'like',
+                    entityId: postId,
+                    entityUrl: `/post/${postId}`,
+                });
+            }
+        }
+
         revalidatePath('/');
-        revalidatePath(`/post/${validatedFields.data.postId}`);
+        revalidatePath(`/post/${postId}`);
         return { error: null };
     } catch (error) {
         console.error("Error toggling like:", error);
@@ -165,6 +189,11 @@ type CommentFormState = {
 }
 
 export async function handleAddComment(prevState: CommentFormState, formData: FormData): Promise<CommentFormState> {
+    const uid = formData.get('uid') as string;
+    if (!uid) {
+        return { message: null, error: 'You must be logged in to comment.' };
+    }
+
     const validatedFields = addCommentSchema.safeParse(Object.fromEntries(formData.entries()));
 
      if (!validatedFields.success) {
@@ -172,8 +201,22 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
     }
 
     try {
-        await addCommentToPost(validatedFields.data.uid, validatedFields.data.postId, validatedFields.data.content);
-        revalidatePath(`/post/${validatedFields.data.postId}`);
+        const { postId, content } = validatedFields.data;
+        await addCommentToPost(uid, postId, content);
+        
+        // Create notification for the post author
+        const post = await getPostById(postId);
+        if (post && post.author.uid !== uid) {
+            await createNotification({
+                recipientUid: post.author.uid,
+                actorUid: uid,
+                type: 'comment',
+                entityId: postId,
+                entityUrl: `/post/${postId}`,
+            });
+        }
+
+        revalidatePath(`/post/${postId}`);
         return { message: "Comment posted!", error: null };
     } catch (error) {
         console.error("Error adding comment:", error);
@@ -209,6 +252,15 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
         }
 
         await followUser(followerId, targetUserId);
+
+        // Create a notification for the user who was followed
+        await createNotification({
+            recipientUid: targetUserId,
+            actorUid: followerId,
+            type: 'follow',
+            entityId: followerId,
+            entityUrl: `/profile/${targetUser.username}`,
+        });
         
         revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
@@ -301,8 +353,13 @@ type UsernameFormState = {
 };
 
 export async function handleUpdateUsername(prevState: UsernameFormState, formData: FormData): Promise<UsernameFormState> {
+    const uid = formData.get('uid') as string;
+    if (!uid) {
+        return { message: null, error: 'You must be logged in.' };
+    }
+    
     const validatedFields = updateUsernameSchema.safeParse({
-        uid: formData.get('uid'),
+        uid: uid,
         newUsername: formData.get('newUsername'),
     });
 
