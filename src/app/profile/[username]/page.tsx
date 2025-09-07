@@ -1,23 +1,26 @@
 
 "use client";
 
-import { useParams, notFound } from 'next/navigation';
+import { useParams, notFound, useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import UserPostList from '@/components/profile/UserPostList';
 import { mockUsers, mockPosts } from '@/lib/mock-data';
 import type { Post } from '@/lib/types';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SettingsTab from '@/components/profile/SettingsTab';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { auth } from '@/lib/firebase';
+import { useUser } from '@/hooks/use-user';
 
 
 export default function ProfilePage() {
   const { username } = useParams();
-  const [loggedInUser] = useAuthState(auth);
+  const { user: loggedInUser, profile, loading } = useUser();
+  const router = useRouter();
+
+  // For now, we'll continue to find the displayed user from mock data.
+  // In a real app, you'd fetch this user's profile from Firestore based on the 'username' param.
   const user = mockUsers.find((u) => u.username === username);
   const userPosts = mockPosts.filter((p) => p.author.username === username);
   
@@ -28,13 +31,25 @@ export default function ProfilePage() {
     setSelectedPost(post);
     setIsGiftDialogOpen(true);
   };
+  
+  const [activeTab, setActiveTab] = useState("posts");
 
+  useEffect(() => {
+    const queryTab = new URLSearchParams(window.location.search).get('tab');
+    if (queryTab === 'settings') {
+      setActiveTab('settings');
+    }
+  }, []);
+
+  if (loading) {
+    return <div className="flex h-screen items-center justify-center">Loading profile...</div>;
+  }
+  
   if (!user) {
     notFound();
   }
   
-  // A simple check to see if the logged-in user is viewing their own profile
-  const isOwnProfile = loggedInUser && user.username === 'web3lover'; // In a real app, you'd compare against loggedInUser.username
+  const isOwnProfile = loggedInUser && profile && profile.username === username;
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -42,8 +57,11 @@ export default function ProfilePage() {
       <main className="flex-1">
         <ProfileHeader user={user} postCount={userPosts.length} />
         <div className="mx-auto max-w-xl py-8 px-4">
-            <Tabs defaultValue="posts" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
+            <Tabs value={activeTab} onValueChange={(value) => {
+                setActiveTab(value)
+                router.push(`/profile/${username}?tab=${value}`, { scroll: false });
+            }} className="w-full">
+                <TabsList className={cn("grid w-full", isOwnProfile ? "grid-cols-2" : "grid-cols-1")}>
                     <TabsTrigger value="posts">Posts</TabsTrigger>
                     {isOwnProfile && <TabsTrigger value="settings">Settings</TabsTrigger>}
                 </TabsList>

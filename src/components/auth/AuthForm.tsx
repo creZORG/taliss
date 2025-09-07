@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { createUserProfile } from '@/lib/user-service';
 
 
 const loginSchema = z.object({
@@ -30,6 +31,8 @@ const registerSchema = z.object({
   email: z.string().email({ message: 'Invalid email address' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
   confirmPassword: z.string(),
+  displayName: z.string().min(3, { message: 'Display name must be at least 3 characters' }),
+  username: z.string().min(3, { message: 'Username must be at least 3 characters' }).regex(/^[a-zA-Z0-9_]+$/, { message: 'Username can only contain letters, numbers, and underscores' }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -85,7 +88,16 @@ export default function AuthForm() {
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
     setIsLoading(true);
     try {
-      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
+      // Create user profile in Firestore
+      await createUserProfile(user.uid, {
+        email: data.email,
+        displayName: data.displayName,
+        username: data.username,
+        theme: 'system', // Default theme
+      });
+
       toast({
         title: 'Registration Successful',
         description: 'Your account has been created.',
@@ -106,7 +118,16 @@ export default function AuthForm() {
     setIsGoogleLoading(true);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      // You might want to check if the user already exists in your DB
+      // before creating a new profile. For now, we'll just create or update.
+       await createUserProfile(user.uid, {
+        email: user.email!,
+        displayName: user.displayName || 'Google User',
+        username: user.email!.split('@')[0], // simple username generation
+        theme: 'system',
+      });
        toast({
         title: 'Login Successful',
         description: 'Welcome!',
@@ -171,6 +192,16 @@ export default function AuthForm() {
       </TabsContent>
       <TabsContent value="register">
         <form onSubmit={handleRegisterSubmit(onRegister)} className="space-y-4 mt-4">
+           <div className="space-y-2">
+            <Label htmlFor="displayName">Display Name</Label>
+            <Input id="displayName" placeholder="Alex" {...registerRegister('displayName')} />
+             {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="username">Username</Label>
+            <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
+             {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
+          </div>
           <div className="space-y-2">
             <Label htmlFor="register-email">Email</Label>
             <Input id="register-email" type="email" placeholder="m@example.com" {...registerRegister('email')} />
