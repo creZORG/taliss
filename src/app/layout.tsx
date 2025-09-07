@@ -3,7 +3,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
-import { UserProvider } from '@/hooks/use-user';
+import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
 
 export const metadata: Metadata = {

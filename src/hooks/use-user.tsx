@@ -19,7 +19,7 @@ const UserContext = createContext<UserContextType>({
     loading: true,
 });
 
-const useUserInternal = () => {
+export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, authLoading, authError] = useAuthState(auth);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
@@ -44,18 +44,15 @@ const useUserInternal = () => {
         return () => unsubscribe();
 
     }, [user, authLoading]);
-
-    return {
+    
+    const value = {
         user,
         profile,
         loading: authLoading || profileLoading,
-    };
-};
+    }
 
-export const UserProvider = ({ children }: { children: React.ReactNode }) => {
-    const userData = useUserInternal();
     return (
-        <UserContext.Provider value={userData}>
+        <UserContext.Provider value={value}>
             {children}
         </UserContext.Provider>
     );
