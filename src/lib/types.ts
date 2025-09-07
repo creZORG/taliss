@@ -1,0 +1,35 @@
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  profilePicUrl: string;
+  walletAddress: string;
+  'data-ai-hint'?: string;
+}
+
+export interface Post {
+  id:string;
+  author: User;
+  content: string;
+  mediaUrl?: string;
+  createdAt: string;
+  'data-ai-hint'?: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: 'sent' | 'received';
+  counterparty: string;
+  amount: number;
+  date: string;
+  status: 'Confirmed' | 'Pending' | 'Failed';
+}
+
+export interface Notification {
+  id: string;
+  user: User;
+  message: string;
+  createdAt: string;
+}
+
+export type UrgencyLevel = 'low' | 'medium' | 'high';
