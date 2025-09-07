@@ -11,7 +11,8 @@ import {
     addDoc,
     serverTimestamp,
     doc,
-    runTransaction
+    runTransaction,
+    getDocs
 } from 'firebase/firestore';
 import type { 
     ChatConversation,

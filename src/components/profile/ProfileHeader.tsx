@@ -89,10 +89,17 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const isFriend = isFollowing && (user.following?.includes(loggedInUser?.uid ?? '') ?? false);
   
   const handleGift = () => {
-    toast({
-        title: "Backend Required",
-        description: `The Gift feature requires backend integration.`,
+     if (!loggedInUser) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to send a gift.",
         variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: "Feature coming soon!",
+      description: "Gifting directly from a user's profile will be available shortly.",
     });
   }
   
@@ -113,7 +120,15 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   }
 
   const handleBlock = () => {
-     toast({
+     if (!loggedInUser) {
+      toast({
+        title: "Please log in",
+        description: "You need to be logged in to block a user.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
         title: "Backend Required",
         description: `The Block feature requires backend integration.`,
         variant: "destructive",
