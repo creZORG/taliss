@@ -24,7 +24,7 @@ export default function WalletPage() {
     const { toast } = useToast();
     const points = 1250;
     const rank = 248;
-    const nyamaBalance = 0.00;
+    const nyamaBalance = 15000.00;
     const testnetTokenBalance = 500.00;
 
     const handleBackendRequired = () => {
@@ -59,7 +59,7 @@ export default function WalletPage() {
                 <Tabs defaultValue="testnet" className="w-full">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="testnet">Testnet</TabsTrigger>
-                        <TabsTrigger value="mainnet" disabled>Mainnet</TabsTrigger>
+                        <TabsTrigger value="mainnet">Mainnet</TabsTrigger>
                     </TabsList>
                     <TabsContent value="testnet" className="mt-6 grid gap-8 md:grid-cols-2">
                         {/* Balances Section */}
@@ -85,7 +85,7 @@ export default function WalletPage() {
                                         <CardTitle className="text-sm font-medium flex items-center gap-2"><Coins className={cn(!IS_POINTS_PHASE && "text-primary")} /> Mnyama Token</CardTitle>
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="text-4xl font-bold">{nyamaBalance.toFixed(2)} $NYAMA</div>
+                                        <div className="text-4xl font-bold">0.00 $NYAMA</div>
                                         <p className="text-xs text-muted-foreground">
                                             $0.00 USD
                                         </p>
@@ -114,7 +114,7 @@ export default function WalletPage() {
                                 </Button>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="secondary" className="w-full">
+                                        <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE}>
                                             Deposit <ChevronDown className="ml-2" />
                                         </Button>
                                     </DropdownMenuTrigger>
@@ -148,14 +148,63 @@ export default function WalletPage() {
                             <TransactionHistory transactions={mockTransactions} />
                         </div>
                     </TabsContent>
-                    <TabsContent value="mainnet">
-                        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center mt-6">
-                            <h3 className="text-xl font-bold">Mainnet is Coming Soon</h3>
-                            <p className="text-muted-foreground mt-2">
-                                The ability to use real $NYAMA tokens will be available after the Token Generation Event (TGE).
-                                <br />
-                                Keep earning points to qualify for the airdrop!
-                            </p>
+                    <TabsContent value="mainnet" className="mt-6 grid gap-8 md:grid-cols-2">
+                         {/* Balances Section (Disabled) */}
+                        <div className="space-y-6 opacity-50 cursor-not-allowed">
+                            <h2 className="text-lg font-semibold text-foreground">Balances</h2>
+                            <div className="space-y-4">
+                                <Card className="border-2 border-primary shadow-neon-primary">
+                                    <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                        <CardTitle className="text-sm font-medium flex items-center gap-2"><Coins className="text-primary" /> Mnyama Token</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="text-4xl font-bold">{nyamaBalance.toFixed(2)} $NYAMA</div>
+                                        <p className="text-xs text-muted-foreground">
+                                            ${(nyamaBalance * 0.15).toFixed(2)} USD
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            <div className="flex gap-2">
+                                <Button className="w-full" disabled>
+                                    <Send className="mr-2" /> Withdraw
+                                </Button>
+                                <Button variant="secondary" className="w-full" disabled>
+                                    <ArrowLeftRight className="mr-2" /> Swap
+                                </Button>
+                                <Button variant="secondary" className="w-full" disabled>
+                                    Deposit <ChevronDown className="ml-2" />
+                                </Button>
+                            </div>
+                            <div className="text-center text-xs text-muted-foreground pt-4">
+                                Mainnet features will be enabled after the Token Generation Event (TGE). Keep earning points!
+                            </div>
+                        </div>
+
+                        {/* History and Stats Section (Disabled) */}
+                        <div className="space-y-8 opacity-50 cursor-not-allowed">
+                             <Card className="bg-card/50">
+                                <CardHeader className="pb-4">
+                                    <CardTitle className="flex items-center gap-2"><ShieldCheck className="text-accent" /> Identity Score</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <div className="text-3xl font-bold text-accent">9.8/10</div>
+                                            <p className="text-sm text-muted-foreground">Humanity Score</p>
+                                        </div>
+                                        <Button variant="outline" size="sm" disabled>View Details</Button>
+                                    </div>
+                                    <p className="mt-2 text-xs text-muted-foreground">
+                                        A high score increases your points multiplier. Complete quests to improve it.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                            <TransactionHistory transactions={[]} />
+                             <div className="text-center text-xs text-muted-foreground pt-4">
+                                Mainnet transaction history will appear here.
+                            </div>
                         </div>
                     </TabsContent>
                 </Tabs>
@@ -182,3 +231,5 @@ function Badge({ isPointsPhase }: { isPointsPhase: boolean }) {
         </div>
     )
 }
+
+    
