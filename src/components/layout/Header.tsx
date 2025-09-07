@@ -17,6 +17,7 @@ import { auth } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Skeleton } from '../ui/skeleton';
+import ThemeToggle from '../theme/ThemeToggle';
 
 
 export default function Header() {
@@ -85,12 +86,15 @@ export default function Header() {
         </div>
       </Link>
       
-      <div className="relative flex-1 max-w-xs lg:max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Search users, posts..." className="pl-9" />
+      <div className="flex-1 flex justify-center px-4">
+        <div className="relative w-full max-w-xs lg:max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Search users, posts..." className="pl-9" />
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
+        <ThemeToggle />
         <Notifications />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

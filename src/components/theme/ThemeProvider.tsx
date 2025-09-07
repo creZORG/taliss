@@ -3,83 +3,56 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useUser } from '@/hooks/use-user';
+import { ThemeProvider as NextThemesProvider, useTheme as useNextTheme } from 'next-themes'
 
 type Theme = "dark" | "light" | "system" | string;
 
-type ThemeProviderProps = {
+type AppThemeProviderProps = {
   children: React.ReactNode;
 };
 
-type ThemeProviderState = {
-  theme: Theme;
+type AppThemeContextType = {
+  theme: Theme | undefined;
   setTheme: (theme: Theme) => void;
 };
 
-const initialState: ThemeProviderState = {
-  theme: "system",
-  setTheme: () => null,
-};
+const AppThemeContext = createContext<AppThemeContextType>({
+    theme: "system",
+    setTheme: () => null,
+});
 
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
+// This is our custom provider that will wrap NextThemesProvider
+export function ThemeProvider({ children }: AppThemeProviderProps) {
+    return <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>{children}</NextThemesProvider>
+}
 
-export function ThemeProvider({ children }: ThemeProviderProps) {
+// This is the hook that our components will use
+export const useTheme = () => {
   const { profile, loading } = useUser();
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'system';
-    return localStorage.getItem("theme") || "system";
-  });
+  const { theme, setTheme, systemTheme } = useNextTheme();
 
   useEffect(() => {
     if (!loading && profile && profile.theme) {
-      setThemeState(profile.theme);
+        // If the profile theme is different from the current next-themes theme, update it.
+        // This syncs the theme from Firestore to the UI.
+        if(profile.theme !== theme) {
+            setTheme(profile.theme);
+        }
     }
-  }, [profile, loading]);
+  }, [profile, loading, setTheme, theme]);
   
-
+  // Apply the data-theme attribute for custom themes
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
-
-    let effectiveTheme = theme;
-    if (theme === "system") {
-      effectiveTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    }
-
-    if (effectiveTheme.startsWith('theme-')) {
-        root.classList.add('dark'); // All custom themes use dark mode as base
-        root.setAttribute('data-theme', effectiveTheme);
+    if (theme && theme.startsWith('theme-')) {
+        // All our custom themes are dark-based
+        root.classList.add('dark');
+        root.setAttribute('data-theme', theme);
     } else {
-        root.classList.add(effectiveTheme);
         root.removeAttribute('data-theme');
+        // Let next-themes handle light/dark/system classes
     }
-  }, [theme]);
+  }, [theme, systemTheme]);
 
-  const setTheme = useCallback((newTheme: Theme) => {
-    if (typeof window !== 'undefined') {
-        localStorage.setItem("theme", newTheme);
-    }
-    setThemeState(newTheme);
-  }, []);
-
-  const value = {
-    theme,
-    setTheme,
-  };
-
-  return (
-    <ThemeProviderContext.Provider value={value}>
-      {children}
-    </ThemeProviderContext.Provider>
-  );
-}
-
-export const useTheme = () => {
-  const context = useContext(ThemeProviderContext);
-
-  if (context === undefined)
-    throw new Error("useTheme must be used within a ThemeProvider");
-
-  return context;
+  return { theme, setTheme };
 };

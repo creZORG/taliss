@@ -61,27 +61,27 @@
     --chart-5: 210 100% 60%;
   }
 
-  [data-theme="theme-electric-blue"] {
+  .dark[data-theme="theme-electric-blue"] {
     --primary: 257 95% 42%;
     --accent: 295 86% 38%;
   }
-  [data-theme="theme-crimson-red"] {
+  .dark[data-theme="theme-crimson-red"] {
     --primary: 0 100% 41%;
     --accent: 290 90% 23%;
   }
-  [data-theme="theme-deep-navy"] {
+  .dark[data-theme="theme-deep-navy"] {
     --primary: 202 39% 22%;
     --accent: 198 39% 34%;
   }
-  [data-theme="theme-charcoal-gray"] {
+  .dark[data-theme="theme-charcoal-gray"] {
     --primary: 210 2% 21%;
     --accent: 210 2% 32%;
   }
-  [data-theme="theme-indigo-teal"] {
+  .dark[data-theme="theme-indigo-teal"] {
     --primary: 249 59% 38%;
     --accent: 221 100% 84%;
   }
-  [data-theme="theme-warm-orange"] {
+  .dark[data-theme="theme-warm-orange"] {
     --primary: 11 100% 59%;
     --accent: 332 72% 51%;
   }

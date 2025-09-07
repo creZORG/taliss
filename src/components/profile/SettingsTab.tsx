@@ -8,10 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Computer, MoonStar, Sun } from 'lucide-react';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { useTheme } from '../theme/ThemeProvider';
 import { updateUserProfile } from '@/lib/user-service';
@@ -117,47 +114,8 @@ export default function SettingsTab() {
                 <CardDescription>Customize the look and feel of the application.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="space-y-2">
-                    <Label>Appearance</Label>
-                     <RadioGroup
-                        value={theme?.startsWith('theme-') ? 'custom' : theme}
-                        onValueChange={(value) => value !== 'custom' && handleThemeChange(value)}
-                        className="grid grid-cols-3 gap-2"
-                        >
-                        <Label
-                            className={cn(
-                            "flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground cursor-pointer text-center",
-                            theme === 'system' && "border-primary"
-                            )}
-                        >
-                            <RadioGroupItem value="system" id="system" className="sr-only" />
-                            <Computer className="mb-2"/>
-                            System
-                        </Label>
-                        <Label
-                            className={cn(
-                            "flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground cursor-pointer text-center",
-                            theme === 'light' && "border-primary"
-                            )}
-                        >
-                            <RadioGroupItem value="light" id="light" className="sr-only" />
-                             <Sun className="mb-2"/>
-                            Light
-                        </Label>
-                         <Label
-                            className={cn(
-                            "flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-3 hover:bg-accent hover:text-accent-foreground cursor-pointer text-center",
-                            theme === 'dark' && "border-primary"
-                            )}
-                        >
-                             <RadioGroupItem value="dark" id="dark" className="sr-only" />
-                             <MoonStar className="mb-2"/>
-                            Dark
-                        </Label>
-                    </RadioGroup>
-                </div>
                  <div className="space-y-2">
-                    <Label>Custom Themes</Label>
+                    <Label>Custom Color Themes</Label>
                     <div className="grid grid-cols-2 gap-4">
                         {themes.map(t => (
                             <Card 
