@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Post } from '@/lib/types';
-import GasOptimizer from './GasOptimizer';
 import { Gift, Send } from 'lucide-react';
 import { useState } from 'react';
 
@@ -55,9 +54,6 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
               className="min-h-[80px]"
             />
           </div>
-          
-          <GasOptimizer />
-
         </div>
         <DialogFooter>
           <Button type="submit" size="lg" className="w-full" disabled={!amount}>

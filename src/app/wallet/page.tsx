@@ -1,7 +1,7 @@
 
 "use client";
 import { useState } from 'react';
-import { Award, Ban, CheckCircle, ChevronDown, Coins, Gift, Send, ShieldCheck, Star, Swap, Trophy, Wallet } from "lucide-react";
+import { Award, ArrowLeftRight, CheckCircle, ChevronDown, Coins, Gift, Send, ShieldCheck, Star, Trophy, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -95,7 +95,7 @@ export default function WalletPage() {
                             <Send className="mr-2" /> Withdraw
                         </Button>
                         <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE}>
-                            <Swap className="mr-2" /> Swap
+                            <ArrowLeftRight className="mr-2" /> Swap
                         </Button>
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

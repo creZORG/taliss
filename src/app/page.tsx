@@ -32,7 +32,7 @@ export default function Home() {
         </div>
       </main>
       <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
-        <div className="mb-2">© 2025 Mnyama. Powered by Loom Coin.</div>
+        <div className="mb-2">© 2025 Mnyama.</div>
         <Link href="/admin" className="text-xs text-muted-foreground hover:text-primary">Admin Panel</Link>
       </footer>
       {selectedPost && (

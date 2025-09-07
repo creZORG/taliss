@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
   title: 'Mnyama',
-  description: 'A social gifting platform on the blockchain.',
+  description: 'A social gifting platform.',
 };
 
 export default function RootLayout({

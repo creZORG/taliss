@@ -57,7 +57,7 @@ export default function AdminPage() {
         </div>
       </main>
       <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
-        © 2025 Mnyama. Powered by Loom Coin.
+        © 2025 Mnyama.
       </footer>
     </div>
   );

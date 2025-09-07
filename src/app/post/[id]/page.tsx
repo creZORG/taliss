@@ -29,12 +29,12 @@ export default function PostDetailPage() {
       <Header />
       <main className="flex flex-1 flex-col items-center gap-4 p-4 md:gap-8 md:p-8">
         <div className="w-full max-w-xl">
-          <PostCard post={post} onGift={handleOpenGiftDialog} />
+          <PostCard post={post} onGift={handleOpenGiftDialog} isClickable={false} />
           {/* Potential for comments section or related posts */}
         </div>
       </main>
       <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
-        © 2025 Mnyama. Powered by Loom Coin.
+        © 2025 Mnyama.
       </footer>
       {selectedPost && (
         <SendGiftDialog

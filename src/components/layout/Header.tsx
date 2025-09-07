@@ -25,7 +25,6 @@ export default function Header() {
         />
         <div className="flex items-baseline space-x-2">
             <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
-            <span className="text-xs text-accent font-semibold uppercase tracking-wider">Loom Coin</span>
         </div>
       </Link>
       <div className="flex items-center gap-4">
