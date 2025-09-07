@@ -7,6 +7,7 @@ import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { mockPosts } from '@/lib/mock-data';
 import WalletDashboard from '@/components/dashboard/WalletDashboard';
+import Link from 'next/link';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -31,7 +32,8 @@ export default function Home() {
         </div>
       </main>
       <footer className="text-center py-6 px-4 text-gray-600 text-sm border-t border-gray-800 rounded-t-lg">
-        © 2025 Mnyama. Powered by Loom Coin.
+        <div className="mb-2">© 2025 Mnyama. Powered by Loom Coin.</div>
+        <Link href="/admin" className="text-xs text-muted-foreground hover:text-primary">Admin Panel</Link>
       </footer>
       {selectedPost && (
         <SendGiftDialog
