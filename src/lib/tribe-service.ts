@@ -18,7 +18,7 @@ import {
     writeBatch
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getUserProfilesByIds } from './user-service';
-import type { Tribe, TribeMember } from './types';
+import type { Tribe, TribeMember, TribeMemberRole } from './types';
 import { Gem, Leaf, Rocket, Shield, Swords, Users } from 'lucide-react';
 
 export const ICONS: { [key: string]: React.ElementType } = {
@@ -256,7 +256,7 @@ export const getTribeMembers = async (tribeId: string): Promise<(TribeMember & U
 }
 
 
-export const promoteMemberToElder = async (tribeId: string, memberUid: string) => {
+export const promoteMemberToElder = async (tribeId: string, memberUid: string, newRole: 'elder' | 'member') => {
     const memberRef = doc(db, 'tribes', tribeId, 'members', memberUid);
     const tribeRef = doc(db, 'tribes', tribeId);
     await runTransaction(db, async(transaction) => {
@@ -264,7 +264,7 @@ export const promoteMemberToElder = async (tribeId: string, memberUid: string) =
         if (!memberDoc.exists()) {
             throw new Error("Member not found in this tribe.");
         }
-        transaction.update(memberRef, { role: 'elder' });
-        transaction.update(tribeRef, { [`roles.${memberUid}`]: 'elder' });
+        transaction.update(memberRef, { role: newRole });
+        transaction.update(tribeRef, { [`roles.${memberUid}`]: newRole });
     });
 }

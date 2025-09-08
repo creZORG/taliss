@@ -146,15 +146,16 @@ function PromoteButton({ tribeId, memberUid, currentRole }: { tribeId: string, m
         }
     }, [state, toast]);
 
-    const newRole = currentRole === 'member' ? 'elder' : 'member';
+    const isElder = currentRole === 'elder';
+    const newRole = isElder ? 'member' : 'elder';
 
     return (
         <form action={formAction}>
             <input type="hidden" name="tribeId" value={tribeId} />
             <input type="hidden" name="memberUid" value={memberUid} />
             <input type="hidden" name="role" value={newRole} />
-            <Button type="submit" size="sm" variant={currentRole === 'elder' ? 'secondary' : 'outline'}>
-              {currentRole === 'elder' ? 'Demote' : 'Promote to Elder'}
+            <Button type="submit" size="sm" variant={isElder ? 'secondary' : 'outline'} className="w-full">
+              {isElder ? 'Demote' : 'Promote to Elder'}
             </Button>
         </form>
     );
@@ -196,6 +197,7 @@ function MembersTab({ tribeId, isChief }: { tribeId: string, isChief: boolean })
         <Card>
             <CardHeader>
                 <CardTitle>Members</CardTitle>
+                 <CardDescription>The council and members of your tribe. As chief, you can promote members to elders.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {members.map(member => (

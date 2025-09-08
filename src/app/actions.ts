@@ -539,17 +539,21 @@ export async function handleLeaveTribe(prevState: TribeActionState, formData: Fo
 const promoteToElderSchema = z.object({
     tribeId: z.string().min(1),
     memberUid: z.string().min(1),
+    role: z.string(), // 'elder' or 'member'
 });
 
 export async function handlePromoteToElder(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
     const validatedFields = promoteToElderSchema.safeParse(Object.fromEntries(formData.entries()));
     if (!validatedFields.success) {
+        console.log(validatedFields.error);
         return { message: null, error: 'Invalid data provided.' };
     }
     try {
-        await promoteMemberToElder(validatedFields.data.tribeId, validatedFields.data.memberUid);
+        const { tribeId, memberUid, role } = validatedFields.data;
+        const newRole = role === 'elder' ? 'elder' : 'member'; // Sanitize
+        await promoteMemberToElder(tribeId, memberUid, newRole);
         revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
-        return { message: 'Member promoted to Elder!', error: null };
+        return { message: 'Member role updated!', error: null };
     } catch (e: any) {
         console.error(e);
         return { message: null, error: e.message || 'Failed to promote member.' };
