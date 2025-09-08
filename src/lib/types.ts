@@ -1,3 +1,4 @@
+
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -56,6 +57,7 @@ export interface Post {
   tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon' | 'roles'>;
   isPinned?: boolean;
   isArchived?: boolean;
+  threadId?: string; // For linking threaded posts
 }
 
 export interface Transaction {
@@ -178,5 +180,3 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
-
-    

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 
@@ -128,6 +128,35 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
         return { message: 'Post created successfully!', error: null };
     } catch (error) {
         console.error("Error in create post action:", error);
+        return { message: null, error: (error as Error).message || 'An unexpected error occurred.' };
+    }
+}
+
+export async function handleCreateThread(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
+    const rawData = Object.fromEntries(formData.entries());
+    const uid = formData.get('uid') as string;
+
+    if (!uid) {
+        return { message: null, error: 'You must be logged in to create a post.' };
+    }
+    
+    const validatedFields = createPostSchema.safeParse(rawData);
+
+    if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { message: null, error: 'Invalid form data for thread.' };
+    }
+
+    try {
+        await createThread(uid, validatedFields.data);
+
+        revalidatePath('/'); // Revalidate the homepage feed
+        if (validatedFields.data.tribeId) {
+            revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
+        }
+        return { message: 'Thread created successfully!', error: null };
+    } catch (error) {
+        console.error("Error in create thread action:", error);
         return { message: null, error: (error as Error).message || 'An unexpected error occurred.' };
     }
 }

@@ -18,7 +18,8 @@ import {
     arrayRemove,
     where,
     onSnapshot,
-    updateDoc
+    updateDoc,
+    writeBatch
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType, Tribe } from './types';
@@ -49,6 +50,7 @@ type CreatePostData = {
     mediaUrl?: string;
     pollOptions?: string[];
     tribeId?: string;
+    threadId?: string;
 }
 
 // Create a new post
@@ -61,7 +63,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     const characterLimit = profile.isPremium ? 3000 : 300;
 
     if (data.content.length > characterLimit) {
-        throw new Error(`Post content exceeds the character limit of ${characterLimit}.`);
+        throw new Error(`Post content exceeds the character limit of ${characterLimit}. Upgrade to Premium for longer posts.`);
     }
     
     await runTransaction(db, async (transaction) => {
@@ -97,6 +99,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             likes: [],
             tribeId: data.tribeId || null,
             isArchived: false,
+            threadId: data.threadId || null,
         };
 
         if (data.pollOptions && data.pollOptions.length > 0) {
@@ -159,6 +162,7 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
             tribe: tribeData,
             isPinned: postData.isPinned || false,
             isArchived: postData.isArchived || false,
+            threadId: postData.threadId || null,
         } as Post;
     }));
     return posts;
@@ -252,7 +256,7 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
     
     // If the post belongs to a tribe, check for privacy
     if (postData.tribeId) {
-        const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId));
+        const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId)));
         if (tribeRef.exists()) {
             const tribeData = tribeRef.data() as Tribe;
              tribeDataForPost = {
@@ -291,6 +295,7 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
         tribe: tribeDataForPost,
         isPinned: postData.isPinned || false,
         isArchived: postData.isArchived || false,
+        threadId: postData.threadId || null,
     } as Post;
 };
 
@@ -417,3 +422,49 @@ export const archivePost = async (postId: string): Promise<void> => {
     });
 };
 
+// Create a thread from long content
+export const createThread = async (authorUid: string, data: Omit<CreatePostData, 'content' | 'pollOptions'> & { content: string }) => {
+    const content = data.content;
+    const characterLimit = 300; // Standard character limit for each post in a thread
+    const chunks = [];
+    
+    let remainingContent = content;
+    while(remainingContent.length > 0) {
+        let chunk = remainingContent.substring(0, characterLimit);
+        // Try to not cut words in half
+        if (remainingContent.length > characterLimit) {
+            const lastSpace = chunk.lastIndexOf(' ');
+            if (lastSpace > -1) {
+                chunk = chunk.substring(0, lastSpace);
+            }
+        }
+        chunks.push(chunk);
+        remainingContent = remainingContent.substring(chunk.length).trim();
+    }
+    
+    if (chunks.length === 0) {
+        throw new Error("Content is empty.");
+    }
+    
+    const postsCollectionRef = collection(db, 'posts');
+    const batch = writeBatch(db);
+    const mainPostRef = doc(postsCollectionRef);
+    const threadId = mainPostRef.id;
+
+    for (let i = 0; i < chunks.length; i++) {
+        const postRef = i === 0 ? mainPostRef : doc(postsCollectionRef);
+        const postData = {
+            ...data,
+            content: chunks[i] + (chunks.length > 1 ? ` (${i+1}/${chunks.length})` : ''),
+            threadId,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            likeCount: 0,
+            commentCount: 0,
+            likes: [],
+        };
+        batch.set(postRef, postData);
+    }
+    
+    await batch.commit();
+}

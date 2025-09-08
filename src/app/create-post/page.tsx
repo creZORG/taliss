@@ -3,7 +3,7 @@
 
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { handleCreatePost } from '@/app/actions';
+import { handleCreatePost, handleCreateThread } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,8 +37,19 @@ function SubmitButton({ disabled }: { disabled?: boolean }) {
   );
 }
 
+function CreateThreadButton({ disabled }: { disabled?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending || disabled} variant="outline">
+      {pending ? <Loader2 className="animate-spin" /> : null}
+      Create Thread
+    </Button>
+  );
+}
+
 export default function CreatePostPage() {
   const [state, formAction] = useActionState(handleCreatePost, initialState);
+  const [threadState, threadFormAction] = useActionState(handleCreateThread, initialState);
   const { toast } = useToast();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,7 +59,7 @@ export default function CreatePostPage() {
   const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
-  const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
+  const isOverLimit = characterCount > characterLimit;
 
   useEffect(() => {
     if (state.message) {
@@ -67,6 +78,24 @@ export default function CreatePostPage() {
       });
     }
   }, [state, toast, router]);
+  
+   useEffect(() => {
+    if (threadState.message) {
+      toast({
+        title: 'Success!',
+        description: threadState.message,
+      });
+      formRef.current?.reset();
+      router.push('/');
+    }
+    if (threadState.error) {
+       toast({
+        title: 'Error',
+        description: threadState.error,
+        variant: 'destructive',
+      });
+    }
+  }, [threadState, toast, router]);
 
   if(loading) {
     return <div className="flex min-h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div>
@@ -135,7 +164,7 @@ export default function CreatePostPage() {
                                     <Textarea id="content-statement" name="content" placeholder="Make a bold statement..." className="min-h-[300px] text-2xl text-center font-bold p-8 border-2 border-dashed" onChange={handleContentChange} />
                                      <p className={cn(
                                         "text-xs text-muted-foreground text-right",
-                                        isOverLimit && "text-destructive font-bold"
+                                        isOverLimit && !profile?.isPremium && "text-destructive font-bold"
                                       )}>
                                         {characterCount}/{characterLimit}
                                     </p>
@@ -151,7 +180,7 @@ export default function CreatePostPage() {
                                     <Textarea id="content-blog" name="content" placeholder="Tell your story..." className="min-h-[300px]" onChange={handleContentChange} />
                                     <p className={cn(
                                         "text-xs text-muted-foreground text-right",
-                                        isOverLimit && "text-destructive font-bold"
+                                        isOverLimit && !profile?.isPremium && "text-destructive font-bold"
                                       )}>
                                         {characterCount}/{characterLimit} (Supports Markdown)
                                     </p>
@@ -159,13 +188,15 @@ export default function CreatePostPage() {
                             </TabsContent>
                         </div>
                     </Tabs>
-                     {isOverLimit && (
+                     {isOverLimit && !profile?.isPremium && (
                         <Card className="mt-4 border-destructive bg-destructive/10">
                             <CardContent className="p-4 text-center text-sm">
                                 <p className="font-semibold text-destructive-foreground">You've exceeded the {characterLimit} character limit.</p>
                                 <p className="text-muted-foreground mt-1">You can create a threaded post, or get 10x the limit with Premium.</p>
                                 <div className="flex gap-4 justify-center mt-3">
-                                    <Button type="button" variant="outline" onClick={() => toast({ title: "Coming Soon!", description: "Threaded posts are not yet available."})}>Create Thread</Button>
+                                    <Button formAction={threadFormAction} type="submit" variant="outline">
+                                      Create Thread
+                                    </Button>
                                     <Button type="button" onClick={() => setIsPremiumDialogOpen(true)}>
                                         <Sparkles className="mr-2" />
                                         Go Premium
@@ -176,7 +207,7 @@ export default function CreatePostPage() {
                     )}
                     <div className="flex justify-end gap-4 mt-6">
                         <Button variant="outline" type="button" onClick={() => router.back()}>Cancel</Button>
-                        <SubmitButton disabled={isOverLimit} />
+                        <SubmitButton disabled={isOverLimit && !profile?.isPremium} />
                     </div>
               </form>
             </CardContent>
