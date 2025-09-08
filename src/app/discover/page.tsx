@@ -4,18 +4,27 @@
 import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { mockMovements, mockTribes, mockUsers } from '@/lib/mock-data';
+import { mockMovements, mockUsers } from '@/lib/mock-data';
 import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield, PlusCircle, Award } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import type { Movement, Tribe, Post } from '@/lib/types';
+import type { Movement, Tribe } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { UserProfile } from '@/lib/user-service';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
+import { getPublicTribes } from '@/lib/tribe-service';
+import { Loader2 } from 'lucide-react';
 
+const ICONS: { [key: string]: React.ElementType } = {
+  Rocket,
+  Shield,
+  Gem,
+  Leaf,
+  Users,
+};
 
 const topics = [
     { name: '#Crypto', posts: '12.5k' },
@@ -58,8 +67,7 @@ function MovementCard({ movement }: { movement: Movement }) {
 }
 
 function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: UserProfile) => void }) {
-    const { toast } = useToast();
-    const TribeIcon = tribe.icon;
+    const TribeIcon = ICONS[tribe.icon as string] || Rocket;
     
     return (
         <Card className="overflow-hidden">
@@ -75,47 +83,114 @@ function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: 
             <CardContent className="p-4 space-y-4">
                  <div>
                     <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Shield className="text-primary"/> Chief</h4>
-                    <Link href={`/profile/${tribe.chief.username}`} className="flex items-center gap-3 p-2 rounded-md hover:bg-secondary">
-                        <Avatar className="h-10 w-10">
-                            <AvatarImage src={tribe.chief.photoURL}/>
-                            <AvatarFallback>{tribe.chief.displayName?.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <p className="font-semibold">{tribe.chief.displayName}</p>
-                            <p className="text-xs text-muted-foreground">@{tribe.chief.username}</p>
+                    {tribe.chief ? (
+                        <Link href={`/profile/${tribe.chief.username}`} className="flex items-center gap-3 p-2 rounded-md hover:bg-secondary">
+                            <Avatar className="h-10 w-10">
+                                <AvatarImage src={tribe.chief.photoURL}/>
+                                <AvatarFallback>{tribe.chief.displayName?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <p className="font-semibold">{tribe.chief.displayName}</p>
+                                <p className="text-xs text-muted-foreground">@{tribe.chief.username}</p>
+                            </div>
+                        </Link>
+                    ) : (
+                         <div className="flex items-center gap-3 p-2 rounded-md">
+                            <Avatar className="h-10 w-10">
+                                <AvatarFallback>?</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <p className="font-semibold text-muted-foreground">No Chief</p>
+                            </div>
                         </div>
-                    </Link>
-                 </div>
-                 <div>
-                    <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Users /> Leaders</h4>
-                    <div className="grid grid-cols-2 gap-2">
-                        {tribe.leaders.map(leader => (
-                             <Link href={`/profile/${leader.username}`} key={leader.uid}>
-                                <Card className="p-2 text-center hover:bg-secondary">
-                                    <Avatar className="h-10 w-10 mx-auto">
-                                        <AvatarImage src={leader.photoURL}/>
-                                        <AvatarFallback>{leader.displayName?.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <p className="text-xs font-semibold mt-1 truncate">{leader.displayName}</p>
-                                </Card>
-                            </Link>
-                        ))}
-                    </div>
+                    )}
                  </div>
                  <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" className="w-full">View Tribe</Button>
-                    <Button onClick={() => onHailChief(tribe.chief)} className="w-full">
-                        <Award className="mr-2" /> Hail Chief
-                    </Button>
+                    {tribe.chief && (
+                        <Button onClick={() => onHailChief(tribe.chief)} className="w-full">
+                            <Award className="mr-2" /> Hail Chief
+                        </Button>
+                    )}
                  </div>
             </CardContent>
         </Card>
     )
 }
 
+function DiscoverTribesTab({ tribes, onHailChief }: { tribes: Tribe[], onHailChief: (chief: UserProfile) => void }) {
+    if (tribes.length === 0) {
+        return (
+            <div className="text-center py-16 text-muted-foreground">
+                <h3 className="text-xl font-semibold">No Public Tribes Yet</h3>
+                <p>Be the first to create one!</p>
+            </div>
+        );
+    }
+    return (
+        <div className="grid gap-6 md:grid-cols-2">
+            {tribes.map(tribe => (
+                <TribeCard key={tribe.id} tribe={tribe} onHailChief={onHailChief} />
+            ))}
+        </div>
+    )
+}
+
+function MyTribeTab({ publicTribes, onHailChief }: { publicTribes: Tribe[], onHailChief: (chief: UserProfile) => void }) {
+    // For now, assume user is not in a tribe
+    const isInTribe = false;
+
+    if (isInTribe) {
+        // TODO: Show user's tribe content
+        return <div>Your tribe content here</div>
+    }
+
+    return (
+        <div className="space-y-6">
+            <Card className="text-center p-8 border-2 border-dashed">
+                <CardHeader>
+                    <CardTitle className="text-2xl">You are not in a Tribe</CardTitle>
+                    <CardDescription>Join a tribe to see its content, or create your own community.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button size="lg" asChild>
+                        <Link href="/tribes/create"><PlusCircle className="mr-2"/> Create Your Tribe</Link>
+                    </Button>
+                </CardContent>
+            </Card>
+            <div>
+                <h3 className="text-lg font-semibold mb-4">Or Join a Public Tribe</h3>
+                <div className="grid gap-6 md:grid-cols-2">
+                    {publicTribes.slice(0, 2).map(tribe => (
+                         <TribeCard key={tribe.id} tribe={tribe} onHailChief={onHailChief} />
+                    ))}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+
 export default function DiscoverPage() {
     const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
     const [giftingUser, setGiftingUser] = useState<UserProfile | null>(null);
+    const [publicTribes, setPublicTribes] = useState<Tribe[]>([]);
+    const [loadingTribes, setLoadingTribes] = useState(true);
+
+    useEffect(() => {
+        const fetchTribes = async () => {
+            setLoadingTribes(true);
+            try {
+                const tribes = await getPublicTribes();
+                setPublicTribes(tribes);
+            } catch (error) {
+                console.error("Failed to fetch public tribes", error);
+            } finally {
+                setLoadingTribes(false);
+            }
+        }
+        fetchTribes();
+    }, []);
 
     const handleHailChief = (chief: UserProfile) => {
         setGiftingUser(chief);
@@ -169,23 +244,28 @@ export default function DiscoverPage() {
                 </TabsContent>
 
                 <TabsContent value="tribes" className="mt-6">
-                   <div className="space-y-6">
-                        <div className="flex items-center justify-between">
-                            <h2 className="text-2xl font-bold">Tribes</h2>
-                             <Button asChild>
-                                <Link href="/tribes/create">
-                                    <PlusCircle className="mr-2"/>
-                                    Create Tribe
-                                </Link>
-                            </Button>
-                        </div>
-                        <div className="grid gap-6 md:grid-cols-2">
-                            {mockTribes.map(tribe => (
-                                <TribeCard key={tribe.id} tribe={tribe} onHailChief={handleHailChief} />
-                            ))}
-                        </div>
-                   </div>
+                    <Tabs defaultValue="discover" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto">
+                            <TabsTrigger value="my-tribe">My Tribe</TabsTrigger>
+                            <TabsTrigger value="discover">Discover</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="my-tribe" className="mt-6">
+                            {loadingTribes ? (
+                                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin" /></div>
+                            ) : (
+                                <MyTribeTab publicTribes={publicTribes} onHailChief={handleHailChief} />
+                            )}
+                        </TabsContent>
+                        <TabsContent value="discover" className="mt-6">
+                             {loadingTribes ? (
+                                <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin" /></div>
+                            ) : (
+                                <DiscoverTribesTab tribes={publicTribes} onHailChief={handleHailChief} />
+                            )}
+                        </TabsContent>
+                    </Tabs>
                 </TabsContent>
+
                  <TabsContent value="movements" className="mt-6">
                    <div className="grid gap-6 md:grid-cols-2">
                         {mockMovements.map(movement => (
@@ -207,3 +287,5 @@ export default function DiscoverPage() {
     </>
   );
 }
+
+    

@@ -1,13 +1,12 @@
 
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { Loader2, PlusCircle, Globe, Lock } from 'lucide-react';
@@ -16,7 +15,7 @@ import { useRouter } from 'next/navigation';
 import { handleCreateTribe } from '@/app/actions';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { Rocket, Gem, Leaf, Shield, Swords } from 'lucide-react';
+import { Rocket, Gem, Leaf, Shield, Swords, Users } from 'lucide-react';
 
 const icons = [
     { name: 'Rocket', component: Rocket },
@@ -24,6 +23,7 @@ const icons = [
     { name: 'Leaf', component: Leaf },
     { name: 'Shield', component: Shield },
     { name: 'Swords', component: Swords },
+    { name: 'Users', component: Users },
 ];
 
 const initialState = {
@@ -102,7 +102,7 @@ export default function CreateTribePage() {
                 <div className="space-y-4">
                   <Label className="text-base">Tribe Icon</Label>
                   <input type="hidden" name="icon" value={selectedIcon} />
-                  <div className="grid grid-cols-5 gap-4">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-4">
                     {icons.map((icon) => {
                         const IconComponent = icon.component;
                         return (

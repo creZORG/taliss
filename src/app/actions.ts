@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
+import { createTribe } from '@/lib/tribe-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -462,17 +463,21 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
     const validatedFields = createTribeSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
-        console.error(validatedFields.error.flatten().fieldErrors);
-        return { message: null, error: 'Invalid form data.' };
+        const errors = validatedFields.error.flatten().fieldErrors;
+        const errorMessage = Object.values(errors).flat().join(', ');
+        return { message: null, error: errorMessage || 'Invalid form data.' };
     }
     
     try {
-        // TODO: Implement tribe creation logic in a tribe-service.ts file
-        // For now, we'll just simulate a success response
-        console.log("Creating tribe with data:", validatedFields.data);
-        await new Promise(res => setTimeout(res, 1000));
+        await createTribe({
+            chiefUid: uid,
+            name: validatedFields.data.name,
+            icon: validatedFields.data.icon,
+            privacy: validatedFields.data.privacy,
+        });
         
         revalidatePath('/discover');
+        revalidatePath('/tribes/create'); // Revalidate to clear form potentially
         return { message: `Tribe '${validatedFields.data.name}' created successfully!`, error: null };
 
     } catch (error: any) {
