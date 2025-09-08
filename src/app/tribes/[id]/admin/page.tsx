@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import { getTribeById, getTribeMembers } from '@/lib/tribe-service';
 import type { Tribe, TribeMember, TribeMemberRole } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion } from 'lucide-react';
+import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion, Crown } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -47,32 +47,109 @@ function PromoteButton({ tribeId, member, currentRole }: { tribeId: string, memb
             <input type="hidden" name="memberUid" value={member.uid} />
             <input type="hidden" name="role" value={newRole} />
             <Button type="submit" size="sm" variant={isElder ? 'secondary' : 'outline'}>
-              {isElder ? 'Demote' : 'Promote'}
+              {isElder ? 'Demote' : 'Promote to Elder'}
             </Button>
         </form>
     );
 }
 
-function MemberManagement({ tribeId }: { tribeId: string }) {
-    const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
-    const [loading, setLoading] = useState(true);
-    const { user: currentUser } = useUser();
-    
-    useEffect(() => {
-        const fetchMembers = async () => {
-            setLoading(true);
-            try {
-                const profiles = await getTribeMembers(tribeId);
-                setMembers(profiles);
-            } catch (error) {
-                console.error("Failed to fetch members", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchMembers();
-    }, [tribeId]);
+function CouncilManagement({ tribeId, members }: { tribeId: string, members: (TribeMember & UserProfile)[] }) {
+    const chief = members.find(m => m.role === 'leader');
+    const elders = members.filter(m => m.role === 'elder');
+    const regularMembers = members.filter(m => m.role !== 'leader' && m.role !== 'elder');
 
+    return (
+        <div className="grid md:grid-cols-3 gap-6">
+            <div className="md:col-span-2 space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Appoint Elders</CardTitle>
+                        <CardDescription>Promote trusted members to help you manage the tribe.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Member</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {regularMembers.map(member => (
+                                    <TableRow key={member.uid}>
+                                        <TableCell>
+                                            <Link href={`/profile/${member.username}`} className="flex items-center gap-4 group">
+                                                <Avatar>
+                                                    <AvatarImage src={member.photoURL} />
+                                                    <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <p className="font-semibold group-hover:underline">{member.displayName}</p>
+                                                    <p className="text-xs text-muted-foreground">@{member.username}</p>
+                                                </div>
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <PromoteButton tribeId={tribeId} member={member} currentRole={member.role} />
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                         {regularMembers.length === 0 && (
+                            <p className="text-muted-foreground text-center py-4">No members to promote.</p>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+            <div className="space-y-6">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Current Council</CardTitle>
+                         <CardDescription>The leaders of your tribe.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {chief && (
+                             <div className="flex items-center justify-between p-2 rounded-md bg-secondary">
+                                <Link href={`/profile/${chief.username}`} className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage src={chief.photoURL} />
+                                        <AvatarFallback>{chief.displayName?.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{chief.displayName}</p>
+                                        <p className="text-xs text-muted-foreground">@{chief.username}</p>
+                                    </div>
+                                </Link>
+                                <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />Leader</Badge>
+                            </div>
+                        )}
+                        {elders.map(elder => (
+                            <div key={elder.uid} className="flex items-center justify-between p-2 rounded-md bg-secondary">
+                                <Link href={`/profile/${elder.username}`} className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage src={elder.photoURL} />
+                                        <AvatarFallback>{elder.displayName?.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{elder.displayName}</p>
+                                        <p className="text-xs text-muted-foreground">@{elder.username}</p>
+                                    </div>
+                                </Link>
+                                <PromoteButton tribeId={tribeId} member={elder} currentRole={elder.role} />
+                            </div>
+                        ))}
+                         {elders.length === 0 && (
+                            <p className="text-muted-foreground text-center py-4">No elders appointed yet.</p>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    );
+}
+
+function MemberManagement({ tribeId, members }: { tribeId: string, members: (TribeMember & UserProfile)[] }) {
     const getRoleBadge = (role: TribeMemberRole) => {
         switch(role) {
             case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary">Leader</Badge>;
@@ -85,15 +162,12 @@ function MemberManagement({ tribeId }: { tribeId: string }) {
         return (member.stats?.postCount || 0) * 5 + (member.stats?.likeCount || 0);
     }
 
-    if (loading) {
-        return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
-    }
 
     return (
          <Card>
             <CardHeader>
                 <CardTitle>Member Management</CardTitle>
-                 <CardDescription>Promote trusted members to Elders or demote them. Only the Chief can perform these actions.</CardDescription>
+                 <CardDescription>View all members of your tribe.</CardDescription>
             </CardHeader>
             <CardContent>
                 <Table>
@@ -256,18 +330,10 @@ export default function TribeAdminPage() {
                             </Card>
                         </TabsContent>
                          <TabsContent value="members" className="mt-6">
-                            <MemberManagement tribeId={tribe.id} />
+                            {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <MemberManagement tribeId={tribe.id} members={members} />}
                         </TabsContent>
                         <TabsContent value="council" className="mt-6">
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle>Council of Elders</CardTitle>
-                                    <CardDescription>This is where tribe governance happens. Features like voting and proposals are coming soon.</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-muted-foreground">Council features are in development.</p>
-                                </CardContent>
-                            </Card>
+                             {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <CouncilManagement tribeId={tribe.id} members={members} />}
                         </TabsContent>
                         <TabsContent value="treasury" className="mt-6">
                              <Card>

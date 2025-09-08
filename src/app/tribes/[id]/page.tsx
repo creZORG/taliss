@@ -124,6 +124,75 @@ function TribeNotFound() {
     )
 }
 
+function CouncilTab({ members }: { members: (TribeMember & UserProfile)[] }) {
+    const chief = members.find(m => m.role === 'leader');
+    const elders = members.filter(m => m.role === 'elder');
+    
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Council of Elders</CardTitle>
+                <CardDescription>The leadership of the tribe, responsible for governance.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 {chief && (
+                    <Card className="bg-primary/10 border-primary/20">
+                        <CardHeader>
+                            <CardTitle className="text-lg flex items-center gap-2">
+                                <Crown className="text-primary"/>
+                                The Chief
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                             <Link href={`/profile/${chief.username}`} className="flex items-center gap-4 group">
+                                <Avatar className="h-16 w-16">
+                                    <AvatarImage src={chief.photoURL} />
+                                    <AvatarFallback>{chief.displayName?.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="text-xl font-bold group-hover:underline">{chief.displayName}</p>
+                                    <p className="text-sm text-muted-foreground">@{chief.username}</p>
+                                </div>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                 )}
+                 
+                 {elders.length > 0 && (
+                    <Card>
+                         <CardHeader>
+                            <CardTitle className="text-lg flex items-center gap-2">
+                                <Shield className="text-amber-500"/>
+                                The Elders
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             {elders.map(elder => (
+                                 <Link href={`/profile/${elder.username}`} key={elder.uid} className="flex items-center gap-3 p-3 rounded-md bg-secondary hover:bg-secondary/80">
+                                    <Avatar>
+                                        <AvatarImage src={elder.photoURL} />
+                                        <AvatarFallback>{elder.displayName?.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{elder.displayName}</p>
+                                        <p className="text-xs text-muted-foreground">@{elder.username}</p>
+                                    </div>
+                                </Link>
+                             ))}
+                        </CardContent>
+                    </Card>
+                 )}
+
+                 {elders.length === 0 && (
+                     <div className="text-center py-8 text-muted-foreground">
+                        This tribe has not appointed any elders yet.
+                    </div>
+                 )}
+            </CardContent>
+        </Card>
+    );
+}
+
 export default function TribePage() {
     const { id } = useParams();
     const tribeId = Array.isArray(id) ? id[0] : id;
@@ -294,8 +363,9 @@ export default function TribePage() {
                                 )}
                             </TabsContent>
                             
-                             {/* Placeholder for other tabs */}
-                            <TabsContent value="council"><div className="text-center py-16 text-muted-foreground">Council features coming soon.</div></TabsContent>
+                            <TabsContent value="council">
+                                {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <CouncilTab members={members} />}
+                            </TabsContent>
                             <TabsContent value="announcements"><div className="text-center py-16 text-muted-foreground"><Megaphone className="mx-auto h-12 w-12 mb-4" />Announcements from the Chief and Elders will appear here. This feature is coming soon.</div></TabsContent>
                             <TabsContent value="events"><div className="text-center py-16 text-muted-foreground">Events features coming soon.</div></TabsContent>
                             <TabsContent value="alliances"><div className="text-center py-16 text-muted-foreground">Alliances features coming soon.</div></TabsContent>
