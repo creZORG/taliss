@@ -36,7 +36,7 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     const newTribeId = await runTransaction(db, async (transaction) => {
         // 1. Check if a tribe with the same name already exists
         const nameQuery = query(tribesRef, where('name', '==', tribeName));
-        const nameQuerySnapshot = await transaction.get(nameQuery);
+        const nameQuerySnapshot = await getDocs(nameQuery);
         if (!nameQuerySnapshot.empty) {
             throw new Error(`A tribe with the name "${tribeName}" already exists.`);
         }
@@ -59,7 +59,11 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
         const userRef = doc(db, 'users', data.chiefUid);
         const userDoc = await transaction.get(userRef);
 
-        const userData = userDoc.data() || {};
+        if (!userDoc.exists()) {
+            throw new Error("User document not found. Cannot assign tribe to user.");
+        }
+
+        const userData = userDoc.data();
         
         transaction.update(userRef, { 
             tribe: { 
