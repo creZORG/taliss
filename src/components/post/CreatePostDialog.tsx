@@ -4,7 +4,7 @@
 
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { handleCreatePost } from '@/app/actions';
+import { handleCreatePost, handleCreateThread } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -103,6 +103,7 @@ const PollCreator = ({ onCharacterChange }: { onCharacterChange: (length: number
 
 export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDialogProps) {
   const [state, formAction] = useActionState(handleCreatePost, initialState);
+  const [threadState, threadFormAction] = useActionState(handleCreateThread, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [activeTab, setActiveTab] = useState<PostType>('text');
@@ -118,27 +119,34 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const isPostEmpty = characterCount === 0;
   const canPostToTribe = !!profile?.tribe;
 
+  const handleSuccessfulSubmit = (message: string | null) => {
+    if (!message) return;
+    toast({
+      title: 'Success!',
+      description: message,
+    });
+    formRef.current?.reset();
+    setShowPoll(false);
+    setShowMediaInput(false);
+    setCharacterCount(0);
+    setPostToTribe(false);
+    onOpenChange(false); // Close dialog on success
+  }
+
   useEffect(() => {
-    if (state.message) {
-      toast({
-        title: 'Success!',
-        description: state.message,
-      });
-      formRef.current?.reset();
-      setShowPoll(false);
-      setShowMediaInput(false);
-      setCharacterCount(0);
-      setPostToTribe(false);
-      onOpenChange(false); // Close dialog on success
-    }
+    handleSuccessfulSubmit(state.message);
     if (state.error) {
-       toast({
-        title: 'Error',
-        description: state.error,
-        variant: 'destructive',
-      });
+       toast({ title: 'Error', description: state.error, variant: 'destructive' });
     }
-  }, [state, toast, onOpenChange]);
+  }, [state]);
+
+  useEffect(() => {
+    handleSuccessfulSubmit(threadState.message);
+    if (threadState.error) {
+       toast({ title: 'Error', description: threadState.error, variant: 'destructive' });
+    }
+  }, [threadState]);
+
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
@@ -221,7 +229,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                             <p className="font-semibold text-destructive-foreground">You've exceeded the {characterLimit} character limit.</p>
                             <p className="text-muted-foreground mt-1">You can create a threaded post, or get 10x the limit with Premium.</p>
                             <div className="flex gap-4 justify-center mt-3">
-                                <Button type="button" variant="outline" onClick={() => toast({ title: "Coming Soon!", description: "Threaded posts are not yet available."})}>Create Thread</Button>
+                                <Button formAction={threadFormAction} type="submit" variant="outline">Create Thread</Button>
                                 <Button type="button" onClick={() => setIsPremiumDialogOpen(true)}>
                                     <Sparkles className="mr-2" />
                                     Go Premium
