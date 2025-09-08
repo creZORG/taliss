@@ -64,6 +64,17 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     }
     
     await runTransaction(db, async (transaction) => {
+        let memberRef;
+        let memberDoc;
+
+        // --- READ PHASE ---
+        // If it's a tribe post, read the member document first.
+        if (data.tribeId) {
+            memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
+            memberDoc = await transaction.get(memberRef);
+        }
+
+        // --- WRITE PHASE ---
         const postsCollectionRef = collection(db, 'posts');
         
         // Automatically detect link in content
@@ -83,7 +94,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             linkUrl: linkUrl || null,
             mediaUrl: data.mediaUrl || null,
             likes: [],
-            tribeId: data.tribeId || null, // Associate post with user's tribe
+            tribeId: data.tribeId || null,
             isArchived: false,
         };
 
@@ -100,14 +111,10 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         transaction.set(newPostRef, postData);
 
         // If it's a tribe post, update the member's stats
-        if (data.tribeId) {
-            const memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
-            const memberDoc = await transaction.get(memberRef);
-            if(memberDoc.exists()){
-                transaction.update(memberRef, {
-                    'stats.postCount': increment(1)
-                });
-            }
+        if (data.tribeId && memberRef && memberDoc?.exists()) {
+            transaction.update(memberRef, {
+                'stats.postCount': increment(1)
+            });
         }
     });
 };
