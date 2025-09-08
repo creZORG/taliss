@@ -3,7 +3,7 @@
 'use client';
 
 import { useEffect, useState, useActionState } from 'react';
-import { notFound, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import { getTribeById, ICONS } from '@/lib/tribe-service';
 import type { Tribe, Post } from '@/lib/types';
@@ -29,7 +29,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import { Label } from '@/components/ui/label';
 
 
 function TribeHeader({ tribe }: { tribe: Tribe }) {
@@ -232,6 +233,26 @@ function LeaderboardTab({ tribe }: { tribe: Tribe }) {
     );
 }
 
+function TribeNotFound() {
+    return (
+        <div className="flex min-h-screen w-full flex-col bg-background">
+            <Header />
+            <main className="flex flex-1 flex-col items-center justify-center bg-background px-4 text-center">
+                <div className="flex flex-col items-center gap-4">
+                    <ShieldQuestion className="h-24 w-24 text-primary" />
+                    <h2 className="text-2xl font-semibold">Tribe Not Found</h2>
+                    <p className="max-w-md text-muted-foreground">
+                        Sorry, we couldn't find this tribe. It may have been disbanded or the link is incorrect.
+                    </p>
+                    <Button asChild className="mt-4">
+                        <Link href="/discover">Discover Other Tribes</Link>
+                    </Button>
+                </div>
+            </main>
+        </div>
+    )
+}
+
 
 export default function TribePage() {
     const { id } = useParams();
@@ -239,28 +260,34 @@ export default function TribePage() {
     const { user, loading: userLoading } = useUser();
     
     const [tribe, setTribe] = useState<Tribe | null>(null);
+    const [tribeExists, setTribeExists] = useState<boolean | null>(null);
     const [tribePosts, setTribePosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingPosts, setLoadingPosts] = useState(true);
 
     useEffect(() => {
-        if (!tribeId) return;
+        if (!tribeId) {
+            setLoading(false);
+            setTribeExists(false);
+            return;
+        };
 
         const fetchTribeData = async () => {
             setLoading(true);
             setLoadingPosts(true);
             try {
                 const fetchedTribe = await getTribeById(tribeId);
-                setTribe(fetchedTribe);
-                
                 if (fetchedTribe) {
+                    setTribe(fetchedTribe);
+                    setTribeExists(true);
                     const posts = await getPostsByTribe(fetchedTribe.id);
                     setTribePosts(posts);
+                } else {
+                    setTribeExists(false);
                 }
-
             } catch (error) {
                 console.error("Failed to fetch tribe", error);
-                setTribe(null);
+                setTribeExists(false);
             } finally {
                 setLoading(false);
                 setLoadingPosts(false);
@@ -277,8 +304,8 @@ export default function TribePage() {
         );
     }
     
-    if (!tribe) {
-        notFound();
+    if (tribeExists === false || !tribe) {
+        return <TribeNotFound />;
     }
     
     const isChief = user?.uid === tribe.chief?.uid;

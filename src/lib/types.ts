@@ -97,16 +97,16 @@ export interface Tribe {
     name: string;
     description: string;
     category: string;
-    icon: React.ElementType | string;
+    icon: string;
     totemIcon?: string;
-    privacy?: 'public' | 'private';
-    chiefUid?: string;
-    chief?: UserProfile;
+    privacy: 'public' | 'private';
+    chiefUid: string;
+    chief: UserProfile | null;
     leaders?: UserProfile[];
-    members?: string[];
-    memberCount?: number;
-    roles?: { [key: string]: TribeMemberRole };
-    createdAt?: Timestamp;
+    members: string[];
+    memberCount: number;
+    roles: { [key: string]: TribeMemberRole };
+    createdAt: Timestamp;
 }
 
 

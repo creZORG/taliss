@@ -15,6 +15,7 @@ import {
     arrayUnion,
     updateDoc,
     arrayRemove,
+    Timestamp,
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile } from './user-service';
 import type { Tribe } from './types';
@@ -49,7 +50,7 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     if (tribeName.length < 3) {
         throw new Error("Tribe name must be at least 3 characters.")
     }
-    const tribeNameId = tribeName.toLowerCase(); // Use a consistent ID for uniqueness check
+    const tribeNameId = tribeName.toLowerCase().replace(/\s+/g, '-');
 
     // Document reference for the uniqueness check
     const uniqueNameRef = doc(db, 'tribeNames', tribeNameId);
@@ -84,7 +85,7 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
             icon: data.icon,
             privacy: data.privacy,
             memberCount: 1,
-            createdAt: serverTimestamp(),
+            createdAt: serverTimestamp() as Timestamp,
             members: [data.chiefUid],
             roles: { [data.chiefUid]: 'leader' },
         };
@@ -116,7 +117,7 @@ export const joinTribe = async (userId: string, tribeId: string) => {
     if (!tribeDoc.exists()) {
         throw new Error("Tribe not found.");
     }
-    const tribeData = tribeDoc.data() as Omit<Tribe, 'id'>;
+    const tribeData = tribeDoc.data() as Omit<Tribe, 'id' | 'chief'>;
 
     await runTransaction(db, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -169,8 +170,12 @@ export const leaveTribe = async (userId: string, tribeId: string) => {
         transaction.update(tribeRef, {
             members: arrayRemove(userId),
             memberCount: increment(-1),
-            [`roles.${userId}`]: undefined, // Using undefined to delete the field
         });
+        
+        const rolesUpdate: { [key: string]: any } = {};
+        rolesUpdate[`roles.${userId}`] = undefined;
+        transaction.update(tribeRef, rolesUpdate);
+
 
         // Remove tribe info from user's profile
         transaction.update(userRef, {
@@ -198,13 +203,8 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
 
             return {
                 id: docSnap.id,
-                name: data.name,
-                icon: data.icon,
+                ...data,
                 chief: chief, // Already handles null if chief not found
-                privacy: data.privacy,
-                memberCount: data.memberCount || 0,
-                description: data.description,
-                category: data.category,
             } as Tribe
         })
     );
@@ -224,15 +224,9 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
 
         return {
             id: docSnap.id,
-            name: data.name,
-            description: data.description,
-            category: data.category,
-            icon: data.icon,
-            totemIcon: data.totemIcon,
-            privacy: data.privacy,
+            ...data,
             chief: chief, 
             leaders: [], // Placeholder for now
-            memberCount: data.memberCount,
             members: data.members || [],
             roles: data.roles || {},
         } as Tribe;
