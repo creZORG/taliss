@@ -47,6 +47,7 @@ type CreatePostData = {
     linkUrl?: string;
     mediaUrl?: string;
     pollOptions?: string[];
+    tribeId?: string;
 }
 
 // Create a new post
@@ -81,7 +82,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         linkUrl: linkUrl || null,
         mediaUrl: data.mediaUrl || null,
         likes: [],
-        tribeId: profile.tribe?.id || null, // Associate post with user's tribe
+        tribeId: data.tribeId || null, // Associate post with user's tribe
     };
 
     if (data.pollOptions && data.pollOptions.length > 0) {

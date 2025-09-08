@@ -1,4 +1,5 @@
 
+
 import type { Comment as CommentType } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
@@ -74,7 +75,7 @@ function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: 
 function CommentItem({ comment, postId }: { comment: CommentType & { children?: CommentType[] }, postId: string }) {
   const { toast } = useToast();
   const { user } = useUser();
-  const isPremium = comment.author.isPremium;
+  const isPremium = comment.author.isPremium; // Placeholder for Elder role
   const [showReplyForm, setShowReplyForm] = useState(false);
 
   // --- Optimistic Like State ---
@@ -134,7 +135,7 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
         </Link>
         <Card className={cn(
             "flex-1",
-            isPremium ? "bg-primary/5 border-primary/20" : "bg-secondary/50"
+            isPremium ? "bg-primary/5 border-primary/20 shadow-neon-primary shadow-sm" : "bg-secondary/50"
         )}>
             <CardContent className="p-3">
             <div className="flex items-center justify-between mb-1">
@@ -147,7 +148,7 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
                     {isPremium && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full">
                             <Sparkles className="h-3 w-3" />
-                            <span>Premium</span>
+                            <span>Elder</span>
                         </div>
                     )}
                 </div>

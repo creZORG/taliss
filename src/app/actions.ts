@@ -97,6 +97,7 @@ const createPostSchema = z.object({
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
   'pollOptions[]': z.array(z.string()).optional(),
+  tribeId: z.string().optional(),
 });
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
@@ -123,6 +124,9 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
         await createPost(validatedFields.data.uid, postData);
 
         revalidatePath('/'); // Revalidate the homepage feed
+        if (postData.tribeId) {
+            revalidatePath(`/tribes/${postData.tribeId}`);
+        }
         return { message: 'Post created successfully!', error: null };
     } catch (error) {
         console.error("Error in create post action:", error);

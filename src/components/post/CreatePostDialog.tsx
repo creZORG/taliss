@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useActionState } from 'react';
@@ -7,7 +8,7 @@ import { handleCreatePost } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon, Users } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -18,6 +19,7 @@ import type { PostType } from '@/lib/types';
 import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '../ui/card';
+import { Switch } from '../ui/switch';
 
 
 const initialState = {
@@ -109,10 +111,12 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const [showPoll, setShowPoll] = useState(false);
   const [showMediaInput, setShowMediaInput] = useState(false);
   const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
+  const [postToTribe, setPostToTribe] = useState(false);
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
   const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
   const isPostEmpty = characterCount === 0;
+  const canPostToTribe = !!profile?.tribe;
 
   useEffect(() => {
     if (state.message) {
@@ -124,6 +128,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
       setShowPoll(false);
       setShowMediaInput(false);
       setCharacterCount(0);
+      setPostToTribe(false);
       onOpenChange(false); // Close dialog on success
     }
     if (state.error) {
@@ -143,6 +148,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
         setShowMediaInput(false);
         setCharacterCount(0);
         setActiveTab('text');
+        setPostToTribe(false);
     }
     onOpenChange(open);
   }
@@ -158,6 +164,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
             <div className="py-4">
                 <input type="hidden" name="uid" value={user?.uid || ''} />
                 <input type="hidden" name="type" value={activeTab} />
+                {postToTribe && <input type="hidden" name="tribeId" value={profile?.tribe?.id || ''} />}
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-3 mb-4">
                         <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
@@ -243,6 +250,13 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                         {characterCount}/{characterLimit}
                     </p>
                 </div>
+                 {canPostToTribe && (
+                    <div className="flex items-center space-x-2 mt-4 border-t pt-4">
+                        <Users className="h-5 w-5 text-muted-foreground" />
+                        <Label htmlFor="post-to-tribe" className="flex-1">Post to your tribe ({profile?.tribe?.name})</Label>
+                        <Switch id="post-to-tribe" checked={postToTribe} onCheckedChange={setPostToTribe} />
+                    </div>
+                )}
             </div>
             <DialogFooter className="mt-4">
                 <Button variant="outline" type="button" onClick={() => handleOpenChange(false)}>Cancel</Button>
