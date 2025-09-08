@@ -63,8 +63,6 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     await runTransaction(db, async (transaction) => {
         const postsCollectionRef = collection(db, 'posts');
         const newPostRef = doc(postsCollectionRef);
-
-        // --- ALL READS MUST HAPPEN FIRST ---
         let memberDoc;
         let memberRef;
         if (data.tribeId) {
@@ -72,7 +70,6 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             memberDoc = await transaction.get(memberRef);
         }
 
-        // --- ALL WRITES HAPPEN AFTER READS ---
         const characterLimit = profile.isPremium ? 3000 : 300;
         if (data.type !== 'blog' && data.content.length > characterLimit) {
             throw new Error(`Post content exceeds the character limit of ${characterLimit}. Create a thread or upgrade to Premium for longer posts.`);
@@ -125,8 +122,8 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
 // Generic post fetching function
 const fetchPosts = async (q: any): Promise<Post[]> => {
     const querySnapshot = await getDocs(q);
-    const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
-        const postData = doc.data();
+    const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (postDoc) => {
+        const postData = postDoc.data();
         const author = await getAuthorForPost(postData.authorUid);
 
         let tribeData: Post['tribe'] | undefined;
@@ -145,7 +142,7 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
         }
         
         return {
-            id: doc.id,
+            id: postDoc.id,
             author,
             type: postData.type || 'text',
             content: postData.content,
