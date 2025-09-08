@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 
 
-function TribeHeader({ tribe }: { tribe: Tribe }) {
+function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: boolean }) {
     const { user } = useUser();
     const isMember = user && tribe.members?.includes(user.uid);
     const { toast } = useToast();
@@ -72,6 +72,13 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
                         </div>
                     </div>
                     <div className="flex gap-2">
+                        {isChiefOrElder && (
+                            <Button asChild>
+                                <Link href={`/tribes/${tribe.id}/admin`}>
+                                    <Shield className="mr-2"/> Admin Panel
+                                </Link>
+                            </Button>
+                        )}
                         {isMember && user ? (
                              <form action={leaveAction}>
                                 <input type="hidden" name="uid" value={user.uid} />
@@ -89,146 +96,6 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
                 </div>
             </div>
         </div>
-    )
-}
-
-function AdminControls({ tribe }: { tribe: Tribe }) {
-    const { toast } = useToast();
-    
-    const handleAction = (actionName: string) => {
-        toast({
-            title: "Coming Soon!",
-            description: `${actionName} functionality is under development.`,
-        });
-    }
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                    <Settings />
-                    Admin Controls
-                </CardTitle>
-                <CardDescription>Manage your tribe's settings and members.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                 <Button variant="outline" onClick={() => handleAction('Change Icon')}>Change Icon</Button>
-                 <Button variant="outline" onClick={() => handleAction('Change Privacy')}>Change Privacy</Button>
-                 <div className="space-y-2">
-                    <Label>Tribe Totem</Label>
-                    <Select defaultValue={tribe.totemIcon || ''} onValueChange={(value) => handleAction('Set Totem')}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a totem" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {Object.keys(ICONS).map(iconName => (
-                                <SelectItem key={iconName} value={iconName}>{iconName}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                 </div>
-                 <Button variant="destructive" onClick={() => handleAction('Disband Tribe')}>Disband Tribe</Button>
-            </CardContent>
-        </Card>
-    );
-}
-
-function PromoteButton({ tribeId, memberUid, currentRole }: { tribeId: string, memberUid: string, currentRole: TribeMemberRole }) {
-    const { toast } = useToast();
-    const [state, formAction] = useActionState(handlePromoteToElder, { message: null, error: null });
-
-    useEffect(() => {
-        if (state.error) {
-            toast({ title: 'Error', description: state.error, variant: 'destructive' });
-        }
-        if (state.message) {
-            toast({ title: 'Success!', description: state.message });
-        }
-    }, [state, toast]);
-
-    const isElder = currentRole === 'elder';
-    const newRole = isElder ? 'member' : 'elder';
-
-    return (
-        <form action={formAction}>
-            <input type="hidden" name="tribeId" value={tribeId} />
-            <input type="hidden" name="memberUid" value={memberUid} />
-            <input type="hidden" name="role" value={newRole} />
-            <Button type="submit" size="sm" variant={isElder ? 'secondary' : 'outline'} className="w-full">
-              {isElder ? 'Demote' : 'Promote to Elder'}
-            </Button>
-        </form>
-    );
-}
-
-function MembersTab({ tribeId, isChief }: { tribeId: string, isChief: boolean }) {
-    const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchMembers = async () => {
-            setLoading(true);
-            try {
-                const profiles = await getTribeMembers(tribeId);
-                setMembers(profiles);
-            } catch (error) {
-                console.error("Failed to fetch members", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchMembers();
-    }, [tribeId]);
-
-    const getRoleBadge = (role: TribeMemberRole) => {
-        switch(role) {
-            case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />{role}</Badge>;
-            case 'elder': return <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80"><Shield className="h-3 w-3 mr-1" />{role}</Badge>;
-            case 'member': return <Badge variant="secondary">{role}</Badge>;
-            default: return <Badge variant="outline">{role}</Badge>
-        }
-    }
-
-    if (loading) {
-        return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
-    }
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Members</CardTitle>
-                 <CardDescription>The council and members of your tribe. As chief, you can promote members to elders.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {members.map(member => (
-                    <Card key={member.uid}>
-                        <CardContent className="p-4 flex flex-col gap-4">
-                            <div className="flex items-center gap-4">
-                                <Link href={`/profile/${member.username}`}>
-                                    <Avatar>
-                                        <AvatarImage src={member.photoURL} />
-                                        <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                </Link>
-                                <div className="flex-1">
-                                    <Link href={`/profile/${member.username}`}>
-                                        <p className="font-semibold hover:underline">{member.displayName}</p>
-                                    </Link>
-                                    <p className="text-xs text-muted-foreground">@{member.username}</p>
-                                </div>
-                            </div>
-                             <div className="flex items-center justify-between text-xs">
-                                <Badge variant="outline">{member.level}</Badge>
-                                {getRoleBadge(member.role)}
-                            </div>
-                            {isChief && member.role !== 'leader' && (
-                                <PromoteButton tribeId={tribeId} memberUid={member.uid} currentRole={member.role} />
-                            )}
-                        </CardContent>
-                    </Card>
-                ))}
-            </CardContent>
-        </Card>
     )
 }
 
@@ -357,16 +224,15 @@ export default function TribePage() {
         return <TribeNotFound />;
     }
     
-    const isChief = user?.uid === tribe.chief?.uid;
     const userRole = tribe.roles[user?.uid ?? ''];
+    const isChiefOrElder = userRole === 'leader' || userRole === 'elder';
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
             <Header />
             <main className="flex-1">
-                <TribeHeader tribe={tribe} />
+                <TribeHeader tribe={tribe} isChiefOrElder={isChiefOrElder} />
                 <div className="mx-auto max-w-4xl py-8 px-4 space-y-8">
-                   {isChief && <AdminControls tribe={tribe} />}
 
                    <TreasuryCard tribe={tribe} />
 
@@ -393,7 +259,48 @@ export default function TribePage() {
                             )}
                         </TabsContent>
                         <TabsContent value="members" className="mt-6">
-                            <MembersTab tribeId={tribe.id} isChief={isChief} />
+                           <Card>
+                                <CardHeader>
+                                    <CardTitle>Members</CardTitle>
+                                    <CardDescription>The council and members of your tribe.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                     {members.map(member => {
+                                        const getRoleBadge = (role: TribeMemberRole) => {
+                                            switch(role) {
+                                                case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />{role}</Badge>;
+                                                case 'elder': return <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80"><Shield className="h-3 w-3 mr-1" />{role}</Badge>;
+                                                case 'member': return <Badge variant="secondary">{role}</Badge>;
+                                                default: return <Badge variant="outline">{role}</Badge>
+                                            }
+                                        }
+                                        return (
+                                            <Card key={member.uid}>
+                                                <CardContent className="p-4 flex flex-col gap-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <Link href={`/profile/${member.username}`}>
+                                                            <Avatar>
+                                                                <AvatarImage src={member.photoURL} />
+                                                                <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
+                                                            </Avatar>
+                                                        </Link>
+                                                        <div className="flex-1">
+                                                            <Link href={`/profile/${member.username}`}>
+                                                                <p className="font-semibold hover:underline">{member.displayName}</p>
+                                                            </Link>
+                                                            <p className="text-xs text-muted-foreground">@{member.username}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs">
+                                                        <Badge variant="outline">{member.level}</Badge>
+                                                        {getRoleBadge(member.role)}
+                                                    </div>
+                                                </CardContent>
+                                            </Card>
+                                        )
+                                    })}
+                                </CardContent>
+                            </Card>
                         </TabsContent>
                          <TabsContent value="leaderboard" className="mt-6">
                             <TribeLeaderboard members={members} chief={tribe.chief} />
@@ -416,5 +323,3 @@ export default function TribePage() {
         </div>
     );
 }
-
-    
