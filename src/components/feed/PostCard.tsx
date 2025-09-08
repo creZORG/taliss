@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ICONS } from '@/lib/tribe-service';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 
 interface PostCardProps {
@@ -91,7 +92,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         startTransition(() => {
             // Optimistic update
             setOptimisticLiked(prev => !prev);
-            setOptimisticLikeCount(prev => optimisticLiked ? prev - 1 : prev + 1);
+            setOptimisticLikeCount(prev => optimisticLiked ? prev - 1 : prev - 1);
 
             const formData = new FormData(e.currentTarget);
             likeAction(formData);
@@ -199,24 +200,71 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   );
 
   const PollContent = () => {
-    if (!post.pollOptions) return null;
-    const totalVotes = post.pollOptions.reduce((acc, option) => acc + (option.votes || 0), 0);
+    const [selectedOption, setSelectedOption] = useState<string | null>(null);
+    const [voted, setVoted] = useState<boolean>(false);
+    const { toast } = useToast();
+
+    // Check if user has already voted
+    useEffect(() => {
+        if (!user || !post.pollOptions) return;
+        for (const option of post.pollOptions) {
+            if (option.voters?.includes(user.uid)) {
+                setSelectedOption(option.option);
+                setVoted(true);
+                break;
+            }
+        }
+    }, [user, post.pollOptions]);
     
+    if (!post.pollOptions) return null;
+    
+    const handleVote = () => {
+        if(!selectedOption) {
+            toast({ title: "Please select an option to vote.", variant: 'destructive' });
+            return;
+        }
+        // In a real app, this would be a server action to update Firestore
+        toast({ title: "Vote Submitted!", description: "Thank you for participating." });
+        setVoted(true);
+    };
+
+    const totalVotes = post.pollOptions.reduce((acc, option) => acc + (option.votes || 0), 0) + (voted && !selectedOption ? 1 : 0);
+
     return (
-        <div className="space-y-3 mt-2">
-            {post.pollOptions?.map((option, index) => {
-                const percentage = totalVotes > 0 ? ((option.votes || 0) / totalVotes) * 100 : 0;
-                return (
-                    <div key={index} className="space-y-2">
-                         <div className="flex items-center justify-between text-sm">
-                            <Label htmlFor={`poll-option-${index}`} className="font-medium">{option.option}</Label>
-                            <span className="text-muted-foreground">{percentage.toFixed(0)}% ({option.votes || 0})</span>
+        <div className="space-y-3 mt-4 border-t pt-4">
+             <h3 className="font-semibold flex items-center gap-2"><Vote className="w-5 h-5 text-primary"/> {post.content}</h3>
+            {voted ? (
+                 <div className="space-y-3">
+                    {post.pollOptions.map((option, index) => {
+                        const votes = option.votes || 0;
+                        const isSelected = option.option === selectedOption;
+                        const finalVotes = isSelected ? votes + 1 : votes;
+                        const percentage = totalVotes > 0 ? (finalVotes / totalVotes) * 100 : 0;
+                        return (
+                            <div key={index} className="space-y-1">
+                                 <div className="flex items-center justify-between text-sm">
+                                    <p className={cn("font-medium", isSelected && "text-primary")}>{option.option}</p>
+                                    <span className="text-muted-foreground">{percentage.toFixed(0)}%</span>
+                                </div>
+                                <Progress value={percentage} className="h-2" />
+                            </div>
+                        )
+                    })}
+                </div>
+            ) : (
+                <RadioGroup value={selectedOption || undefined} onValueChange={setSelectedOption}>
+                    {post.pollOptions.map((option, index) => (
+                        <div key={index} className="flex items-center space-x-2 p-2 rounded-md hover:bg-secondary">
+                             <RadioGroupItem value={option.option} id={`poll-${post.id}-${index}`} />
+                            <Label htmlFor={`poll-${post.id}-${index}`} className="flex-1 cursor-pointer">{option.option}</Label>
                         </div>
-                        <Progress value={percentage} className="h-2" />
-                    </div>
-                )
-            })}
-            <p className="text-xs text-muted-foreground">{totalVotes} votes</p>
+                    ))}
+                </RadioGroup>
+            )}
+             <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
+                <span>{totalVotes} votes</span>
+                {!voted && <Button size="sm" onClick={handleVote}>Vote</Button>}
+            </div>
         </div>
     )
   }
@@ -285,13 +333,20 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             </div>
           </div>
         );
+      case 'poll':
+        return <PollContent />;
+      case 'video':
+         return (
+             <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
+                <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
+            </div>
+         );
       case 'text':
       default:
         return (
           <div className="post-content space-y-2 text-sm">
             {post.content && <p className="leading-relaxed whitespace-pre-wrap">{post.content}</p>}
             {post.linkUrl && <LinkContent />}
-            {post.pollOptions && <PollContent />}
             {post.mediaUrl && (
                 <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
                     <Image
@@ -307,6 +362,17 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         );
     }
   };
+  
+    const ThreadIndicator = () => {
+        if (!post.threadId) return null;
+        return (
+            <Link href={`/post/${post.id}`}>
+                <div className="text-sm text-primary hover:underline mt-2">
+                    Part {post.threadPostNumber} of a {post.threadTotalPosts}-part thread. View full thread.
+                </div>
+            </Link>
+        )
+    }
 
 
   return (
@@ -323,6 +389,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
       {renderContent()}
 
+      <ThreadIndicator />
+      
        <GiftDisplay />
 
       <div className="mt-3 -ml-2 flex justify-start items-center text-sm font-medium">

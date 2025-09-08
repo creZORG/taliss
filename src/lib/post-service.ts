@@ -59,15 +59,15 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     if (!profile) {
         throw new Error("User profile not found.");
     }
-
-    const characterLimit = profile.isPremium ? 3000 : 300;
-    if (data.type !== 'blog' && data.content.length > characterLimit) {
-        throw new Error(`Post content exceeds the character limit of ${characterLimit}. Create a thread or upgrade to Premium for longer posts.`);
-    }
     
     await runTransaction(db, async (transaction) => {
         const postsCollectionRef = collection(db, 'posts');
         const userStatsRef = doc(db, 'users', authorUid);
+        
+        const characterLimit = profile.isPremium ? 3000 : 300;
+        if (data.type !== 'blog' && data.content.length > characterLimit) {
+            throw new Error(`Post content exceeds the character limit of ${characterLimit}. Create a thread or upgrade to Premium for longer posts.`);
+        }
         
         // Automatically detect link in content
         const urlRegex = /(https?:\/\/[^\s]+)/g;
@@ -92,9 +92,11 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         };
 
         if (data.pollOptions && data.pollOptions.length > 0) {
+            postData.type = 'poll'; // Ensure type is correct
             postData.pollOptions = data.pollOptions.map(option => ({
                 option,
-                votes: 0
+                votes: 0,
+                voters: [],
             }));
         } else {
             postData.pollOptions = null;
@@ -156,6 +158,8 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
             isPinned: postData.isPinned || false,
             isArchived: postData.isArchived || false,
             threadId: postData.threadId || null,
+            threadPostNumber: postData.threadPostNumber,
+            threadTotalPosts: postData.threadTotalPosts,
         } as Post;
     }));
     return posts;
@@ -294,7 +298,22 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
         isPinned: postData.isPinned || false,
         isArchived: postData.isArchived || false,
         threadId: postData.threadId || null,
+        threadPostNumber: postData.threadPostNumber,
+        threadTotalPosts: postData.threadTotalPosts,
     } as Post;
+};
+
+// Get all posts in a thread
+export const getThreadByPostId = async (postId: string): Promise<Post[]> => {
+    const post = await getPostById(postId);
+    if (!post?.threadId) {
+        return post ? [post] : [];
+    }
+
+    const postsRef = collection(db, 'posts');
+    const q = query(postsRef, where('threadId', '==', post.threadId), orderBy('createdAt', 'asc'));
+    
+    return fetchPosts(q);
 };
 
 // Toggle a like on a post or a comment
@@ -456,8 +475,10 @@ export const createThread = async (authorUid: string, data: Omit<CreatePostData,
         const postData: any = {
             ...data,
             authorUid,
-            content: chunks[i] + (chunks.length > 1 ? ` (${i+1}/${chunks.length})` : ''),
+            content: chunks[i],
             threadId,
+            threadPostNumber: i + 1,
+            threadTotalPosts: chunks.length,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
             likeCount: 0,

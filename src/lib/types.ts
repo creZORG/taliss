@@ -2,7 +2,7 @@
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
-export type PostType = 'text' | 'statement' | 'blog';
+export type PostType = 'text' | 'statement' | 'blog' | 'poll' | 'video';
 
 // Note: We are now using UserProfile from user-service as the primary user type
 // The old User type can be deprecated or kept for mock data compatibility.
@@ -28,6 +28,7 @@ export interface Comment {
 export interface PollOption {
     option: string;
     votes: number;
+    voters?: string[]; // Array of UIDs who voted for this option
 }
 
 export interface GiftReceipt {
@@ -58,6 +59,8 @@ export interface Post {
   isPinned?: boolean;
   isArchived?: boolean;
   threadId?: string; // For linking threaded posts
+  threadPostNumber?: number;
+  threadTotalPosts?: number;
 }
 
 export interface Transaction {

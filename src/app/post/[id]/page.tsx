@@ -9,12 +9,13 @@ import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import type { Post } from '@/lib/types';
 import CommentSection from '@/components/comments/CommentSection';
 import { Separator } from '@/components/ui/separator';
-import { getPostById } from '@/lib/post-service';
+import { getPostById, getThreadByPostId } from '@/lib/post-service';
 import PostCardSkeleton from '@/components/feed/PostCardSkeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { Card, CardContent } from '@/components/ui/card';
 import { Lock } from 'lucide-react';
+import PostFeed from '@/components/feed/PostFeed';
 
 export default function PostDetailPage() {
   const { id } = useParams();
@@ -23,6 +24,7 @@ export default function PostDetailPage() {
   const { user, loading: userLoading } = useUser();
 
   const [post, setPost] = useState<Post | null>(null);
+  const [threadPosts, setThreadPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
 
@@ -31,16 +33,25 @@ export default function PostDetailPage() {
   useEffect(() => {
     if (!postId || userLoading) return;
     
-    async function fetchPost() {
+    async function fetchPostAndThread() {
       try {
         setLoading(true);
         const fetchedPost = await getPostById(postId, user?.uid);
         if (fetchedPost) {
           setPost(fetchedPost);
           setAccessDenied(false);
+
+          if (fetchedPost.threadId) {
+            const fetchedThread = await getThreadByPostId(postId);
+            setThreadPosts(fetchedThread);
+          } else {
+            setThreadPosts([]);
+          }
+
         } else {
           // This can mean not found OR access denied.
           setPost(null);
+          setThreadPosts([]);
           setAccessDenied(true);
         }
       } catch (error) {
@@ -55,7 +66,7 @@ export default function PostDetailPage() {
       }
     }
 
-    fetchPost();
+    fetchPostAndThread();
   }, [postId, toast, user, userLoading]);
   
 
@@ -99,12 +110,18 @@ export default function PostDetailPage() {
     return notFound();
   }
 
+  const isThread = threadPosts.length > 1;
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
       <main className="flex flex-1 flex-col items-center gap-4 p-4 md:gap-8 md:p-8">
         <div className="w-full max-w-xl">
-          <PostCard post={post} onGift={handleOpenGiftDialog} isClickable={false} />
+          {isThread ? (
+            <PostFeed posts={threadPosts} onGift={handleOpenGiftDialog} />
+          ) : (
+             <PostCard post={post} onGift={handleOpenGiftDialog} isClickable={false} />
+          )}
           <Separator className="my-6" />
           <CommentSection postId={post.id} />
         </div>
