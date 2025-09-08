@@ -45,12 +45,6 @@ export const mockUsers: UserProfile[] = [
 ];
 
 
-export const mockTribes: Tribe[] = [
-    { id: 'tribe-1', name: 'Creators', icon: Gem, chief: mockUsers[1], leaders: [mockUsers[2], mockUsers[3]] },
-    { id: 'tribe-2', name: 'Builders', icon: Rocket, chief: mockUsers[0], leaders: [mockUsers[1], mockUsers[3]] },
-];
-
-
 export const mockMovements: Movement[] = [
     { id: 'movement-1', name: '#EcoWarriors', description: 'Show your support for a greener planet. Join now to display this movement on your profile.', icon: Leaf, endsAt: 'in 3 days' },
     { id: 'movement-2', name: '#WAGMI', description: 'We\'re all gonna make it. Spread positivity and good vibes across the platform.', icon: Rocket, endsAt: 'in 5 days' },
@@ -127,3 +121,5 @@ export const mockGifts: GiftType[] = [
 export const mockConversations: ChatConversation[] = [
     // This data is no longer used by the app, but kept for reference
 ];
+
+    

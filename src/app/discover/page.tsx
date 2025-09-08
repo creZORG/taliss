@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Movement, Tribe } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useActionState } from 'react';
-import type { UserProfile } from '@/lib/user-service';
+import { UserProfile } from '@/lib/user-service';
 import { useUser } from '@/hooks/use-user';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { getPublicTribes } from '@/lib/tribe-service';
@@ -178,7 +178,6 @@ function MyTribeTab({ publicTribes, onHailChief }: { publicTribes: Tribe[], onHa
     const userTribe = profile?.tribe;
 
     if (userTribe) {
-        // TODO: Show user's tribe content
         return (
             <div className="text-center py-16">
                  <h3 className="text-2xl font-bold">Welcome to {userTribe.name}</h3>
