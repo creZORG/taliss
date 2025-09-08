@@ -102,7 +102,7 @@ export const joinTribe = async (userId: string, tribeId: string) => {
     if (!tribeDoc.exists()) {
         throw new Error("Tribe not found.");
     }
-    const tribeData = tribeDoc.data() as Tribe;
+    const tribeData = tribeDoc.data() as Omit<Tribe, 'id'>;
 
     await runTransaction(db, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -168,18 +168,17 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
     const querySnapshot = await getDocs(q);
 
     const tribes: Tribe[] = await Promise.all(
-        querySnapshot.docs.map(async (doc) => {
-            const data = doc.data();
+        querySnapshot.docs.map(async (docSnap) => {
+            const data = docSnap.data();
             const chief = await getUserProfileOnce(data.chiefUid);
-            // This is a simplified version for the card, real leaders would need another lookup
-            const leaders = chief ? [chief] : [];
 
             return {
-                id: doc.id,
+                id: docSnap.id,
                 name: data.name,
                 icon: data.icon,
                 chief,
-                leaders
+                privacy: data.privacy,
+                memberCount: data.memberCount || 0,
             } as Tribe
         })
     );
@@ -197,19 +196,15 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
         const data = docSnap.data();
         const chief = await getUserProfileOnce(data.chiefUid);
 
-        // In a real app, you'd fetch all leaders and members
-        const leaders = chief ? [chief] : []; 
-        const members = data.members || [];
-
         return {
             id: docSnap.id,
             name: data.name,
             icon: data.icon,
             privacy: data.privacy,
-            chief,
-            leaders,
+            chief: chief, // Can be null if chief's account is deleted
+            leaders: [], // Placeholder for now
             memberCount: data.memberCount,
-            members,
+            members: data.members || [],
         } as Tribe;
     } else {
         return null;
