@@ -89,16 +89,24 @@ export interface Gift {
   tier: 'basic' | 'premium' | 'sponsored';
 }
 
+export type TribeMemberRole = 'leader' | 'elder' | 'member';
+
 export interface Tribe {
     id: string;
     name: string;
+    description: string;
+    category: string;
     icon: React.ElementType | string;
     privacy?: 'public' | 'private';
+    chiefUid?: string;
     chief?: UserProfile;
     leaders?: UserProfile[];
     members?: string[];
     memberCount?: number;
+    roles?: { [key: string]: TribeMemberRole };
+    createdAt?: Timestamp;
 }
+
 
 export interface Movement {
     id:string;

@@ -23,6 +23,8 @@ import type { Tribe } from './types';
 interface CreateTribeData {
     chiefUid: string;
     name: string;
+    description: string;
+    category: string;
     icon: string;
     privacy: 'public' | 'private';
 }
@@ -64,15 +66,17 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
 
         // 3. Create the new tribe document in the 'tribes' collection
         const newTribeRef = doc(collection(db, 'tribes'));
-        const newTribeData = {
+        const newTribeData: Omit<Tribe, 'id' | 'chief'> = {
             name: tribeName,
             chiefUid: data.chiefUid,
+            description: data.description,
+            category: data.category,
             icon: data.icon,
             privacy: data.privacy,
             memberCount: 1,
             createdAt: serverTimestamp(),
-            members: [data.chiefUid], // Creator is the first member
-            leaders: [data.chiefUid] // The creator is the first leader
+            members: [data.chiefUid],
+            roles: { [data.chiefUid]: 'leader' },
         };
         transaction.set(newTribeRef, newTribeData);
 
@@ -116,7 +120,8 @@ export const joinTribe = async (userId: string, tribeId: string) => {
         // Add user to tribe's members list and increment count
         transaction.update(tribeRef, {
             members: arrayUnion(userId),
-            memberCount: increment(1)
+            memberCount: increment(1),
+            [`roles.${userId}`]: 'member',
         });
 
         // Update user's profile with tribe info
@@ -141,11 +146,20 @@ export const leaveTribe = async (userId: string, tribeId: string) => {
         if (!userDoc.exists() || !tribeDoc.exists()) {
             throw new Error("User or Tribe not found.");
         }
+        
+        const tribeData = tribeDoc.data() as Tribe;
+
+        // Prevent chief from leaving for now - future stage will handle succession.
+        if (tribeData.chiefUid === userId) {
+            throw new Error("The tribe chief cannot leave the tribe. You must appoint a successor first.");
+        }
+
 
         // Remove user from tribe's members list and decrement count
         transaction.update(tribeRef, {
             members: arrayRemove(userId),
-            memberCount: increment(-1)
+            memberCount: increment(-1),
+            [`roles.${userId}`]: undefined, // Using undefined to delete the field
         });
 
         // Remove tribe info from user's profile
@@ -176,9 +190,11 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
                 id: docSnap.id,
                 name: data.name,
                 icon: data.icon,
-                chief,
+                chief: chief, // Already handles null if chief not found
                 privacy: data.privacy,
                 memberCount: data.memberCount || 0,
+                description: data.description,
+                category: data.category,
             } as Tribe
         })
     );
@@ -199,12 +215,15 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
         return {
             id: docSnap.id,
             name: data.name,
+            description: data.description,
+            category: data.category,
             icon: data.icon,
             privacy: data.privacy,
-            chief: chief, // Can be null if chief's account is deleted
+            chief: chief, 
             leaders: [], // Placeholder for now
             memberCount: data.memberCount,
             members: data.members || [],
+            roles: data.roles || {},
         } as Tribe;
     } else {
         return null;

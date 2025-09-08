@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import { getTribeById } from '@/lib/tribe-service';
 import type { Tribe, Post } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2 } from 'lucide-react';
+import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2, Tag } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 import { getPostsByTribe } from '@/lib/post-service';
 import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
 
 const ICONS: { [key: string]: React.ElementType } = {
   Rocket,
@@ -55,12 +56,19 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
                     </div>
                     <div className="space-y-2">
                         <h1 className="text-4xl font-bold">{tribe.name}</h1>
-                        <p className="text-muted-foreground flex items-center gap-2 justify-center">
-                           {tribe.privacy === 'private' ? <Lock className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
-                           <span>{tribe.privacy === 'private' ? 'Private' : 'Public'} Tribe</span>
+                        <p className="text-muted-foreground max-w-2xl">{tribe.description}</p>
+                        <div className="flex items-center gap-4 justify-center">
+                           <Badge variant="secondary" className="flex items-center gap-2">
+                                {tribe.privacy === 'private' ? <Lock className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+                                <span>{tribe.privacy === 'private' ? 'Private' : 'Public'} Tribe</span>
+                           </Badge>
+                             <Badge variant="secondary" className="flex items-center gap-2">
+                                <Tag className="h-4 w-4" />
+                                <span>{tribe.category}</span>
+                           </Badge>
                            <span className="text-sm text-muted-foreground">&bull;</span>
                            <span>{tribe.memberCount || 0} members</span>
-                        </p>
+                        </div>
                     </div>
                     <div className="flex gap-2">
                         {isMember && user ? (

@@ -9,13 +9,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, PlusCircle, Globe, Lock, Swords } from 'lucide-react';
+import { Loader2, PlusCircle, Globe, Lock, Swords, Info } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import { useRouter } from 'next/navigation';
 import { handleCreateTribe } from '@/app/actions';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { Rocket, Gem, Leaf, Shield, Users } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const icons = [
     { name: 'Rocket', component: Rocket },
@@ -25,6 +27,8 @@ const icons = [
     { name: 'Swords', component: Swords },
     { name: 'Users', component: Users },
 ];
+
+const categories = ["Art & Music", "Crypto & Web3", "Gaming", "Sports", "Lifestyle", "Technology", "Other"];
 
 const initialState = {
   message: null,
@@ -100,6 +104,48 @@ export default function CreateTribePage() {
                   <Input id="name" name="name" placeholder="The Builders Collective" required />
                 </div>
                 
+                 <div className="space-y-2">
+                  <Label htmlFor="description" className="text-base">Tribe Description</Label>
+                  <Textarea id="description" name="description" placeholder="A short, catchy description of what your tribe is all about." required maxLength={200} />
+                  <p className="text-xs text-muted-foreground flex items-center gap-1"><Info className="h-3 w-3"/> A brief summary of your community's purpose (max 200 characters).</p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label className="text-base">Category</Label>
+                         <Select name="category" required defaultValue={categories[0]}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {categories.map(cat => (
+                                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="space-y-4">
+                        <Label className="text-base">Privacy</Label>
+                        <RadioGroup value={privacy} onValueChange={(value) => setPrivacy(value as 'public' | 'private')} name="privacy" className="grid grid-cols-2 gap-4">
+                            <div>
+                                <RadioGroupItem value="public" id="public" className="sr-only" />
+                                <Label htmlFor="public" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
+                                    <Globe className="mb-3 h-6 w-6" />
+                                    <span className="font-bold">Public</span>
+                                </Label>
+                            </div>
+                            <div>
+                                <RadioGroupItem value="private" id="private" className="sr-only" />
+                                <Label htmlFor="private" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
+                                    <Lock className="mb-3 h-6 w-6" />
+                                    <span className="font-bold">Private</span>
+                                </Label>
+                            </div>
+                        </RadioGroup>
+                    </div>
+                </div>
+
                 <div className="space-y-4">
                   <Label className="text-base">Tribe Icon</Label>
                   <input type="hidden" name="icon" value={selectedIcon} />
@@ -122,29 +168,6 @@ export default function CreateTribePage() {
                     })}
                   </div>
                 </div>
-
-                <div className="space-y-4">
-                    <Label className="text-base">Privacy</Label>
-                    <RadioGroup value={privacy} onValueChange={(value) => setPrivacy(value as 'public' | 'private')} name="privacy" className="grid grid-cols-2 gap-4">
-                        <div>
-                            <RadioGroupItem value="public" id="public" className="sr-only" />
-                            <Label htmlFor="public" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
-                                <Globe className="mb-3 h-6 w-6" />
-                                <span className="font-bold">Public</span>
-                                <span className="text-xs text-muted-foreground text-center">Anyone can join this tribe.</span>
-                            </Label>
-                        </div>
-                         <div>
-                            <RadioGroupItem value="private" id="private" className="sr-only" />
-                            <Label htmlFor="private" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
-                                <Lock className="mb-3 h-6 w-6" />
-                                <span className="font-bold">Private</span>
-                                <span className="text-xs text-muted-foreground text-center">Members must be invited to join.</span>
-                            </Label>
-                        </div>
-                    </RadioGroup>
-                </div>
-
 
                 <div className="flex justify-end gap-4 pt-4">
                   <Button variant="outline" type="button" onClick={() => router.back()}>Cancel</Button>

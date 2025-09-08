@@ -448,6 +448,8 @@ const createTribeSchema = z.object({
     name: z.string().min(3, 'Tribe name must be at least 3 characters.'),
     icon: z.string().min(1, 'Please select an icon.'),
     privacy: z.enum(['public', 'private']),
+    description: z.string().min(10, 'Description must be at least 10 characters.').max(200),
+    category: z.string().min(1, 'Please select a category.'),
 });
 
 type CreateTribeFormState = {
@@ -475,6 +477,8 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
             name: validatedFields.data.name,
             icon: validatedFields.data.icon,
             privacy: validatedFields.data.privacy,
+            description: validatedFields.data.description,
+            category: validatedFields.data.category,
         });
         
         revalidatePath('/discover');
