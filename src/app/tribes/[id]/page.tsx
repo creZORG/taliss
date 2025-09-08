@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useActionState } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import { getTribeById } from '@/lib/tribe-service';
-import type { Tribe } from '@/lib/types';
+import type { Tribe, Post } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
 import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +13,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { handleLeaveTribe } from '@/app/actions';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import PostFeed from '@/components/feed/PostFeed';
+import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
+import { getPostsByTribe } from '@/lib/post-service';
+import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
+import Link from 'next/link';
 
 const ICONS: { [key: string]: React.ElementType } = {
   Rocket,
@@ -24,6 +31,20 @@ const ICONS: { [key: string]: React.ElementType } = {
 };
 
 function TribeHeader({ tribe }: { tribe: Tribe }) {
+    const { user } = useUser();
+    const isMember = user && tribe.members?.includes(user.uid);
+    const { toast } = useToast();
+    const [leaveState, leaveAction] = useActionState(handleLeaveTribe, { message: null, error: null });
+
+    useEffect(() => {
+        if (leaveState.error) {
+            toast({ title: "Error leaving tribe", description: leaveState.error, variant: 'destructive' });
+        }
+        if (leaveState.message) {
+            toast({ title: "Success", description: leaveState.message });
+        }
+    }, [leaveState, toast]);
+
     const TribeIcon = ICONS[tribe.icon as string] || Rocket;
     return (
         <div className="bg-card pt-12 pb-12 rounded-b-3xl">
@@ -42,7 +63,15 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
                         </p>
                     </div>
                     <div className="flex gap-2">
-                        <Button>Join Tribe</Button>
+                        {isMember && user ? (
+                             <form action={leaveAction}>
+                                <input type="hidden" name="uid" value={user.uid} />
+                                <input type="hidden" name="tribeId" value={tribe.id} />
+                                <Button variant="destructive" type="submit">Leave Tribe</Button>
+                            </form>
+                        ) : (
+                             <Button>Join Tribe</Button>
+                        )}
                         <Button variant="outline">
                             <Share2 className="mr-2"/>
                             Share
@@ -85,30 +114,87 @@ function AdminControls({ tribe }: { tribe: Tribe }) {
     );
 }
 
+function MembersTab({ memberUids }: { memberUids: string[] }) {
+    const [members, setMembers] = useState<UserProfile[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchMembers = async () => {
+            setLoading(true);
+            try {
+                const profiles = await getUserProfilesByIds(memberUids);
+                setMembers(profiles);
+            } catch (error) {
+                console.error("Failed to fetch members", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchMembers();
+    }, [memberUids]);
+
+    if (loading) {
+        return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
+    }
+
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {members.map(member => (
+                <Card key={member.uid}>
+                    <CardContent className="p-4 flex items-center gap-4">
+                        <Link href={`/profile/${member.username}`}>
+                            <Avatar>
+                                <AvatarImage src={member.photoURL} />
+                                <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </Link>
+                        <div>
+                             <Link href={`/profile/${member.username}`}>
+                                <p className="font-semibold hover:underline">{member.displayName}</p>
+                             </Link>
+                            <p className="text-xs text-muted-foreground">@{member.username}</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    )
+}
+
 export default function TribePage() {
     const { id } = useParams();
     const tribeId = Array.isArray(id) ? id[0] : id;
     const { user, loading: userLoading } = useUser();
     
     const [tribe, setTribe] = useState<Tribe | null>(null);
+    const [tribePosts, setTribePosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadingPosts, setLoadingPosts] = useState(true);
 
     useEffect(() => {
         if (!tribeId) return;
 
-        const fetchTribe = async () => {
+        const fetchTribeData = async () => {
             setLoading(true);
+            setLoadingPosts(true);
             try {
                 const fetchedTribe = await getTribeById(tribeId);
                 setTribe(fetchedTribe);
+                
+                if (fetchedTribe) {
+                    const posts = await getPostsByTribe(fetchedTribe.id);
+                    setTribePosts(posts);
+                }
+
             } catch (error) {
                 console.error("Failed to fetch tribe", error);
                 setTribe(null);
             } finally {
                 setLoading(false);
+                setLoadingPosts(false);
             }
         };
-        fetchTribe();
+        fetchTribeData();
     }, [tribeId]);
 
     if (loading || userLoading) {
@@ -132,18 +218,28 @@ export default function TribePage() {
                 <TribeHeader tribe={tribe} />
                 <div className="mx-auto max-w-4xl py-8 px-4 space-y-8">
                    {isChief && <AdminControls tribe={tribe} />}
-                    <Separator />
-                    {/* Placeholder for tribe feed/content */}
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Tribe Feed</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-muted-foreground text-center py-16">
-                                Tribe posts and content will appear here.
-                            </p>
-                        </CardContent>
-                    </Card>
+
+                   <Tabs defaultValue="feed" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="feed">Feed</TabsTrigger>
+                            <TabsTrigger value="members">Members ({tribe.memberCount || 0})</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="feed" className="mt-6">
+                            {loadingPosts ? <PostFeedSkeleton /> : (
+                                tribePosts.length > 0 ? (
+                                    <PostFeed posts={tribePosts} onGift={() => {}} />
+                                ) : (
+                                     <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">It's quiet in here...</h3>
+                                        <p>Be the first to post something in the tribe!</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
+                        <TabsContent value="members" className="mt-6">
+                            <MembersTab memberUids={tribe.members || []} />
+                        </TabsContent>
+                   </Tabs>
                 </div>
             </main>
         </div>

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -7,7 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
-import { createTribe } from '@/lib/tribe-service';
+import { createTribe, joinTribe, leaveTribe } from '@/lib/tribe-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -441,7 +442,7 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
     }
 }
 
-// --- TRIBE CREATION ---
+// --- TRIBE ACTIONS ---
 const createTribeSchema = z.object({
     uid: z.string().min(1, 'User ID is missing.'),
     name: z.string().min(3, 'Tribe name must be at least 3 characters.'),
@@ -486,4 +487,45 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
     }
 }
 
+type TribeActionState = {
+  message: string | null;
+  error: string | null;
+}
+
+const tribeActionSchema = z.object({
+    uid: z.string().min(1, 'User ID is missing.'),
+    tribeId: z.string().min(1, 'Tribe ID is missing.'),
+});
+
+export async function handleJoinTribe(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
+    const validatedFields = tribeActionSchema.safeParse(Object.fromEntries(formData.entries()));
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+    try {
+        await joinTribe(validatedFields.data.uid, validatedFields.data.tribeId);
+        revalidatePath('/discover');
+        revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
+        return { message: 'Successfully joined tribe!', error: null };
+    } catch(e: any) {
+        console.error(e);
+        return { message: null, error: e.message || 'Failed to join tribe.' };
+    }
+}
+
+export async function handleLeaveTribe(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
+    const validatedFields = tribeActionSchema.safeParse(Object.fromEntries(formData.entries()));
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+    try {
+        await leaveTribe(validatedFields.data.uid, validatedFields.data.tribeId);
+        revalidatePath('/discover');
+        revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
+        return { message: 'Successfully left tribe.', error: null };
+    } catch(e: any) {
+        console.error(e);
+        return { message: null, error: e.message || 'Failed to leave tribe.' };
+    }
+}
     

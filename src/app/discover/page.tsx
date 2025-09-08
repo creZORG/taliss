@@ -12,11 +12,13 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import type { Movement, Tribe } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
-import { UserProfile } from '@/lib/user-service';
+import { useState, useEffect, useActionState } from 'react';
+import type { UserProfile } from '@/lib/user-service';
+import { useUser } from '@/hooks/use-user';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { getPublicTribes } from '@/lib/tribe-service';
 import { Loader2 } from 'lucide-react';
+import { handleJoinTribe } from '../actions';
 
 const ICONS: { [key: string]: React.ElementType } = {
   Rocket,
@@ -67,8 +69,34 @@ function MovementCard({ movement }: { movement: Movement }) {
     )
 }
 
+function JoinTribeButton({ userId, tribeId }: { userId: string, tribeId: string }) {
+    const [state, formAction] = useActionState(handleJoinTribe, { message: null, error: null });
+    const { toast } = useToast();
+    
+    useEffect(() => {
+        if (state.error) {
+            toast({ title: 'Error', description: state.error, variant: 'destructive' });
+        }
+        if (state.message) {
+            toast({ title: 'Success!', description: state.message });
+        }
+    }, [state, toast]);
+
+    return (
+        <form action={formAction}>
+            <input type="hidden" name="uid" value={userId} />
+            <input type="hidden" name="tribeId" value={tribeId} />
+            <Button type="submit" className="w-full">
+                Join Tribe
+            </Button>
+        </form>
+    );
+}
+
 function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: UserProfile) => void }) {
+    const { user, profile } = useUser();
     const TribeIcon = ICONS[tribe.icon as string] || Rocket;
+    const isMember = profile?.tribe?.id === tribe.id;
     
     return (
         <Card className="overflow-hidden">
@@ -110,10 +138,14 @@ function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: 
                     <Button variant="outline" className="w-full" asChild>
                         <Link href={`/tribes/${tribe.id}`}>View Tribe</Link>
                     </Button>
-                    {tribe.chief && (
-                        <Button onClick={() => onHailChief(tribe.chief)} className="w-full">
-                            <Award className="mr-2" /> Hail Chief
-                        </Button>
+                    {user && tribe.chief && (
+                        isMember ? (
+                             <Button onClick={() => onHailChief(tribe.chief!)} className="w-full">
+                                <Award className="mr-2" /> Hail Chief
+                            </Button>
+                        ) : (
+                            <JoinTribeButton userId={user.uid} tribeId={tribe.id} />
+                        )
                     )}
                  </div>
             </CardContent>
@@ -140,12 +172,22 @@ function DiscoverTribesTab({ tribes, onHailChief }: { tribes: Tribe[], onHailChi
 }
 
 function MyTribeTab({ publicTribes, onHailChief }: { publicTribes: Tribe[], onHailChief: (chief: UserProfile) => void }) {
-    // For now, assume user is not in a tribe
-    const isInTribe = false;
+    const { profile } = useUser();
+    
+    // Check if the user is in a tribe
+    const userTribe = profile?.tribe;
 
-    if (isInTribe) {
+    if (userTribe) {
         // TODO: Show user's tribe content
-        return <div>Your tribe content here</div>
+        return (
+            <div className="text-center py-16">
+                 <h3 className="text-2xl font-bold">Welcome to {userTribe.name}</h3>
+                 <p className="text-muted-foreground mb-4">View your tribe's feed, members, and more.</p>
+                 <Button asChild>
+                     <Link href={`/tribes/${userTribe.id}`}>Go to My Tribe</Link>
+                 </Button>
+            </div>
+        )
     }
 
     return (
@@ -175,6 +217,7 @@ function MyTribeTab({ publicTribes, onHailChief }: { publicTribes: Tribe[], onHa
 
 
 export default function DiscoverPage() {
+    const { user } = useUser();
     const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
     const [giftingUser, setGiftingUser] = useState<UserProfile | null>(null);
     const [publicTribes, setPublicTribes] = useState<Tribe[]>([]);
@@ -196,6 +239,7 @@ export default function DiscoverPage() {
     }, []);
 
     const handleHailChief = (chief: UserProfile) => {
+        if (!user) return;
         setGiftingUser(chief);
         setIsGiftDialogOpen(true);
     }

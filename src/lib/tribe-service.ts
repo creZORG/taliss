@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import {
     collection,
@@ -10,8 +11,12 @@ import {
     serverTimestamp,
     limit,
     getDoc,
+    increment,
+    arrayUnion,
+    updateDoc,
+    arrayRemove,
 } from 'firebase/firestore';
-import { getUserProfileOnce } from './user-service';
+import { getUserProfileOnce, UserProfile } from './user-service';
 import type { Tribe } from './types';
 
 
@@ -29,6 +34,9 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     }
     
     const tribeName = data.name.trim();
+    if (tribeName.length < 3) {
+        throw new Error("Tribe name must be at least 3 characters.")
+    }
     const tribeNameId = tribeName.toLowerCase(); // Use a consistent ID for uniqueness check
 
     // Document reference for the uniqueness check
@@ -63,7 +71,7 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
             privacy: data.privacy,
             memberCount: 1,
             createdAt: serverTimestamp(),
-            members: [data.chiefUid],
+            members: [data.chiefUid], // Creator is the first member
             leaders: [data.chiefUid] // The creator is the first leader
         };
         transaction.set(newTribeRef, newTribeData);
@@ -84,6 +92,67 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     });
 
     return newTribeId;
+}
+
+export const joinTribe = async (userId: string, tribeId: string) => {
+    const userRef = doc(db, 'users', userId);
+    const tribeRef = doc(db, 'tribes', tribeId);
+
+    const tribeDoc = await getDoc(tribeRef);
+    if (!tribeDoc.exists()) {
+        throw new Error("Tribe not found.");
+    }
+    const tribeData = tribeDoc.data() as Tribe;
+
+    await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+            throw new Error("User profile not found.");
+        }
+        if (userDoc.data().tribe) {
+            throw new Error("You are already in a tribe. Leave your current tribe to join a new one.");
+        }
+        
+        // Add user to tribe's members list and increment count
+        transaction.update(tribeRef, {
+            members: arrayUnion(userId),
+            memberCount: increment(1)
+        });
+
+        // Update user's profile with tribe info
+        transaction.update(userRef, {
+            tribe: {
+                id: tribeId,
+                name: tribeData.name,
+                icon: tribeData.icon
+            }
+        });
+    });
+}
+
+export const leaveTribe = async (userId: string, tribeId: string) => {
+    const userRef = doc(db, 'users', userId);
+    const tribeRef = doc(db, 'tribes', tribeId);
+
+     await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        const tribeDoc = await transaction.get(tribeRef);
+
+        if (!userDoc.exists() || !tribeDoc.exists()) {
+            throw new Error("User or Tribe not found.");
+        }
+
+        // Remove user from tribe's members list and decrement count
+        transaction.update(tribeRef, {
+            members: arrayRemove(userId),
+            memberCount: increment(-1)
+        });
+
+        // Remove tribe info from user's profile
+        transaction.update(userRef, {
+            tribe: null
+        });
+    });
 }
 
 
@@ -146,4 +215,3 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
         return null;
     }
 };
-

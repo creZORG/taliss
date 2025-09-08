@@ -1,4 +1,5 @@
 
+
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -10,7 +11,6 @@ export interface User extends UserProfile {
   id: string; // for mock data compatibility
   profilePicUrl: string; // for mock data compatibility
   'data-ai-hint'?: string;
-  tribe?: Tribe;
   activeMovement?: Movement;
   ownedBadgeIds?: string[];
 }
@@ -94,8 +94,8 @@ export interface Tribe {
     name: string;
     icon: React.ElementType | string;
     privacy?: 'public' | 'private';
-    chief: UserProfile;
-    leaders: UserProfile[];
+    chief?: UserProfile;
+    leaders?: UserProfile[];
     members?: string[];
     memberCount?: number;
 }

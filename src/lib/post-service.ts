@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import { 
     collection, 
@@ -18,7 +19,7 @@ import {
     where,
     onSnapshot
 } from 'firebase/firestore';
-import { getUserProfileOnce, UserProfile, getFollowing, getFollowers } from './user-service';
+import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType } from './types';
 
 
@@ -80,6 +81,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         linkUrl: linkUrl || null,
         mediaUrl: data.mediaUrl || null,
         likes: [],
+        tribeId: profile.tribe?.id || null, // Associate post with user's tribe
     };
 
     if (data.pollOptions && data.pollOptions.length > 0) {
@@ -165,6 +167,19 @@ export const getFriendsPosts = async(userId: string, postLimit = 20): Promise<Po
     const q = query(postsCollectionRef, where('authorUid', 'in', friendsUids), orderBy('createdAt', 'desc'), limit(postLimit));
     return fetchPosts(q);
 }
+
+// Get posts from a specific tribe
+export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(
+        postsCollectionRef, 
+        where('tribeId', '==', tribeId), 
+        orderBy('createdAt', 'desc'), 
+        limit(postLimit)
+    );
+    return fetchPosts(q);
+}
+
 
 // Get a single post by its ID
 export const getPostById = async (postId: string): Promise<Post | null> => {

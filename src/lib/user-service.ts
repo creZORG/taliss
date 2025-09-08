@@ -1,8 +1,9 @@
 
+
 import { db } from './firebase';
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
 import { createNotification } from './notification-service';
-import type { Movement } from './types';
+import type { Movement, Tribe } from './types';
 
 export interface UserProfile {
     uid: string;
@@ -21,6 +22,11 @@ export interface UserProfile {
     isPrivate?: boolean;
     messagePrivacy?: 'friends' | 'anyone';
     activeMovement?: Movement;
+    tribe?: {
+        id: string;
+        name: string;
+        icon: string;
+    } | null;
     // Social fields
     followerCount?: number;
     followingCount?: number;
@@ -79,6 +85,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 followers: [],
                 following: [],
                 pendingFollowers: [],
+                tribe: null,
                 createdAt: now,
                 updatedAt: now,
             };
