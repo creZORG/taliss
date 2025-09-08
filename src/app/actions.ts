@@ -440,4 +440,45 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
     }
 }
 
+// --- TRIBE CREATION ---
+const createTribeSchema = z.object({
+    uid: z.string().min(1, 'User ID is missing.'),
+    name: z.string().min(3, 'Tribe name must be at least 3 characters.'),
+    icon: z.string().min(1, 'Please select an icon.'),
+    privacy: z.enum(['public', 'private']),
+});
+
+type CreateTribeFormState = {
+    message: string | null;
+    error: string | null;
+}
+
+export async function handleCreateTribe(prevState: CreateTribeFormState, formData: FormData): Promise<CreateTribeFormState> {
+    const uid = formData.get('uid') as string;
+    if (!uid) {
+        return { message: null, error: 'You must be logged in to create a tribe.' };
+    }
+
+    const validatedFields = createTribeSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { message: null, error: 'Invalid form data.' };
+    }
+    
+    try {
+        // TODO: Implement tribe creation logic in a tribe-service.ts file
+        // For now, we'll just simulate a success response
+        console.log("Creating tribe with data:", validatedFields.data);
+        await new Promise(res => setTimeout(res, 1000));
+        
+        revalidatePath('/discover');
+        return { message: `Tribe '${validatedFields.data.name}' created successfully!`, error: null };
+
+    } catch (error: any) {
+        console.error("Error creating tribe:", error);
+        return { message: null, error: error.message || 'Failed to create tribe.' };
+    }
+}
+
     
