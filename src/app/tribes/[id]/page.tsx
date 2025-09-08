@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import { getTribeById, getTribeMembers, ICONS } from '@/lib/tribe-service';
 import type { Tribe, Post, TribeMember, TribeMemberRole } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion, Award, Users as UsersIcon, Crown, Coins, Flame } from 'lucide-react';
+import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion, Award, Users as UsersIcon, Crown, Coins, Flame, Megaphone } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,7 @@ import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 import { format } from 'date-fns';
 
 
-function TribeHeader({ tribe }: { tribe: Tribe }) {
+function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: boolean }) {
     const { user } = useUser();
     const isMember = user && tribe.members?.includes(user.uid);
     const { toast } = useToast();
@@ -89,6 +89,14 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
                         )}
                          <Button variant="secondary" className="bg-white/90 hover:bg-white text-black">Follow</Button>
                          <Button className="bg-pink-500 hover:bg-pink-600 text-white font-bold">Gift Tribe</Button>
+                         {isChiefOrElder && (
+                            <Button asChild variant="outline" className="bg-white/20 hover:bg-white/30 border-white/50 text-white">
+                                <Link href={`/tribes/${tribe.id}/admin`}>
+                                    <Settings className="mr-2" />
+                                    Manage
+                                </Link>
+                            </Button>
+                         )}
                     </div>
                 </div>
             </div>
@@ -199,14 +207,14 @@ export default function TribePage() {
         <div className="flex min-h-screen w-full flex-col bg-background">
             <Header />
             <main className="flex-1">
-                <TribeHeader tribe={tribe} />
+                <TribeHeader tribe={tribe} isChiefOrElder={isChiefOrElder} />
                 <div className="bg-background">
                    <Tabs defaultValue="feed" className="w-full">
                         <div className="border-b border-border sticky top-[73px] bg-background z-10">
                              <TabsList className="mx-auto max-w-4xl grid w-full grid-cols-6 h-14 rounded-none bg-transparent">
                                 <TabsTrigger value="feed" className="text-base">Feed</TabsTrigger>
                                 <TabsTrigger value="council" className="text-base">Council</TabsTrigger>
-                                <TabsTrigger value="treasury" className="text-base">Treasury</TabsTrigger>
+                                <TabsTrigger value="announcements" className="text-base">Announcements</TabsTrigger>
                                 <TabsTrigger value="events" className="text-base">Events</TabsTrigger>
                                 <TabsTrigger value="alliances" className="text-base">Alliances</TabsTrigger>
                                 <TabsTrigger value="members" className="text-base">Members</TabsTrigger>
@@ -288,7 +296,7 @@ export default function TribePage() {
                             
                              {/* Placeholder for other tabs */}
                             <TabsContent value="council"><div className="text-center py-16 text-muted-foreground">Council features coming soon.</div></TabsContent>
-                            <TabsContent value="treasury"><div className="text-center py-16 text-muted-foreground">Treasury features coming soon.</div></TabsContent>
+                            <TabsContent value="announcements"><div className="text-center py-16 text-muted-foreground"><Megaphone className="mx-auto h-12 w-12 mb-4" />Announcements from the Chief and Elders will appear here. This feature is coming soon.</div></TabsContent>
                             <TabsContent value="events"><div className="text-center py-16 text-muted-foreground">Events features coming soon.</div></TabsContent>
                             <TabsContent value="alliances"><div className="text-center py-16 text-muted-foreground">Alliances features coming soon.</div></TabsContent>
                         </div>
@@ -298,5 +306,3 @@ export default function TribePage() {
         </div>
     );
 }
-
-    
