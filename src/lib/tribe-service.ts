@@ -1,3 +1,4 @@
+
 import { db } from './firebase';
 import {
     collection,
@@ -15,7 +16,8 @@ import {
     arrayRemove,
     Timestamp,
     collectionGroup,
-    writeBatch
+    writeBatch,
+    deleteField,
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getUserProfilesByIds } from './user-service';
 import type { Tribe, TribeMember, TribeMemberRole } from './types';
@@ -178,7 +180,7 @@ export const leaveTribe = async (userId: string, tribeId: string) => {
         transaction.update(tribeRef, {
             members: arrayRemove(userId),
             memberCount: increment(-1),
-            [`roles.${userId}`]: undefined,
+            [`roles.${userId}`]: deleteField(),
         });
 
         // Remove user from members subcollection
