@@ -93,7 +93,7 @@ export interface Tribe {
     id: string;
     name: string;
     icon: React.ElementType;
-    privacy: 'public' | 'private';
+    privacy?: 'public' | 'private';
     chief: UserProfile;
     leaders: UserProfile[];
 }
@@ -152,5 +152,3 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
-
-    

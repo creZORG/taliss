@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Post } from '@/lib/types';
+import { UserProfile } from '@/lib/user-service';
 import { Gift, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -21,10 +22,11 @@ import { Card } from '../ui/card';
 interface SendGiftDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  post: Post;
+  post?: Post;
+  recipient?: UserProfile;
 }
 
-export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftDialogProps) {
+export default function SendGiftDialog({ isOpen, onOpenChange, post, recipient }: SendGiftDialogProps) {
   const [selectedGiftId, setSelectedGiftId] = useState<string | null>(mockGifts[0].id);
   const { toast } = useToast();
 
@@ -39,13 +41,20 @@ export default function SendGiftDialog({ isOpen, onOpenChange, post }: SendGiftD
 
   const selectedGift = mockGifts.find(g => g.id === selectedGiftId);
 
+  const finalRecipient = recipient || post?.author;
+
+  if (!finalRecipient) {
+    // This case should ideally not happen if the dialog is opened correctly.
+    return null;
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-headline text-2xl">
             <Gift className="h-6 w-6 text-primary" />
-            Send a Gift to {post.author.displayName}
+            Send a Gift to {finalRecipient.displayName}
           </DialogTitle>
           <DialogDescription>
             Select a gift to show your appreciation. Each gift earns you airdrop points.

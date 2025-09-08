@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
+import { UserProfile } from '@/lib/user-service';
 
 
 export default function Home() {
@@ -274,11 +275,11 @@ export default function Home() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     {mockUsers.slice(1, 4).map(user => (
-                        <div key={user.id} className="flex items-center justify-between">
+                        <div key={user.uid} className="flex items-center justify-between">
                             <Link href={`/profile/${user.username}`} className="flex items-center gap-3 group/suggestion">
                                 <Avatar>
-                                    <AvatarImage src={user.profilePicUrl} />
-                                    <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                                    <AvatarImage src={user.photoURL} />
+                                    <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
                                 </Avatar>
                                 <div>
                                     <p className="font-semibold group-hover/suggestion:underline">{user.displayName}</p>
@@ -326,7 +327,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
-
-    

@@ -5,13 +5,17 @@ import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mockMovements, mockTribes, mockUsers } from '@/lib/mock-data';
-import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield, PlusCircle } from 'lucide-react';
+import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield, PlusCircle, Award } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import type { Movement, Tribe } from '@/lib/types';
+import type { Movement, Tribe, Post } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
+import { UserProfile } from '@/lib/user-service';
+import SendGiftDialog from '@/components/gifting/SendGiftDialog';
+
 
 const topics = [
     { name: '#Crypto', posts: '12.5k' },
@@ -53,7 +57,7 @@ function MovementCard({ movement }: { movement: Movement }) {
     )
 }
 
-function TribeCard({ tribe }: { tribe: Tribe }) {
+function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: UserProfile) => void }) {
     const { toast } = useToast();
     const TribeIcon = tribe.icon;
     
@@ -73,8 +77,8 @@ function TribeCard({ tribe }: { tribe: Tribe }) {
                     <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Shield className="text-primary"/> Chief</h4>
                     <Link href={`/profile/${tribe.chief.username}`} className="flex items-center gap-3 p-2 rounded-md hover:bg-secondary">
                         <Avatar className="h-10 w-10">
-                            <AvatarImage src={tribe.chief.profilePicUrl}/>
-                            <AvatarFallback>{tribe.chief.displayName.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={tribe.chief.photoURL}/>
+                            <AvatarFallback>{tribe.chief.displayName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div>
                             <p className="font-semibold">{tribe.chief.displayName}</p>
@@ -86,11 +90,11 @@ function TribeCard({ tribe }: { tribe: Tribe }) {
                     <h4 className="font-semibold text-sm flex items-center gap-2 mb-2"><Users /> Leaders</h4>
                     <div className="grid grid-cols-2 gap-2">
                         {tribe.leaders.map(leader => (
-                             <Link href={`/profile/${leader.username}`} key={leader.id}>
+                             <Link href={`/profile/${leader.username}`} key={leader.uid}>
                                 <Card className="p-2 text-center hover:bg-secondary">
                                     <Avatar className="h-10 w-10 mx-auto">
-                                        <AvatarImage src={leader.profilePicUrl}/>
-                                        <AvatarFallback>{leader.displayName.charAt(0)}</AvatarFallback>
+                                        <AvatarImage src={leader.photoURL}/>
+                                        <AvatarFallback>{leader.displayName?.charAt(0)}</AvatarFallback>
                                     </Avatar>
                                     <p className="text-xs font-semibold mt-1 truncate">{leader.displayName}</p>
                                 </Card>
@@ -98,14 +102,28 @@ function TribeCard({ tribe }: { tribe: Tribe }) {
                         ))}
                     </div>
                  </div>
-                 <Button variant="outline" className="w-full">View Tribe</Button>
+                 <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="w-full">View Tribe</Button>
+                    <Button onClick={() => onHailChief(tribe.chief)} className="w-full">
+                        <Award className="mr-2" /> Hail Chief
+                    </Button>
+                 </div>
             </CardContent>
         </Card>
     )
 }
 
 export default function DiscoverPage() {
+    const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
+    const [giftingUser, setGiftingUser] = useState<UserProfile | null>(null);
+
+    const handleHailChief = (chief: UserProfile) => {
+        setGiftingUser(chief);
+        setIsGiftDialogOpen(true);
+    }
+    
   return (
+    <>
     <div className="flex min-h-screen w-full flex-col bg-background">
       <Header />
       <main className="flex-1 px-4 py-8 md:px-8">
@@ -163,7 +181,7 @@ export default function DiscoverPage() {
                         </div>
                         <div className="grid gap-6 md:grid-cols-2">
                             {mockTribes.map(tribe => (
-                                <TribeCard key={tribe.id} tribe={tribe} />
+                                <TribeCard key={tribe.id} tribe={tribe} onHailChief={handleHailChief} />
                             ))}
                         </div>
                    </div>
@@ -179,7 +197,13 @@ export default function DiscoverPage() {
         </div>
       </main>
     </div>
+    {giftingUser && (
+        <SendGiftDialog
+          isOpen={isGiftDialogOpen}
+          onOpenChange={setIsGiftDialogOpen}
+          recipient={giftingUser}
+        />
+      )}
+    </>
   );
 }
-
-    

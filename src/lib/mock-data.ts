@@ -1,5 +1,3 @@
-
-
 import type { User, Post, Transaction, Notification, Gift as GiftType, Comment, Tribe, Movement, Badge, ChatConversation, ChatMessage, UserProfile } from './types';
 import { Gem, Leaf, Rocket, Award, Gift, Star, Shield, Zap } from 'lucide-react';
 
@@ -123,6 +121,7 @@ export const mockGifts: GiftType[] = [
   { id: 'gift-4', name: 'Heart', cost: 100, icon: '❤️', tier: 'premium' },
   { id: 'gift-5', name: 'Diamond', cost: 500, icon: '💎', tier: 'premium' },
   { id: 'gift-6', name: 'Rocket', cost: 1000, icon: '🚀', tier: 'premium' },
+  { id: 'gift-7', name: 'Stool', cost: 2500, icon: '🪑', tier: 'premium' },
 ];
 
 export const mockConversations: ChatConversation[] = [
