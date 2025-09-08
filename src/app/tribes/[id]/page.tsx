@@ -79,13 +79,14 @@ function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: 
                                 </Link>
                             </Button>
                         )}
-                        {isMember && user ? (
+                        {isMember && user && tribe.chiefUid !== user.uid ? (
                              <form action={leaveAction}>
                                 <input type="hidden" name="uid" value={user.uid} />
                                 <input type="hidden" name="tribeId" value={tribe.id} />
                                 <Button variant="destructive" type="submit">Leave Tribe</Button>
                             </form>
-                        ) : (
+                        ) : null }
+                        {!isMember && (
                              <Button>Join Tribe</Button>
                         )}
                         <Button variant="outline">
