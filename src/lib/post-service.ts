@@ -61,13 +61,13 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     }
 
     const characterLimit = profile.isPremium ? 3000 : 300;
-
-    if (data.content.length > characterLimit) {
-        throw new Error(`Post content exceeds the character limit of ${characterLimit}. Upgrade to Premium for longer posts.`);
+    if (data.type !== 'blog' && data.content.length > characterLimit) {
+        throw new Error(`Post content exceeds the character limit of ${characterLimit}. Create a thread or upgrade to Premium for longer posts.`);
     }
     
     await runTransaction(db, async (transaction) => {
         const postsCollectionRef = collection(db, 'posts');
+        const userStatsRef = doc(db, 'users', authorUid);
         
         // Automatically detect link in content
         const urlRegex = /(https?:\/\/[^\s]+)/g;
@@ -102,7 +102,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
 
         const newPostRef = doc(postsCollectionRef);
         transaction.set(newPostRef, postData);
-
+        
         // If it's a tribe post, update the member's stats
         if (data.tribeId) {
             const memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
@@ -175,6 +175,7 @@ export const getPostsByAuthor = async(authorUid: string, postLimit = 20): Promis
     const q = query(
         postsCollectionRef,
         where('authorUid', '==', authorUid),
+        where('isArchived', '==', false),
         orderBy('createdAt', 'desc'),
         limit(postLimit)
     );
@@ -450,7 +451,9 @@ export const createThread = async (authorUid: string, data: Omit<CreatePostData,
 
     for (let i = 0; i < chunks.length; i++) {
         const postRef = i === 0 ? mainPostRef : doc(postsCollectionRef);
-        const postData = {
+        
+        // Base data for any post in the thread
+        const postData: any = {
             ...data,
             authorUid,
             content: chunks[i] + (chunks.length > 1 ? ` (${i+1}/${chunks.length})` : ''),
@@ -461,6 +464,14 @@ export const createThread = async (authorUid: string, data: Omit<CreatePostData,
             commentCount: 0,
             likes: [],
         };
+        
+        // Add mediaUrl only to the first post in the thread
+        if (i === 0 && data.mediaUrl) {
+            postData.mediaUrl = data.mediaUrl;
+        } else {
+            postData.mediaUrl = null;
+        }
+
         batch.set(postRef, postData);
     }
     

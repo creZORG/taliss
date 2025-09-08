@@ -132,6 +132,16 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
     }
 }
 
+const createThreadSchema = z.object({
+  uid: z.string().min(1, 'User ID is missing.'),
+  type: z.enum(['text', 'statement', 'blog']),
+  content: z.string().min(1, 'Post content cannot be empty.'),
+  title: z.string().optional(),
+  mediaUrl: z.string().optional(),
+  tribeId: z.string().optional(),
+});
+
+
 export async function handleCreateThread(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
     const rawData = Object.fromEntries(formData.entries());
     const uid = formData.get('uid') as string;
@@ -140,7 +150,7 @@ export async function handleCreateThread(prevState: PostFormState, formData: For
         return { message: null, error: 'You must be logged in to create a post.' };
     }
     
-    const validatedFields = createPostSchema.safeParse(rawData);
+    const validatedFields = createThreadSchema.safeParse(rawData);
 
     if (!validatedFields.success) {
         console.error(validatedFields.error.flatten().fieldErrors);
