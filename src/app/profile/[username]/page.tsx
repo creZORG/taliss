@@ -5,7 +5,7 @@ import { useParams, notFound, useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import UserPostList from '@/components/profile/UserPostList';
-import type { Post } from '@/lib/types';
+import type { Post, Tribe } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -13,11 +13,58 @@ import SettingsTab from '@/components/profile/SettingsTab';
 import { useUser } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Lock, UserX } from 'lucide-react';
+import { Lock, UserX, BarChart3, Users, Coins } from 'lucide-react';
 import { UserProfile, getUserProfileByUsername } from '@/lib/user-service';
 import { getPostsByAuthor } from '@/lib/post-service';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { getTribeById } from '@/lib/tribe-service';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+function TribeStatsCard({ tribe }: { tribe: Tribe }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <Link href={`/tribes/${tribe.id}`} className="hover:underline">
+                        {tribe.name} Stats
+                    </Link>
+                </CardTitle>
+                <CardDescription>An overview of the user's tribe.</CardDescription>
+            </CardHeader>
+             <CardContent className="grid gap-4 md:grid-cols-3">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Members</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{tribe.memberCount}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Treasury Balance</CardTitle>
+                        <Coins className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{(tribe.treasury?.points || 0).toLocaleString()} PTS</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Global Rank</CardTitle>
+                        <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">#12</div>
+                        <p className="text-xs text-muted-foreground">Coming soon</p>
+                    </CardContent>
+                </Card>
+            </CardContent>
+        </Card>
+    );
+}
 
 
 export default function ProfilePage() {
@@ -27,6 +74,7 @@ export default function ProfilePage() {
   const router = useRouter();
 
   const [displayedUser, setDisplayedUser] = useState<UserProfile | null>(null);
+  const [userTribe, setUserTribe] = useState<Tribe | null>(null);
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [pageLoading, setPageLoading] = useState(true);
 
@@ -42,8 +90,17 @@ export default function ProfilePage() {
           setDisplayedUser(user);
           const posts = await getPostsByAuthor(user.uid);
           setUserPosts(posts);
+
+          if (user.tribe?.id) {
+            const tribe = await getTribeById(user.tribe.id);
+            setUserTribe(tribe);
+          } else {
+            setUserTribe(null);
+          }
+
         } else {
           setDisplayedUser(null);
+          setUserTribe(null);
         }
       } catch (error) {
         console.error("Error fetching user data for profile page:", error);
@@ -108,7 +165,8 @@ export default function ProfilePage() {
       <Header />
       <main className="flex-1">
         <ProfileHeader user={displayedUser} postCount={userPosts.length} />
-        <div className="mx-auto max-w-xl py-8 px-4">
+        <div className="mx-auto max-w-xl py-8 px-4 space-y-8">
+            {userTribe && <TribeStatsCard tribe={userTribe} />}
             <Tabs value={activeTab} onValueChange={(value) => {
                 setActiveTab(value)
                 const newPath = value === 'settings' ? `/profile/${username}?tab=settings` : `/profile/${username}`;
@@ -184,4 +242,3 @@ const ProfileSkeleton = () => (
         </main>
     </div>
 )
-

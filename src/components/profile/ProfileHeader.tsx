@@ -5,7 +5,7 @@
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban, Crown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -23,11 +23,6 @@ import { createOrGetDirectConversation } from '@/lib/chat-service';
 interface ProfileHeaderProps {
   user: UserProfile;
   postCount: number;
-}
-
-// In a real app, this would be fetched or be part of user data
-const mockDetails = {
-    tribe: { id: 'tribe-1', name: 'Builders', icon: Rocket },
 }
 
 function FollowButton({ isFollowing, isPrivate, targetUserId, followerId }: { isFollowing: boolean, isPrivate: boolean, targetUserId: string, followerId: string }) {
@@ -79,8 +74,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   
   const isPremium = user.isPremium;
   const activeMovement = user.activeMovement;
-  const tribe = mockDetails.tribe; // Using mock for now
+  const tribeInfo = user.tribe;
 
+  const isTribeLeader = tribeInfo && tribeInfo.roles[user.uid] === 'leader';
+  
   // Determine follow state
   const isFollowing = loggedInUserProfile?.following?.includes(user.uid) ?? false;
   // Determine friend state (mutual follow)
@@ -160,17 +157,6 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
     )
   }
 
-  const TribeBadge = () => {
-      if (!tribe) return null;
-      const TribeIcon = tribe.icon;
-      return (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold bg-secondary px-2 py-1 rounded-full">
-              <TribeIcon className="h-3.5 w-3.5" />
-              <span>{tribe.name}</span>
-          </div>
-      )
-  }
-
   return (
     <>
     <div className={cn(
@@ -183,25 +169,35 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
             <div className="relative">
                 <Avatar className={cn(
                     "h-32 w-32 border-4",
-                    isPremium ? "border-primary shadow-neon-primary" : "border-border"
+                    isPremium || isTribeLeader ? "border-primary shadow-neon-primary" : "border-border"
                 )}>
                     <AvatarImage src={profilePicUrl} alt={displayName} />
                     <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
+                 {isTribeLeader && (
+                    <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-1.5 rounded-full border-4 border-card">
+                       <Crown className="h-5 w-5" />
+                    </div>
+                )}
             </div>
             <div className="space-y-2">
                 <div className="flex items-center gap-3 justify-center">
                     <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{displayName}</h1>
-                    {isPremium && (
+                    {isPremium && !isTribeLeader && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
                             <Sparkles className="h-4 w-4" />
                             <span>Premium</span>
                         </div>
                     )}
                 </div>
-                 <div className="flex items-center justify-center gap-2">
-                    <p className="text-muted-foreground">@{username}</p>
-                    {tribe && <TribeBadge />}
+                 <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                    <span>@{username}</span>
+                      {isTribeLeader && tribeInfo && (
+                        <>
+                            <span>&bull;</span>
+                            <span className="font-semibold text-primary">Chief of {tribeInfo.name}</span>
+                        </>
+                    )}
                 </div>
             </div>
 
