@@ -41,6 +41,76 @@ function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: 
     )
 }
 
+function PollContent({ post }: { post: Post }) {
+    const { user } = useUser();
+    const [selectedOption, setSelectedOption] = useState<string | null>(null);
+    const [voted, setVoted] = useState<boolean>(false);
+    const { toast } = useToast();
+
+    // Check if user has already voted
+    useEffect(() => {
+        if (!user || !post.pollOptions) return;
+        for (const option of post.pollOptions) {
+            if (option.voters?.includes(user.uid)) {
+                setSelectedOption(option.option);
+                setVoted(true);
+                break;
+            }
+        }
+    }, [user, post.pollOptions]);
+    
+    if (!post.pollOptions) return null;
+    
+    const handleVote = () => {
+        if(!selectedOption) {
+            toast({ title: "Please select an option to vote.", variant: 'destructive' });
+            return;
+        }
+        // In a real app, this would be a server action to update Firestore
+        toast({ title: "Vote Submitted!", description: "Thank you for participating." });
+        setVoted(true);
+    };
+
+    const totalVotes = post.pollOptions.reduce((acc, option) => acc + (option.votes || 0), 0) + (voted && !selectedOption ? 1 : 0);
+
+    return (
+        <div className="space-y-3 mt-4 border-t pt-4">
+            {voted ? (
+                 <div className="space-y-3">
+                    {post.pollOptions.map((option, index) => {
+                        const votes = option.votes || 0;
+                        const isSelected = option.option === selectedOption;
+                        const finalVotes = isSelected ? votes + 1 : votes;
+                        const percentage = totalVotes > 0 ? (finalVotes / totalVotes) * 100 : 0;
+                        return (
+                            <div key={index} className="space-y-1">
+                                 <div className="flex items-center justify-between text-sm">
+                                    <p className={cn("font-medium", isSelected && "text-primary")}>{option.option}</p>
+                                    <span className="text-muted-foreground">{percentage.toFixed(0)}%</span>
+                                </div>
+                                <Progress value={percentage} className="h-2" />
+                            </div>
+                        )
+                    })}
+                </div>
+            ) : (
+                <RadioGroup value={selectedOption || undefined} onValueChange={setSelectedOption}>
+                    {post.pollOptions.map((option, index) => (
+                        <div key={index} className="flex items-center space-x-2 p-2 rounded-md hover:bg-secondary">
+                             <RadioGroupItem value={option.option} id={`poll-${post.id}-${index}`} />
+                            <Label htmlFor={`poll-${post.id}-${index}`} className="flex-1 cursor-pointer">{option.option}</Label>
+                        </div>
+                    ))}
+                </RadioGroup>
+            )}
+             <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
+                <span>{totalVotes} votes</span>
+                {!voted && <Button size="sm" onClick={handleVote}>Vote</Button>}
+            </div>
+        </div>
+    )
+  }
+
 
 export default function PostCard({ post, onGift, isClickable = true }: PostCardProps) {
     const router = useRouter();
@@ -199,76 +269,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
       </div>
   );
 
-  const PollContent = () => {
-    const [selectedOption, setSelectedOption] = useState<string | null>(null);
-    const [voted, setVoted] = useState<boolean>(false);
-    const { toast } = useToast();
-
-    // Check if user has already voted
-    useEffect(() => {
-        if (!user || !post.pollOptions) return;
-        for (const option of post.pollOptions) {
-            if (option.voters?.includes(user.uid)) {
-                setSelectedOption(option.option);
-                setVoted(true);
-                break;
-            }
-        }
-    }, [user, post.pollOptions]);
-    
-    if (!post.pollOptions) return null;
-    
-    const handleVote = () => {
-        if(!selectedOption) {
-            toast({ title: "Please select an option to vote.", variant: 'destructive' });
-            return;
-        }
-        // In a real app, this would be a server action to update Firestore
-        toast({ title: "Vote Submitted!", description: "Thank you for participating." });
-        setVoted(true);
-    };
-
-    const totalVotes = post.pollOptions.reduce((acc, option) => acc + (option.votes || 0), 0) + (voted && !selectedOption ? 1 : 0);
-
-    return (
-        <div className="space-y-3 mt-4 border-t pt-4">
-             <h3 className="font-semibold flex items-center gap-2"><Vote className="w-5 h-5 text-primary"/> {post.content}</h3>
-            {voted ? (
-                 <div className="space-y-3">
-                    {post.pollOptions.map((option, index) => {
-                        const votes = option.votes || 0;
-                        const isSelected = option.option === selectedOption;
-                        const finalVotes = isSelected ? votes + 1 : votes;
-                        const percentage = totalVotes > 0 ? (finalVotes / totalVotes) * 100 : 0;
-                        return (
-                            <div key={index} className="space-y-1">
-                                 <div className="flex items-center justify-between text-sm">
-                                    <p className={cn("font-medium", isSelected && "text-primary")}>{option.option}</p>
-                                    <span className="text-muted-foreground">{percentage.toFixed(0)}%</span>
-                                </div>
-                                <Progress value={percentage} className="h-2" />
-                            </div>
-                        )
-                    })}
-                </div>
-            ) : (
-                <RadioGroup value={selectedOption || undefined} onValueChange={setSelectedOption}>
-                    {post.pollOptions.map((option, index) => (
-                        <div key={index} className="flex items-center space-x-2 p-2 rounded-md hover:bg-secondary">
-                             <RadioGroupItem value={option.option} id={`poll-${post.id}-${index}`} />
-                            <Label htmlFor={`poll-${post.id}-${index}`} className="flex-1 cursor-pointer">{option.option}</Label>
-                        </div>
-                    ))}
-                </RadioGroup>
-            )}
-             <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
-                <span>{totalVotes} votes</span>
-                {!voted && <Button size="sm" onClick={handleVote}>Vote</Button>}
-            </div>
-        </div>
-    )
-  }
-
   const LinkContent = () => {
     if (!post.linkUrl) return null;
     
@@ -315,6 +315,28 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     }
 
   const renderContent = () => {
+    const commonContent = (
+      <>
+        {post.type === 'text' && post.linkUrl && <LinkContent />}
+        {post.type === 'text' && post.mediaUrl && (
+          <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
+            <Image
+              src={post.mediaUrl}
+              alt="Post media"
+              fill
+              className="object-cover"
+              data-ai-hint={post['data-ai-hint']}
+            />
+          </div>
+        )}
+        {post.type === 'video' && post.mediaUrl && (
+          <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
+            <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
+          </div>
+        )}
+      </>
+    );
+
     switch (post.type) {
       case 'statement':
         return (
@@ -334,30 +356,13 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
           </div>
         );
       case 'poll':
-        return <PollContent />;
-      case 'video':
-         return (
-             <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
-                <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
-            </div>
-         );
       case 'text':
       default:
         return (
           <div className="post-content space-y-2 text-sm">
             {post.content && <p className="leading-relaxed whitespace-pre-wrap">{post.content}</p>}
-            {post.linkUrl && <LinkContent />}
-            {post.mediaUrl && (
-                <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
-                    <Image
-                        src={post.mediaUrl}
-                        alt="Post media"
-                        fill
-                        className="object-cover"
-                        data-ai-hint={post['data-ai-hint']}
-                    />
-                </div>
-            )}
+            {commonContent}
+            {post.type === 'poll' && <PollContent post={post} />}
           </div>
         );
     }
