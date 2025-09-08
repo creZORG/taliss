@@ -5,7 +5,7 @@ import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { mockMovements, mockUsers } from '@/lib/mock-data';
-import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield, PlusCircle, Award } from 'lucide-react';
+import { Rocket, Leaf, Gem, Hash, Flame, Users, Shield, PlusCircle, Award, Swords } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
@@ -24,6 +24,7 @@ const ICONS: { [key: string]: React.ElementType } = {
   Gem,
   Leaf,
   Users,
+  Swords,
 };
 
 const topics = [
@@ -106,7 +107,9 @@ function TribeCard({ tribe, onHailChief }: { tribe: Tribe, onHailChief: (chief: 
                     )}
                  </div>
                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="w-full">View Tribe</Button>
+                    <Button variant="outline" className="w-full" asChild>
+                        <Link href={`/tribes/${tribe.id}`}>View Tribe</Link>
+                    </Button>
                     {tribe.chief && (
                         <Button onClick={() => onHailChief(tribe.chief)} className="w-full">
                             <Award className="mr-2" /> Hail Chief

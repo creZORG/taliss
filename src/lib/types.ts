@@ -92,10 +92,12 @@ export interface Gift {
 export interface Tribe {
     id: string;
     name: string;
-    icon: React.ElementType;
+    icon: React.ElementType | string;
     privacy?: 'public' | 'private';
     chief: UserProfile;
     leaders: UserProfile[];
+    members?: string[];
+    memberCount?: number;
 }
 
 export interface Movement {

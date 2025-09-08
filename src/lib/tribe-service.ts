@@ -9,6 +9,7 @@ import {
     runTransaction,
     serverTimestamp,
     limit,
+    getDoc,
 } from 'firebase/firestore';
 import { getUserProfileOnce } from './user-service';
 import type { Tribe } from './types';
@@ -38,17 +39,18 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     const newTribeId = await runTransaction(db, async (transaction) => {
         // --- All READS must happen before any WRITES ---
 
-        // 1. Check if the tribe name is already taken
+        // 1. Check if the user document exists
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+            throw new Error("User document not found. Cannot assign tribe to user.");
+        }
+
+        // 2. Check if the tribe name is already taken
         const uniqueNameDoc = await transaction.get(uniqueNameRef);
         if (uniqueNameDoc.exists()) {
             throw new Error(`A tribe with the name "${tribeName}" already exists.`);
         }
 
-        // 2. Check if the user document exists
-        const userDoc = await transaction.get(userRef);
-        if (!userDoc.exists()) {
-            throw new Error("User document not found. Cannot assign tribe to user.");
-        }
 
         // --- All WRITES happen after all reads ---
 
@@ -115,3 +117,33 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
 
     return tribes;
 }
+
+
+// Get a single tribe by its ID
+export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
+    const tribeDocRef = doc(db, 'tribes', tribeId);
+    const docSnap = await getDoc(tribeDocRef);
+
+    if (docSnap.exists()) {
+        const data = docSnap.data();
+        const chief = await getUserProfileOnce(data.chiefUid);
+
+        // In a real app, you'd fetch all leaders and members
+        const leaders = chief ? [chief] : []; 
+        const members = data.members || [];
+
+        return {
+            id: docSnap.id,
+            name: data.name,
+            icon: data.icon,
+            privacy: data.privacy,
+            chief,
+            leaders,
+            memberCount: data.memberCount,
+            members,
+        } as Tribe;
+    } else {
+        return null;
+    }
+};
+
