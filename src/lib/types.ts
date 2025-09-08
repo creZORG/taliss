@@ -1,5 +1,4 @@
 
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -54,6 +53,7 @@ export interface Post {
   giftsReceived?: GiftReceipt[];
   'data-ai-hint'?: string;
   comments?: Comment[];
+  tribeId?: string;
 }
 
 export interface Transaction {

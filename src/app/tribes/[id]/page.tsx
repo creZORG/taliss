@@ -8,7 +8,7 @@ import Header from '@/components/layout/Header';
 import { getTribeById } from '@/lib/tribe-service';
 import type { Tribe, Post } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2, Tag } from 'lucide-react';
+import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2, Tag, Trophy } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ import { getPostsByTribe } from '@/lib/post-service';
 import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
+import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 
 const ICONS: { [key: string]: React.ElementType } = {
   Rocket,
@@ -170,6 +171,57 @@ function MembersTab({ memberUids }: { memberUids: string[] }) {
     )
 }
 
+function LeaderboardTab({ tribe }: { tribe: Tribe }) {
+    const [gifters, setGifters] = useState<UserProfile[]>([]);
+    const [creators, setCreators] = useState<UserProfile[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchMembers = async () => {
+            if (!tribe.members || tribe.members.length === 0) {
+                setLoading(false);
+                return;
+            }
+            setLoading(true);
+            try {
+                const profiles = await getUserProfilesByIds(tribe.members);
+                // Mock data logic for now
+                setGifters(profiles.slice().sort(() => 0.5 - Math.random()));
+                setCreators(profiles.slice().sort(() => 0.5 - Math.random()));
+            } catch (error) {
+                console.error("Failed to fetch members for leaderboard", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchMembers();
+    }, [tribe.members]);
+
+    if (loading) {
+        return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+    
+    return (
+        <div className="grid md:grid-cols-2 gap-8">
+            <TribeLeaderboard
+                title="Top Gifters"
+                description="Members who have sent the most gifts this week."
+                members={gifters}
+                chief={tribe.chief}
+                mockScoreType="gifts"
+            />
+            <TribeLeaderboard
+                title="Top Creators"
+                description="Members with the most engaging posts this week."
+                members={creators}
+                chief={tribe.chief}
+                mockScoreType="engagement"
+            />
+        </div>
+    );
+}
+
+
 export default function TribePage() {
     const { id } = useParams();
     const tribeId = Array.isArray(id) ? id[0] : id;
@@ -229,9 +281,10 @@ export default function TribePage() {
                    {isChief && <AdminControls tribe={tribe} />}
 
                    <Tabs defaultValue="feed" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
+                        <TabsList className="grid w-full grid-cols-3">
                             <TabsTrigger value="feed">Feed</TabsTrigger>
                             <TabsTrigger value="members">Members ({tribe.memberCount || 0})</TabsTrigger>
+                            <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
                         </TabsList>
                         <TabsContent value="feed" className="mt-6">
                             {loadingPosts ? <PostFeedSkeleton /> : (
@@ -247,6 +300,9 @@ export default function TribePage() {
                         </TabsContent>
                         <TabsContent value="members" className="mt-6">
                             <MembersTab memberUids={tribe.members || []} />
+                        </TabsContent>
+                         <TabsContent value="leaderboard" className="mt-6">
+                            <LeaderboardTab tribe={tribe} />
                         </TabsContent>
                    </Tabs>
                 </div>
