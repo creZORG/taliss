@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import { 
     collection, 
@@ -216,7 +217,6 @@ export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<P
     const q = query(
         postsCollectionRef, 
         where('tribeId', '==', tribeId), 
-        where('isArchived', '==', false),
         orderBy('createdAt', 'desc'), 
         limit(postLimit)
     );
@@ -416,3 +416,4 @@ export const archivePost = async (postId: string): Promise<void> => {
         isArchived: true,
     });
 };
+

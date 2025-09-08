@@ -177,7 +177,7 @@ export default function TribePage() {
                     setTribe(fetchedTribe);
                     setTribeExists(true);
                     
-                    const [posts, archived] = await Promise.all([
+                    const [postsData, archivedData] = await Promise.all([
                         getPostsByTribe(fetchedTribe.id),
                         getArchivedPostsByTribe(fetchedTribe.id)
                     ]);
@@ -193,8 +193,8 @@ export default function TribePage() {
                         }
                     });
 
-                    setTribePosts(posts.map(addTribeData));
-                    setArchivedPosts(archived.map(addTribeData));
+                    setTribePosts(postsData.map(addTribeData));
+                    setArchivedPosts(archivedData.map(addTribeData));
 
                     const memberProfiles = await getTribeMembers(fetchedTribe.id);
                     setMembers(memberProfiles);
