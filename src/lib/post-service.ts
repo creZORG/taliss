@@ -67,17 +67,6 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     }
     
     await runTransaction(db, async (transaction) => {
-        let memberRef;
-        let memberDoc;
-
-        // --- READ PHASE ---
-        // If it's a tribe post, read the member document first.
-        if (data.tribeId) {
-            memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
-            memberDoc = await transaction.get(memberRef);
-        }
-
-        // --- WRITE PHASE ---
         const postsCollectionRef = collection(db, 'posts');
         
         // Automatically detect link in content
@@ -115,10 +104,14 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         transaction.set(newPostRef, postData);
 
         // If it's a tribe post, update the member's stats
-        if (data.tribeId && memberRef && memberDoc?.exists()) {
-            transaction.update(memberRef, {
-                'stats.postCount': increment(1)
-            });
+        if (data.tribeId) {
+            const memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
+            const memberDoc = await transaction.get(memberRef);
+            if (memberDoc?.exists()) {
+                transaction.update(memberRef, {
+                    'stats.postCount': increment(1)
+                });
+            }
         }
     });
 };
@@ -221,6 +214,7 @@ export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<P
     const q = query(
         postsCollectionRef, 
         where('tribeId', '==', tribeId), 
+        where('isArchived', '==', false),
         orderBy('createdAt', 'desc'), 
         limit(postLimit)
     );
@@ -256,7 +250,7 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
     
     // If the post belongs to a tribe, check for privacy
     if (postData.tribeId) {
-        const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId)));
+        const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId));
         if (tribeRef.exists()) {
             const tribeData = tribeRef.data() as Tribe;
              tribeDataForPost = {
@@ -273,6 +267,9 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
                     return null; // Don't return the post
                 }
             }
+        } else {
+             // If tribe doesn't exist, treat post as orphaned and don't show it in a tribe context
+             // But it could still be accessed directly if someone has the link.
         }
     }
 
@@ -455,6 +452,7 @@ export const createThread = async (authorUid: string, data: Omit<CreatePostData,
         const postRef = i === 0 ? mainPostRef : doc(postsCollectionRef);
         const postData = {
             ...data,
+            authorUid,
             content: chunks[i] + (chunks.length > 1 ? ` (${i+1}/${chunks.length})` : ''),
             threadId,
             createdAt: serverTimestamp(),

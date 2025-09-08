@@ -126,8 +126,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const canModerate = userRoleInTribe === 'leader' || userRoleInTribe === 'elder';
 
   const TotemBadge = () => {
-    if (!post.tribe || !post.tribe.totemIcon) return null;
-    const TotemIcon = ICONS[post.tribe.totemIcon] || null;
+    if (!post.tribe || !post.tribe.icon) return null;
+    const TotemIcon = ICONS[post.tribe.icon] || null;
     if (!TotemIcon) return null;
     
     return (
@@ -348,5 +348,3 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     </div>
   );
 }
-
-    
