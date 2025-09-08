@@ -62,8 +62,17 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
     
     await runTransaction(db, async (transaction) => {
         const postsCollectionRef = collection(db, 'posts');
-        const userStatsRef = doc(db, 'users', authorUid);
-        
+        const newPostRef = doc(postsCollectionRef);
+
+        // --- ALL READS MUST HAPPEN FIRST ---
+        let memberDoc;
+        let memberRef;
+        if (data.tribeId) {
+            memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
+            memberDoc = await transaction.get(memberRef);
+        }
+
+        // --- ALL WRITES HAPPEN AFTER READS ---
         const characterLimit = profile.isPremium ? 3000 : 300;
         if (data.type !== 'blog' && data.content.length > characterLimit) {
             throw new Error(`Post content exceeds the character limit of ${characterLimit}. Create a thread or upgrade to Premium for longer posts.`);
@@ -91,8 +100,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             threadId: data.threadId || null,
         };
 
-        if (data.pollOptions && data.pollOptions.length > 0) {
-            postData.type = 'poll'; // Ensure type is correct
+        if (data.type === 'poll' && data.pollOptions && data.pollOptions.length > 0) {
             postData.pollOptions = data.pollOptions.map(option => ({
                 option,
                 votes: 0,
@@ -102,18 +110,14 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             postData.pollOptions = null;
         }
 
-        const newPostRef = doc(postsCollectionRef);
+        // Write the new post
         transaction.set(newPostRef, postData);
         
         // If it's a tribe post, update the member's stats
-        if (data.tribeId) {
-            const memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
-            const memberDoc = await transaction.get(memberRef);
-            if (memberDoc?.exists()) {
-                transaction.update(memberRef, {
-                    'stats.postCount': increment(1)
-                });
-            }
+        if (data.tribeId && memberRef && memberDoc?.exists()) {
+            transaction.update(memberRef, {
+                'stats.postCount': increment(1)
+            });
         }
     });
 };
