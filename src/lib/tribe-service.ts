@@ -28,20 +28,31 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     }
     
     const tribeName = data.name.trim();
+    const tribeNameId = tribeName.toLowerCase(); // Use a consistent ID for uniqueness check
 
-    // Reference to the tribes collection
-    const tribesRef = collection(db, 'tribes');
+    // Document reference for the uniqueness check
+    const uniqueNameRef = doc(db, 'tribeNames', tribeNameId);
+    // Reference to the user who is creating the tribe
+    const userRef = doc(db, 'users', data.chiefUid);
 
-    // Transaction to ensure atomicity
     const newTribeId = await runTransaction(db, async (transaction) => {
-        // 1. Check if a tribe with the same name already exists
-        const nameQuery = query(tribesRef, where('name', '==', tribeName));
-        const nameQuerySnapshot = await getDocs(nameQuery);
-        if (!nameQuerySnapshot.empty) {
+        // --- All READS must happen before any WRITES ---
+
+        // 1. Check if the tribe name is already taken
+        const uniqueNameDoc = await transaction.get(uniqueNameRef);
+        if (uniqueNameDoc.exists()) {
             throw new Error(`A tribe with the name "${tribeName}" already exists.`);
         }
 
-        // 2. Create the new tribe document
+        // 2. Check if the user document exists
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+            throw new Error("User document not found. Cannot assign tribe to user.");
+        }
+
+        // --- All WRITES happen after all reads ---
+
+        // 3. Create the new tribe document in the 'tribes' collection
         const newTribeRef = doc(collection(db, 'tribes'));
         const newTribeData = {
             name: tribeName,
@@ -55,16 +66,10 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
         };
         transaction.set(newTribeRef, newTribeData);
 
-        // 3. Update the user's profile to include the new tribe
-        const userRef = doc(db, 'users', data.chiefUid);
-        const userDoc = await transaction.get(userRef);
+        // 4. Reserve the unique tribe name
+        transaction.set(uniqueNameRef, { tribeId: newTribeRef.id });
 
-        if (!userDoc.exists()) {
-            throw new Error("User document not found. Cannot assign tribe to user.");
-        }
-
-        const userData = userDoc.data();
-        
+        // 5. Update the user's profile to include the new tribe
         transaction.update(userRef, { 
             tribe: { 
                 id: newTribeRef.id, 
