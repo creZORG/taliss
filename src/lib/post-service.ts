@@ -1,3 +1,4 @@
+
 import { db } from './firebase';
 import { 
     collection, 
@@ -229,51 +230,61 @@ export const getArchivedPostsByTribe = async(tribeId: string, postLimit = 20): P
 }
 
 
-// Get a single post by its ID
-export const getPostById = async (postId: string): Promise<Post | null> => {
+// Get a single post by its ID, checking for tribe privacy
+export const getPostById = async (postId: string, currentUserId?: string): Promise<Post | null> => {
     const postDocRef = doc(db, 'posts', postId);
     const docSnap = await getDoc(postDocRef);
 
-    if (docSnap.exists()) {
-        const postData = docSnap.data();
-        const author = await getAuthorForPost(postData.authorUid);
-
-         let tribeData: Post['tribe'] | undefined;
-        if (postData.tribeId) {
-            const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId));
-             if (tribeRef.exists()) {
-                const data = tribeRef.data();
-                tribeData = {
-                    id: tribeRef.id,
-                    name: data.name,
-                    icon: data.icon,
-                    totemIcon: data.totemIcon,
-                    roles: data.roles,
-                };
-            }
-        }
-
-        return {
-            id: docSnap.id,
-            author,
-            type: postData.type || 'text',
-            content: postData.content,
-            title: postData.title,
-            likeCount: postData.likeCount,
-            commentCount: postData.commentCount,
-            createdAt: postData.createdAt as Timestamp,
-            mediaUrl: postData.mediaUrl,
-            linkUrl: postData.linkUrl,
-            pollOptions: postData.pollOptions,
-            likes: postData.likes || [],
-            tribeId: postData.tribeId,
-            tribe: tribeData,
-            isPinned: postData.isPinned || false,
-            isArchived: postData.isArchived || false,
-        } as Post;
-    } else {
+    if (!docSnap.exists()) {
         return null;
     }
+    
+    const postData = docSnap.data();
+    
+    let tribeDataForPost: Post['tribe'] | undefined;
+    
+    // If the post belongs to a tribe, check for privacy
+    if (postData.tribeId) {
+        const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId));
+        if (tribeRef.exists()) {
+            const tribeData = tribeRef.data() as Tribe;
+             tribeDataForPost = {
+                id: tribeRef.id,
+                name: tribeData.name,
+                icon: tribeData.icon,
+                totemIcon: tribeData.totemIcon,
+                roles: tribeData.roles,
+            };
+
+            if (tribeData.privacy === 'private') {
+                // If the user is not logged in or not a member, deny access
+                if (!currentUserId || !tribeData.members?.includes(currentUserId)) {
+                    return null; // Don't return the post
+                }
+            }
+        }
+    }
+
+    const author = await getAuthorForPost(postData.authorUid);
+
+    return {
+        id: docSnap.id,
+        author,
+        type: postData.type || 'text',
+        content: postData.content,
+        title: postData.title,
+        likeCount: postData.likeCount,
+        commentCount: postData.commentCount,
+        createdAt: postData.createdAt as Timestamp,
+        mediaUrl: postData.mediaUrl,
+        linkUrl: postData.linkUrl,
+        pollOptions: postData.pollOptions,
+        likes: postData.likes || [],
+        tribeId: postData.tribeId,
+        tribe: tribeDataForPost,
+        isPinned: postData.isPinned || false,
+        isArchived: postData.isArchived || false,
+    } as Post;
 };
 
 // Toggle a like on a post or a comment
@@ -398,5 +409,3 @@ export const archivePost = async (postId: string): Promise<void> => {
         isArchived: true,
     });
 };
-
-    

@@ -12,28 +12,36 @@ import { Separator } from '@/components/ui/separator';
 import { getPostById } from '@/lib/post-service';
 import PostCardSkeleton from '@/components/feed/PostCardSkeleton';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
+import { Card, CardContent } from '@/components/ui/card';
+import { Lock } from 'lucide-react';
 
 export default function PostDetailPage() {
   const { id } = useParams();
   const postId = Array.isArray(id) ? id[0] : id;
   const { toast } = useToast();
+  const { user, loading: userLoading } = useUser();
 
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (!postId) return;
+    if (!postId || userLoading) return;
     
     async function fetchPost() {
       try {
         setLoading(true);
-        const fetchedPost = await getPostById(postId);
+        const fetchedPost = await getPostById(postId, user?.uid);
         if (fetchedPost) {
           setPost(fetchedPost);
+          setAccessDenied(false);
         } else {
-          notFound();
+          // This can mean not found OR access denied.
+          setPost(null);
+          setAccessDenied(true);
         }
       } catch (error) {
         console.error("Failed to fetch post:", error);
@@ -48,14 +56,14 @@ export default function PostDetailPage() {
     }
 
     fetchPost();
-  }, [postId, toast]);
+  }, [postId, toast, user, userLoading]);
   
 
   const handleOpenGiftDialog = (postToGift: Post) => {
     setIsGiftDialogOpen(true);
   };
 
-  if (loading) {
+  if (loading || userLoading) {
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
             <Header />
@@ -68,8 +76,26 @@ export default function PostDetailPage() {
     );
   }
 
+  if (accessDenied) {
+      return (
+         <div className="flex min-h-screen w-full flex-col bg-background">
+            <Header />
+            <main className="flex flex-1 flex-col items-center gap-4 p-4 md:gap-8 md:p-8">
+                <div className="w-full max-w-xl">
+                   <Card className="text-center p-8">
+                       <CardContent className="flex flex-col items-center gap-4">
+                           <Lock className="h-12 w-12 text-muted-foreground" />
+                           <h2 className="text-2xl font-bold">Post Not Found</h2>
+                           <p className="text-muted-foreground">This post may have been deleted, or it might be from a private tribe you're not a member of.</p>
+                       </CardContent>
+                   </Card>
+                </div>
+            </main>
+        </div>
+      )
+  }
+
   if (!post) {
-    // notFound() is called inside useEffect, but as a fallback:
     return notFound();
   }
 
@@ -93,5 +119,3 @@ export default function PostDetailPage() {
     </div>
   );
 }
-
-    
