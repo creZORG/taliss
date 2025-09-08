@@ -107,7 +107,7 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
 
         let tribeData: Post['tribe'] | undefined;
         if (postData.tribeId) {
-            const tribeRef = (await getDoc(db, 'tribes', postData.tribeId));
+            const tribeRef = (await getDoc(doc(db, 'tribes', postData.tribeId)));
             if (tribeRef.exists()) {
                 const data = tribeRef.data();
                 tribeData = {

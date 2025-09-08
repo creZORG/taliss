@@ -168,8 +168,8 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                 <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                     <TabsList className="grid w-full grid-cols-3 mb-4">
                         <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
-                        <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm_inline">Statement</span></TabsTrigger>
-                        <TabsTrigger value="blog"><FileText className="w-4 h-4 sm_mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
+                        <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Statement</span></TabsTrigger>
+                        <TabsTrigger value="blog"><FileText className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
                     </TabsList>
 
                     <div className="p-1 min-h-[150px]">

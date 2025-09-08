@@ -22,7 +22,6 @@ import { getPostsByTribe } from '@/lib/post-service';
 import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 import {
   Select,
   SelectContent,
@@ -183,56 +182,6 @@ function MembersTab({ memberUids }: { memberUids: string[] }) {
     )
 }
 
-function LeaderboardTab({ tribe }: { tribe: Tribe }) {
-    const [gifters, setGifters] = useState<UserProfile[]>([]);
-    const [creators, setCreators] = useState<UserProfile[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchMembers = async () => {
-            if (!tribe.members || tribe.members.length === 0) {
-                setLoading(false);
-                return;
-            }
-            setLoading(true);
-            try {
-                const profiles = await getUserProfilesByIds(tribe.members);
-                // Mock data logic for now
-                setGifters(profiles.slice().sort(() => 0.5 - Math.random()));
-                setCreators(profiles.slice().sort(() => 0.5 - Math.random()));
-            } catch (error) {
-                console.error("Failed to fetch members for leaderboard", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchMembers();
-    }, [tribe.members]);
-
-    if (loading) {
-        return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-    }
-    
-    return (
-        <div className="grid md:grid-cols-2 gap-8">
-            <TribeLeaderboard
-                title="Top Gifters"
-                description="Members who have sent the most gifts this week."
-                members={gifters}
-                chief={tribe.chief}
-                mockScoreType="gifts"
-            />
-            <TribeLeaderboard
-                title="Top Creators"
-                description="Members with the most engaging posts this week."
-                members={creators}
-                chief={tribe.chief}
-                mockScoreType="engagement"
-            />
-        </div>
-    );
-}
-
 function TribeNotFound() {
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
@@ -344,7 +293,7 @@ export default function TribePage() {
                             <MembersTab memberUids={tribe.members || []} />
                         </TabsContent>
                          <TabsContent value="leaderboard" className="mt-6">
-                            <LeaderboardTab tribe={tribe} />
+                            {/* Leaderboard Content Here */}
                         </TabsContent>
                          <TabsContent value="archives" className="mt-6">
                             {/* Archives Content Here */}
