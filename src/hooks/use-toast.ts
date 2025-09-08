@@ -17,7 +17,6 @@ type ToasterToast = ToastProps & {
   title?: React.ReactNode
   description?: React.ReactNode
   action?: ToastActionElement
-  value?: string
   onMouseEnter?: (event: React.MouseEvent<HTMLLIElement>) => void
   onMouseLeave?: (event: React.MouseEvent<HTMLLIElement>) => void
 }
@@ -152,11 +151,17 @@ export const reducer = (state: State, action: Action): State => {
     
     case "PAUSE":
         pauseTimer(action.toastId);
-        return state;
+        return {
+            ...state,
+            toasts: state.toasts.map(t => t.id === action.toastId ? { ...t, 'data-paused': true } : t)
+        };
 
     case "RESUME":
         resumeTimer(action.toastId);
-        return state;
+         return {
+            ...state,
+            toasts: state.toasts.map(t => t.id === action.toastId ? { ...t, 'data-paused': false } : t)
+        };
   }
 }
 

@@ -17,7 +17,7 @@ export function Toaster() {
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, value, ...props }) {
+      {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
             <div className="grid gap-1">
@@ -27,7 +27,7 @@ export function Toaster() {
               )}
             </div>
             <div className="flex items-center gap-1">
-                {value && <CopyAction value={value} />}
+                {description && <CopyAction value={typeof description === 'string' ? description : ''} />}
                 {action}
             </div>
             <ToastClose />

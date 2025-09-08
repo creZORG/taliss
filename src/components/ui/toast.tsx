@@ -49,7 +49,7 @@ const Toast = React.forwardRef<
   return (
     <ToastPrimitives.Root
       ref={ref}
-      className={cn(toastVariants({ variant }), className)}
+      className={cn(toastVariants({ variant }), className, 'data-[paused=true]:opacity-70')}
       {...props}
     />
   )
@@ -80,7 +80,9 @@ const CopyAction = React.forwardRef<
   const { isCopied, copyToClipboard } = useCopyToClipboard({ timeout: 2000 })
 
   const onCopy = React.useCallback(() => {
-    copyToClipboard(value)
+    if (value) {
+        copyToClipboard(value)
+    }
   }, [copyToClipboard, value])
 
   return (

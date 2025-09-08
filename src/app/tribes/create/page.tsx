@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, PlusCircle, Globe, Lock } from 'lucide-react';
+import { Loader2, PlusCircle, Globe, Lock, Swords } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import { useRouter } from 'next/navigation';
 import { handleCreateTribe } from '@/app/actions';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
-import { Rocket, Gem, Leaf, Shield, Swords, Users } from 'lucide-react';
+import { Rocket, Gem, Leaf, Shield, Users } from 'lucide-react';
 
 const icons = [
     { name: 'Rocket', component: Rocket },
@@ -49,6 +49,7 @@ export default function CreateTribePage() {
   const formRef = useRef<HTMLFormElement>(null);
   
   const [selectedIcon, setSelectedIcon] = useState(icons[0].name);
+  const [privacy, setPrivacy] = useState<'public' | 'private'>('public');
 
   useEffect(() => {
     if (state.message) {
@@ -57,7 +58,7 @@ export default function CreateTribePage() {
         description: state.message,
       });
       formRef.current?.reset();
-      router.push('/discover');
+      router.push('/discover?tab=tribes');
     }
     if (state.error) {
        toast({
@@ -124,7 +125,7 @@ export default function CreateTribePage() {
 
                 <div className="space-y-4">
                     <Label className="text-base">Privacy</Label>
-                    <RadioGroup defaultValue="public" name="privacy" className="grid grid-cols-2 gap-4">
+                    <RadioGroup value={privacy} onValueChange={(value) => setPrivacy(value as 'public' | 'private')} name="privacy" className="grid grid-cols-2 gap-4">
                         <div>
                             <RadioGroupItem value="public" id="public" className="sr-only" />
                             <Label htmlFor="public" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
@@ -157,5 +158,3 @@ export default function CreateTribePage() {
     </div>
   );
 }
-
-    
