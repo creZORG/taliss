@@ -10,12 +10,12 @@ import { mockMovements, mockUser, mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare, User, HeartHandshake, Rss } from 'lucide-react';
+import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare, User, HeartHandshake, Rss, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
-import { getFollowingPosts, getPosts, getFriendsPosts } from '@/lib/post-service';
+import { getFollowingPosts, getPosts, getFriendsPosts, getPostsByTribe } from '@/lib/post-service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
@@ -32,10 +32,12 @@ export default function Home() {
   const [posts, setPosts] = useState<PostType[]>([]);
   const [followingPosts, setFollowingPosts] = useState<PostType[]>([]);
   const [friendsPosts, setFriendsPosts] = useState<PostType[]>([]);
+  const [tribePosts, setTribePosts] = useState<PostType[]>([]);
 
   const [postsLoading, setPostsLoading] = useState(true);
   const [followingPostsLoading, setFollowingPostsLoading] = useState(false);
   const [friendsPostsLoading, setFriendsPostsLoading] = useState(false);
+  const [tribePostsLoading, setTribePostsLoading] = useState(false);
   const [unreadConversationsCount, setUnreadConversationsCount] = useState(0);
 
   useEffect(() => {
@@ -68,28 +70,47 @@ export default function Home() {
   }, [toast]);
   
   const handleTabChange = async (tab: string) => {
-    if (tab === 'following' && followingPosts.length === 0) {
-        if (!user) return;
-        setFollowingPostsLoading(true);
-        try {
-            const fetchedPosts = await getFollowingPosts(user.uid);
-            setFollowingPosts(fetchedPosts);
-        } catch (error) {
-             toast({ title: "Error", description: "Could not load following feed.", variant: "destructive" });
-        } finally {
-            setFollowingPostsLoading(false);
-        }
-    } else if (tab === 'friends' && friendsPosts.length === 0) {
-        if (!user) return;
-        setFriendsPostsLoading(true);
-        try {
-            const fetchedPosts = await getFriendsPosts(user.uid);
-            setFriendsPosts(fetchedPosts);
-        } catch (error) {
-             toast({ title: "Error", description: "Could not load friends feed.", variant: "destructive" });
-        } finally {
-            setFriendsPostsLoading(false);
-        }
+    if (!user || !profile) return;
+    switch (tab) {
+        case 'following':
+            if (followingPosts.length === 0) {
+                setFollowingPostsLoading(true);
+                try {
+                    const fetchedPosts = await getFollowingPosts(user.uid);
+                    setFollowingPosts(fetchedPosts);
+                } catch (error) {
+                     toast({ title: "Error", description: "Could not load following feed.", variant: "destructive" });
+                } finally {
+                    setFollowingPostsLoading(false);
+                }
+            }
+            break;
+        case 'friends':
+             if (friendsPosts.length === 0) {
+                setFriendsPostsLoading(true);
+                try {
+                    const fetchedPosts = await getFriendsPosts(user.uid);
+                    setFriendsPosts(fetchedPosts);
+                } catch (error) {
+                     toast({ title: "Error", description: "Could not load friends feed.", variant: "destructive" });
+                } finally {
+                    setFriendsPostsLoading(false);
+                }
+            }
+            break;
+        case 'tribe':
+             if (profile.tribe && tribePosts.length === 0) {
+                setTribePostsLoading(true);
+                try {
+                    const fetchedPosts = await getPostsByTribe(profile.tribe.id);
+                    setTribePosts(fetchedPosts);
+                } catch (error) {
+                     toast({ title: "Error", description: "Could not load tribe feed.", variant: "destructive" });
+                } finally {
+                    setTribePostsLoading(false);
+                }
+            }
+            break;
     }
   }
 
@@ -222,10 +243,11 @@ export default function Home() {
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
-                <TabsList className="grid w-full grid-cols-3 max-w-lg mx-auto">
+                <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
                     <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>
                     <TabsTrigger value="following"><Rss className="mr-2"/> Following</TabsTrigger>
                     <TabsTrigger value="friends"><HeartHandshake className="mr-2"/> Friends</TabsTrigger>
+                    {profile.tribe && <TabsTrigger value="tribe"><Shield className="mr-2"/> My Tribe</TabsTrigger>}
                 </TabsList>
                 
                 <div className="mt-6">
@@ -265,6 +287,20 @@ export default function Home() {
                             )
                         )}
                     </TabsContent>
+                    {profile.tribe && (
+                         <TabsContent value="tribe">
+                            {tribePostsLoading ? <PostFeedSkeleton/> : (
+                                tribePosts.length > 0 ? (
+                                    <PostFeed posts={tribePosts} onGift={handleOpenGiftDialog} />
+                                ) : (
+                                    <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">Your tribe is quiet...</h3>
+                                        <p>Be the first in your tribe to post something!</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
+                    )}
                 </div>
             </Tabs>
         </main>

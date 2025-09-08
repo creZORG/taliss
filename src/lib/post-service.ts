@@ -159,7 +159,7 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
 // Get a list of recent posts for "For You" feed
 export const getPosts = async (postLimit = 20): Promise<Post[]> => {
     const postsCollectionRef = collection(db, 'posts');
-    const q = query(postsCollectionRef, orderBy('createdAt', 'desc'), limit(postLimit));
+    const q = query(postsCollectionRef, where('isArchived', '==', false), where('tribeId', '==', null), orderBy('createdAt', 'desc'), limit(postLimit));
     return fetchPosts(q);
 };
 
@@ -182,7 +182,7 @@ export const getFollowingPosts = async(userId: string, postLimit = 20): Promise<
         return [];
     }
     const postsCollectionRef = collection(db, 'posts');
-    const q = query(postsCollectionRef, where('authorUid', 'in', followingUids), orderBy('createdAt', 'desc'), limit(postLimit));
+    const q = query(postsCollectionRef, where('authorUid', 'in', followingUids), where('isArchived', '==', false), where('tribeId', '==', null), orderBy('createdAt', 'desc'), limit(postLimit));
     return fetchPosts(q);
 }
 
@@ -198,7 +198,7 @@ export const getFriendsPosts = async(userId: string, postLimit = 20): Promise<Po
     }
 
     const postsCollectionRef = collection(db, 'posts');
-    const q = query(postsCollectionRef, where('authorUid', 'in', friendsUids), orderBy('createdAt', 'desc'), limit(postLimit));
+    const q = query(postsCollectionRef, where('authorUid', 'in', friendsUids), where('isArchived', '==', false), where('tribeId', '==', null), orderBy('createdAt', 'desc'), limit(postLimit));
     return fetchPosts(q);
 }
 
