@@ -16,7 +16,7 @@ import { handleLeaveTribe, handlePromoteToElder } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PostFeed from '@/components/feed/PostFeed';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
-import { getPostsByTribe } from '@/lib/post-service';
+import { getPostsByTribe, getArchivedPostsByTribe } from '@/lib/post-service';
 import { UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -287,6 +287,7 @@ export default function TribePage() {
     const [tribe, setTribe] = useState<Tribe | null>(null);
     const [tribeExists, setTribeExists] = useState<boolean | null>(null);
     const [tribePosts, setTribePosts] = useState<Post[]>([]);
+    const [archivedPosts, setArchivedPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingPosts, setLoadingPosts] = useState(true);
     const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
@@ -306,9 +307,14 @@ export default function TribePage() {
                 if (fetchedTribe) {
                     setTribe(fetchedTribe);
                     setTribeExists(true);
-                    const posts = await getPostsByTribe(fetchedTribe.id);
-                    setTribePosts(posts.map(p => ({
-                        ...p,
+                    
+                    const [posts, archived] = await Promise.all([
+                        getPostsByTribe(fetchedTribe.id),
+                        getArchivedPostsByTribe(fetchedTribe.id)
+                    ]);
+
+                    const addTribeData = (p: Post) => ({
+                         ...p,
                         tribe: {
                             id: fetchedTribe.id,
                             name: fetchedTribe.name,
@@ -316,7 +322,11 @@ export default function TribePage() {
                             totemIcon: fetchedTribe.totemIcon,
                             roles: fetchedTribe.roles
                         }
-                    })));
+                    });
+
+                    setTribePosts(posts.map(addTribeData));
+                    setArchivedPosts(archived.map(addTribeData));
+
                     const memberProfiles = await getTribeMembers(fetchedTribe.id);
                     setMembers(memberProfiles);
                 } else {
@@ -363,7 +373,7 @@ export default function TribePage() {
                             <TabsTrigger value="feed">Feed</TabsTrigger>
                             <TabsTrigger value="members">Members ({tribe.memberCount || 0})</TabsTrigger>
                             <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
-                             <TabsTrigger value="archives" disabled>
+                             <TabsTrigger value="archives">
                                 <Archive className="mr-2 h-4 w-4" />
                                 Archives
                             </TabsTrigger>
@@ -387,7 +397,16 @@ export default function TribePage() {
                             <TribeLeaderboard members={members} chief={tribe.chief} />
                         </TabsContent>
                          <TabsContent value="archives" className="mt-6">
-                            {/* Archives Content Here */}
+                           {loadingPosts ? <PostFeedSkeleton /> : (
+                                archivedPosts.length > 0 ? (
+                                    <PostFeed posts={archivedPosts} onGift={() => {}} />
+                                ) : (
+                                     <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">No Archived Posts</h3>
+                                        <p>Leaders and Elders can archive important posts to preserve tribe history.</p>
+                                    </div>
+                                )
+                            )}
                         </TabsContent>
                    </Tabs>
                 </div>
@@ -395,3 +414,5 @@ export default function TribePage() {
         </div>
     );
 }
+
+    

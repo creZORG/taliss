@@ -53,8 +53,9 @@ export interface Post {
   'data-ai-hint'?: string;
   comments?: Comment[];
   tribeId?: string;
-  tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon'>;
+  tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon' | 'roles'>;
   isPinned?: boolean;
+  isArchived?: boolean;
 }
 
 export interface Transaction {
@@ -177,3 +178,5 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
+
+    

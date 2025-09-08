@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -13,7 +13,7 @@ import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
 import { useUser } from '@/hooks/use-user';
 import { useActionState, useEffect, useState, useTransition } from 'react';
-import { handleToggleLike } from '@/app/actions';
+import { handleArchivePost, handleToggleLike } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -46,6 +46,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const { toast } = useToast();
     const { user, profile } = useUser();
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
+    const [archiveState, archiveAction] = useActionState(handleArchivePost, { message: null, error: null });
     const [isPending, startTransition] = useTransition();
 
     if (!post || !post.author) {
@@ -70,6 +71,15 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             setOptimisticLikeCount(prev => optimisticLiked ? prev + 1 : prev - 1);
         }
     }, [likeState.error, toast, optimisticLiked]);
+
+     useEffect(() => {
+        if (archiveState.message) {
+            toast({ title: 'Success', description: archiveState.message });
+        }
+        if (archiveState.error) {
+            toast({ title: 'Error', description: archiveState.error, variant: 'destructive' });
+        }
+    }, [archiveState, toast]);
 
     const handleLikeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -110,14 +120,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const handleCommentClick = (e: React.MouseEvent) => {
         e.stopPropagation();
         router.push(`/post/${post.id}`);
-    }
-
-    const handleAction = (feature: string) => {
-        toast({
-            title: "Coming Soon!",
-            description: `The '${feature}' feature requires backend integration.`,
-            variant: "destructive",
-        });
     }
 
     const userRoleInTribe = post.tribeId ? profile?.tribe?.roles?.[user?.uid ?? ''] : undefined;
@@ -172,12 +174,20 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem disabled>
-                         <Bookmark className="mr-2 h-4 w-4" />
-                        Mark as Legacy
-                    </DropdownMenuItem>
+                    {canModerate && !post.isArchived && (
+                         <DropdownMenuItem asChild>
+                             <form action={archiveAction}>
+                                <input type="hidden" name="postId" value={post.id} />
+                                <input type="hidden" name="tribeId" value={post.tribeId} />
+                                <button type="submit" className="w-full text-left flex items-center">
+                                    <Archive className="mr-2 h-4 w-4" />
+                                    Archive Post
+                                </button>
+                            </form>
+                         </DropdownMenuItem>
+                    )}
                     {canModerate && (
-                        <DropdownMenuItem onClick={() => handleAction('Pin Post')}>
+                        <DropdownMenuItem>
                            <Pin className="mr-2 h-4 w-4" />
                            {post.isPinned ? 'Unpin Post' : 'Pin Post'}
                         </DropdownMenuItem>
@@ -325,7 +335,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               <MessageCircle className="w-5 h-5" />
               <span>{post.commentCount || 0}</span>
           </Button>
-           <Button variant="ghost" size="sm" onClick={() => handleAction('Share')} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
+           <Button variant="ghost" size="sm" onClick={() => toast({ title: "Coming soon!"})} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Share2 className="w-5 h-5" />
               <span>Share</span>
           </Button>
@@ -338,3 +348,5 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     </div>
   );
 }
+
+    

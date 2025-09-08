@@ -15,7 +15,8 @@ import {
     arrayUnion,
     arrayRemove,
     where,
-    onSnapshot
+    onSnapshot,
+    updateDoc
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType, Tribe } from './types';
@@ -82,6 +83,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             mediaUrl: data.mediaUrl || null,
             likes: [],
             tribeId: data.tribeId || null, // Associate post with user's tribe
+            isArchived: false,
         };
 
         if (data.pollOptions && data.pollOptions.length > 0) {
@@ -125,7 +127,8 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
                     id: tribeRef.id,
                     name: data.name,
                     icon: data.icon,
-                    totemIcon: data.totemIcon
+                    totemIcon: data.totemIcon,
+                    roles: data.roles,
                 };
             }
         }
@@ -145,6 +148,8 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
             likes: postData.likes || [],
             tribeId: postData.tribeId,
             tribe: tribeData,
+            isPinned: postData.isPinned || false,
+            isArchived: postData.isArchived || false,
         } as Post;
     }));
     return posts;
@@ -203,6 +208,20 @@ export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<P
     const q = query(
         postsCollectionRef, 
         where('tribeId', '==', tribeId), 
+        where('isArchived', '==', false),
+        orderBy('createdAt', 'desc'), 
+        limit(postLimit)
+    );
+    return fetchPosts(q);
+}
+
+// Get archived posts from a specific tribe
+export const getArchivedPostsByTribe = async(tribeId: string, postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(
+        postsCollectionRef, 
+        where('tribeId', '==', tribeId), 
+        where('isArchived', '==', true),
         orderBy('createdAt', 'desc'), 
         limit(postLimit)
     );
@@ -228,7 +247,8 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
                     id: tribeRef.id,
                     name: data.name,
                     icon: data.icon,
-                    totemIcon: data.totemIcon
+                    totemIcon: data.totemIcon,
+                    roles: data.roles,
                 };
             }
         }
@@ -248,6 +268,8 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
             likes: postData.likes || [],
             tribeId: postData.tribeId,
             tribe: tribeData,
+            isPinned: postData.isPinned || false,
+            isArchived: postData.isArchived || false,
         } as Post;
     } else {
         return null;
@@ -368,3 +390,13 @@ export const getCommentsForPost = (
 
     return unsubscribe;
 }
+
+// Archive a post within a tribe
+export const archivePost = async (postId: string): Promise<void> => {
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+        isArchived: true,
+    });
+};
+
+    

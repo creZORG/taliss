@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 
@@ -555,4 +555,27 @@ export async function handlePromoteToElder(prevState: TribeActionState, formData
         return { message: null, error: e.message || 'Failed to promote member.' };
     }
 }
+
+const archivePostSchema = z.object({
+    postId: z.string().min(1),
+    tribeId: z.string().min(1),
+});
+
+export async function handleArchivePost(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
+    const validatedFields = archivePostSchema.safeParse(Object.fromEntries(formData.entries()));
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+
+    try {
+        await archivePost(validatedFields.data.postId);
+        revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
+        return { message: 'Post archived successfully!', error: null };
+    } catch(e: any) {
+        console.error("Error archiving post:", e);
+        return { message: null, error: e.message || 'Failed to archive post.' };
+    }
+}
+    
+
     
