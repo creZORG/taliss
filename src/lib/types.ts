@@ -54,6 +54,7 @@ export interface Post {
   comments?: Comment[];
   tribeId?: string;
   tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon'>;
+  isPinned?: boolean;
 }
 
 export interface Transaction {
@@ -114,9 +115,11 @@ export interface Tribe {
     leaders?: UserProfile[];
     members: string[]; // This remains for quick checks like `array-contains`
     memberCount: number;
-    // roles map is deprecated in favor of subcollection
     roles: { [key: string]: TribeMemberRole }; 
     createdAt: Timestamp;
+    treasury?: {
+      points: number;
+    }
 }
 
 

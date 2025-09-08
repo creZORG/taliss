@@ -26,6 +26,7 @@ export interface UserProfile {
         id: string;
         name: string;
         icon: string;
+        roles: { [key: string]: 'leader' | 'elder' | 'member' };
     } | null;
     // Social fields
     followerCount?: number;

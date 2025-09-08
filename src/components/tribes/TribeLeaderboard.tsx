@@ -5,7 +5,7 @@ import type { UserProfile } from "@/lib/user-service";
 import type { TribeMember } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Crown } from "lucide-react";
+import { Crown, Swords } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
@@ -43,6 +43,7 @@ export default function TribeLeaderboard({ members, chief }: TribeLeaderboardPro
                         const isChief = member.uid === chief?.uid;
                         const rank = index + 1;
                         const score = getEngagementScore(member);
+                        const isWarrior = rank <= 3;
 
                         return (
                             <div key={member.uid} className="flex items-center gap-4 p-2 rounded-md hover:bg-secondary">
@@ -63,6 +64,7 @@ export default function TribeLeaderboard({ members, chief }: TribeLeaderboardPro
                                         <p className="font-semibold flex items-center gap-1.5">
                                             {member.displayName}
                                             {isChief && <Crown className="h-4 w-4 text-primary" />}
+                                            {isWarrior && !isChief && <Swords className="h-4 w-4 text-destructive" />}
                                         </p>
                                         <p className="text-xs text-muted-foreground">@{member.username}</p>
                                     </div>

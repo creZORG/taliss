@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -44,7 +44,7 @@ function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: 
 export default function PostCard({ post, onGift, isClickable = true }: PostCardProps) {
     const router = useRouter();
     const { toast } = useToast();
-    const { user } = useUser();
+    const { user, profile } = useUser();
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
     const [isPending, startTransition] = useTransition();
 
@@ -114,11 +114,14 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
     const handleAction = (feature: string) => {
         toast({
-            title: "Backend Required",
+            title: "Coming Soon!",
             description: `The '${feature}' feature requires backend integration.`,
             variant: "destructive",
         });
     }
+
+    const userRoleInTribe = post.tribeId ? profile?.tribe?.roles?.[user?.uid ?? ''] : undefined;
+    const canModerate = userRoleInTribe === 'leader' || userRoleInTribe === 'elder';
 
   const TotemBadge = () => {
     if (!post.tribe || !post.tribe.totemIcon) return null;
@@ -173,6 +176,12 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                          <Bookmark className="mr-2 h-4 w-4" />
                         Mark as Legacy
                     </DropdownMenuItem>
+                    {canModerate && (
+                        <DropdownMenuItem onClick={() => handleAction('Pin Post')}>
+                           <Pin className="mr-2 h-4 w-4" />
+                           {post.isPinned ? 'Unpin Post' : 'Pin Post'}
+                        </DropdownMenuItem>
+                    )}
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -295,7 +304,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         onClick={handleCardClick}
         className={cn(
             "bg-card rounded-2xl shadow-lg overflow-hidden p-4 transition-transform transform border relative",
-            isPremium ? "border-primary/20" : "border-border",
+            post.isPinned ? "border-primary shadow-neon-primary" : (isPremium ? "border-primary/20" : "border-border"),
             isClickable && "cursor-pointer hover:bg-accent/20 duration-300"
         )}
     >

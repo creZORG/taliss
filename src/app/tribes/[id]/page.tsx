@@ -5,9 +5,9 @@ import { useEffect, useState, useActionState } from 'react';
 import { useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import { getTribeById, getTribeMembers, ICONS } from '@/lib/tribe-service';
-import type { Tribe, Post, TribeMember } from '@/lib/types';
+import type { Tribe, Post, TribeMember, TribeMemberRole } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion, Award, Users as UsersIcon } from 'lucide-react';
+import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion, Award, Users as UsersIcon, Crown, Coins } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -133,7 +133,7 @@ function AdminControls({ tribe }: { tribe: Tribe }) {
     );
 }
 
-function PromoteButton({ tribeId, memberUid }: { tribeId: string, memberUid: string }) {
+function PromoteButton({ tribeId, memberUid, currentRole }: { tribeId: string, memberUid: string, currentRole: TribeMemberRole }) {
     const { toast } = useToast();
     const [state, formAction] = useActionState(handlePromoteToElder, { message: null, error: null });
 
@@ -146,11 +146,16 @@ function PromoteButton({ tribeId, memberUid }: { tribeId: string, memberUid: str
         }
     }, [state, toast]);
 
+    const newRole = currentRole === 'member' ? 'elder' : 'member';
+
     return (
         <form action={formAction}>
             <input type="hidden" name="tribeId" value={tribeId} />
             <input type="hidden" name="memberUid" value={memberUid} />
-            <Button type="submit" size="sm" variant="outline">Promote to Elder</Button>
+            <input type="hidden" name="role" value={newRole} />
+            <Button type="submit" size="sm" variant={currentRole === 'elder' ? 'secondary' : 'outline'}>
+              {currentRole === 'elder' ? 'Demote' : 'Promote to Elder'}
+            </Button>
         </form>
     );
 }
@@ -174,12 +179,12 @@ function MembersTab({ tribeId, isChief }: { tribeId: string, isChief: boolean })
         fetchMembers();
     }, [tribeId]);
 
-    const getLevelBadge = (level: string) => {
-        switch(level) {
-            case 'Newbie': return <Badge variant="secondary">{level}</Badge>
-            case 'Member': return <Badge variant="default" className="bg-blue-500/80">{level}</Badge>
-            case 'Elder-in-Training': return <Badge variant="default" className="bg-purple-500/80">{level}</Badge>
-            default: return <Badge variant="outline">{level}</Badge>
+    const getRoleBadge = (role: TribeMemberRole) => {
+        switch(role) {
+            case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />{role}</Badge>;
+            case 'elder': return <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80"><Shield className="h-3 w-3 mr-1" />{role}</Badge>;
+            case 'member': return <Badge variant="secondary">{role}</Badge>;
+            default: return <Badge variant="outline">{role}</Badge>
         }
     }
 
@@ -210,12 +215,13 @@ function MembersTab({ tribeId, isChief }: { tribeId: string, isChief: boolean })
                                     <p className="text-xs text-muted-foreground">@{member.username}</p>
                                 </div>
                             </div>
-                            <div className="flex items-center justify-between text-xs">
-                                {getLevelBadge(member.level)}
-                                {isChief && member.role === 'member' && <PromoteButton tribeId={tribeId} memberUid={member.uid} />}
-                                {member.role === 'elder' && <Badge variant="default" className="bg-amber-500">Elder</Badge>}
-                                {member.role === 'leader' && <Badge variant="default" className="bg-primary">Leader</Badge>}
+                             <div className="flex items-center justify-between text-xs">
+                                <Badge variant="outline">{member.level}</Badge>
+                                {getRoleBadge(member.role)}
                             </div>
+                            {isChief && member.role !== 'leader' && (
+                                <PromoteButton tribeId={tribeId} memberUid={member.uid} currentRole={member.role} />
+                            )}
                         </CardContent>
                     </Card>
                 ))}
@@ -244,11 +250,39 @@ function TribeNotFound() {
     )
 }
 
+function TreasuryCard({ tribe }: { tribe: Tribe }) {
+    const { toast } = useToast();
+    const handleContribute = () => {
+         toast({
+            title: "Coming Soon!",
+            description: `Contributing to the treasury is under development.`,
+        });
+    }
+
+    return (
+         <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Coins />
+                    Tribe Treasury
+                </CardTitle>
+                <CardDescription>A shared pool of points for tribe events and perks.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between">
+                <div className="text-3xl font-bold text-primary">
+                    {(tribe.treasury?.points || 0).toLocaleString()} PTS
+                </div>
+                <Button onClick={handleContribute}>Contribute</Button>
+            </CardContent>
+        </Card>
+    )
+}
+
 
 export default function TribePage() {
     const { id } = useParams();
     const tribeId = Array.isArray(id) ? id[0] : id;
-    const { user, loading: userLoading } = useUser();
+    const { user, profile, loading: userLoading } = useUser();
     
     const [tribe, setTribe] = useState<Tribe | null>(null);
     const [tribeExists, setTribeExists] = useState<boolean | null>(null);
@@ -273,7 +307,16 @@ export default function TribePage() {
                     setTribe(fetchedTribe);
                     setTribeExists(true);
                     const posts = await getPostsByTribe(fetchedTribe.id);
-                    setTribePosts(posts);
+                    setTribePosts(posts.map(p => ({
+                        ...p,
+                        tribe: {
+                            id: fetchedTribe.id,
+                            name: fetchedTribe.name,
+                            icon: fetchedTribe.icon,
+                            totemIcon: fetchedTribe.totemIcon,
+                            roles: fetchedTribe.roles
+                        }
+                    })));
                     const memberProfiles = await getTribeMembers(fetchedTribe.id);
                     setMembers(memberProfiles);
                 } else {
@@ -303,6 +346,7 @@ export default function TribePage() {
     }
     
     const isChief = user?.uid === tribe.chief?.uid;
+    const userRole = tribe.roles[user?.uid ?? ''];
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
@@ -311,6 +355,8 @@ export default function TribePage() {
                 <TribeHeader tribe={tribe} />
                 <div className="mx-auto max-w-4xl py-8 px-4 space-y-8">
                    {isChief && <AdminControls tribe={tribe} />}
+
+                   <TreasuryCard tribe={tribe} />
 
                    <Tabs defaultValue="feed" className="w-full">
                         <TabsList className="grid w-full grid-cols-4">
