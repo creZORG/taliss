@@ -54,6 +54,7 @@ export interface Post {
   'data-ai-hint'?: string;
   comments?: Comment[];
   tribeId?: string;
+  tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon'>;
 }
 
 export interface Transaction {
@@ -97,6 +98,7 @@ export interface Tribe {
     description: string;
     category: string;
     icon: React.ElementType | string;
+    totemIcon?: string;
     privacy?: 'public' | 'private';
     chiefUid?: string;
     chief?: UserProfile;

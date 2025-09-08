@@ -18,6 +18,16 @@ import {
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile } from './user-service';
 import type { Tribe } from './types';
+import { Gem, Leaf, Rocket, Shield, Swords, Users } from 'lucide-react';
+
+export const ICONS: { [key: string]: React.ElementType } = {
+  Rocket,
+  Shield,
+  Gem,
+  Leaf,
+  Users,
+  Swords,
+};
 
 
 interface CreateTribeData {
@@ -218,6 +228,7 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
             description: data.description,
             category: data.category,
             icon: data.icon,
+            totemIcon: data.totemIcon,
             privacy: data.privacy,
             chief: chief, 
             leaders: [], // Placeholder for now

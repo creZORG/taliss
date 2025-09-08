@@ -5,10 +5,10 @@
 import { useEffect, useState, useActionState } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
-import { getTribeById } from '@/lib/tribe-service';
+import { getTribeById, ICONS } from '@/lib/tribe-service';
 import type { Tribe, Post } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Gem, Leaf, Rocket, Users, Swords, Settings, Lock, Globe, Share2, Tag, Trophy } from 'lucide-react';
+import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -23,15 +23,14 @@ import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-const ICONS: { [key: string]: React.ElementType } = {
-  Rocket,
-  Shield,
-  Gem,
-  Leaf,
-  Users,
-  Swords,
-};
 
 function TribeHeader({ tribe }: { tribe: Tribe }) {
     const { user } = useUser();
@@ -48,7 +47,7 @@ function TribeHeader({ tribe }: { tribe: Tribe }) {
         }
     }, [leaveState, toast]);
 
-    const TribeIcon = ICONS[tribe.icon as string] || Rocket;
+    const TribeIcon = ICONS[tribe.icon as string] || ShieldQuestion;
     return (
         <div className="bg-card pt-12 pb-12 rounded-b-3xl">
             <div className="mx-auto max-w-4xl px-4">
@@ -117,7 +116,19 @@ function AdminControls({ tribe }: { tribe: Tribe }) {
                  <Button variant="outline" onClick={() => handleAction('Change Privacy')}>Change Privacy</Button>
                  <Button variant="outline" onClick={() => handleAction('Appoint Leaders')}>Appoint Leaders</Button>
                  <Button variant="outline" onClick={() => handleAction('Invite Members')}>Invite Members</Button>
-                 <Button variant="outline" onClick={() => handleAction('View Analytics')}>View Analytics</Button>
+                 <div className="space-y-2">
+                    <Label>Tribe Totem</Label>
+                    <Select defaultValue={tribe.totemIcon || ''} onValueChange={(value) => handleAction('Set Totem')}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a totem" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {Object.keys(ICONS).map(iconName => (
+                                <SelectItem key={iconName} value={iconName}>{iconName}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
                  <Button variant="destructive" onClick={() => handleAction('Disband Tribe')}>Disband Tribe</Button>
             </CardContent>
         </Card>
@@ -281,10 +292,14 @@ export default function TribePage() {
                    {isChief && <AdminControls tribe={tribe} />}
 
                    <Tabs defaultValue="feed" className="w-full">
-                        <TabsList className="grid w-full grid-cols-3">
+                        <TabsList className="grid w-full grid-cols-4">
                             <TabsTrigger value="feed">Feed</TabsTrigger>
                             <TabsTrigger value="members">Members ({tribe.memberCount || 0})</TabsTrigger>
                             <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
+                             <TabsTrigger value="archives" disabled>
+                                <Archive className="mr-2 h-4 w-4" />
+                                Archives
+                            </TabsTrigger>
                         </TabsList>
                         <TabsContent value="feed" className="mt-6">
                             {loadingPosts ? <PostFeedSkeleton /> : (
@@ -303,6 +318,9 @@ export default function TribePage() {
                         </TabsContent>
                          <TabsContent value="leaderboard" className="mt-6">
                             <LeaderboardTab tribe={tribe} />
+                        </TabsContent>
+                         <TabsContent value="archives" className="mt-6">
+                            {/* Archives Content Here */}
                         </TabsContent>
                    </Tabs>
                 </div>

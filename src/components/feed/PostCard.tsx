@@ -1,9 +1,10 @@
 
+
 import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2 } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -15,6 +16,13 @@ import { useActionState, useEffect, useState, useTransition } from 'react';
 import { handleToggleLike } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { ICONS } from '@/lib/tribe-service';
 
 
 interface PostCardProps {
@@ -91,7 +99,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
     const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
         // Prevent navigation if a button or link inside the card was clicked
-        if ((e.target as HTMLElement).closest('button, a, input, label')) {
+        if ((e.target as HTMLElement).closest('button, a, input, label, [data-ignore-card-click]')) {
         return;
         }
         if (isClickable) {
@@ -111,6 +119,18 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             variant: "destructive",
         });
     }
+
+  const TotemBadge = () => {
+    if (!post.tribe || !post.tribe.totemIcon) return null;
+    const TotemIcon = ICONS[post.tribe.totemIcon] || null;
+    if (!TotemIcon) return null;
+    
+    return (
+        <div data-ignore-card-click className="absolute top-2 right-2 bg-card/50 backdrop-blur-sm p-1.5 rounded-full border border-border">
+            <TotemIcon className="w-4 h-4 text-primary" />
+        </div>
+    )
+  }
   
   const AuthorInfo = () => (
     <div className="flex items-center justify-between mb-3">
@@ -127,14 +147,34 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                   <div className="text-base font-semibold text-primary group-hover/author:underline">{post.author.displayName}</div>
                   {isPremium && <Sparkles className="h-4 w-4 text-primary" />}
                 </div>
-                <div className="text-xs text-muted-foreground">@{post.author.username}</div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>@{post.author.username}</span>
+                    {post.tribe && (
+                         <>
+                         <span>&bull;</span>
+                         <Link href={`/tribes/${post.tribe.id}`} className="hover:underline">
+                            <span>{post.tribe.name}</span>
+                         </Link>
+                         </>
+                    )}
+                </div>
             </div>
         </Link>
         <div className="flex items-center gap-2">
             <p className="text-xs text-muted-foreground">{timeAgo}</p>
-            <Button variant="ghost" size="icon" className="h-7 w-7">
-                <MoreHorizontal className="h-4 w-4" />
-            </Button>
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" data-ignore-card-click>
+                        <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled>
+                         <Bookmark className="mr-2 h-4 w-4" />
+                        Mark as Legacy
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </div>
       </div>
   );
@@ -254,11 +294,12 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     <div 
         onClick={handleCardClick}
         className={cn(
-            "bg-card rounded-2xl shadow-lg overflow-hidden p-4 transition-transform transform border",
+            "bg-card rounded-2xl shadow-lg overflow-hidden p-4 transition-transform transform border relative",
             isPremium ? "border-primary/20" : "border-border",
             isClickable && "cursor-pointer hover:bg-accent/20 duration-300"
         )}
     >
+      <TotemBadge />
       <AuthorInfo />
 
       {renderContent()}
@@ -288,5 +329,3 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     </div>
   );
 }
-
-    

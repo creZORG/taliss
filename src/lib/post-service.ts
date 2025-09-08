@@ -20,7 +20,7 @@ import {
     onSnapshot
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
-import type { Post, Comment, PostType } from './types';
+import type { Post, Comment, PostType, Tribe } from './types';
 
 
 // Helper to fetch author info for a post
@@ -104,6 +104,21 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
     const posts: Post[] = await Promise.all(querySnapshot.docs.map(async (doc) => {
         const postData = doc.data();
         const author = await getAuthorForPost(postData.authorUid);
+
+        let tribeData: Post['tribe'] | undefined;
+        if (postData.tribeId) {
+            const tribeRef = (await getDoc(db, 'tribes', postData.tribeId));
+            if (tribeRef.exists()) {
+                const data = tribeRef.data();
+                tribeData = {
+                    id: tribeRef.id,
+                    name: data.name,
+                    icon: data.icon,
+                    totemIcon: data.totemIcon
+                };
+            }
+        }
+        
         return {
             id: doc.id,
             author,
@@ -117,6 +132,8 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
             linkUrl: postData.linkUrl,
             pollOptions: postData.pollOptions,
             likes: postData.likes || [],
+            tribeId: postData.tribeId,
+            tribe: tribeData,
         } as Post;
     }));
     return posts;
@@ -190,6 +207,21 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
     if (docSnap.exists()) {
         const postData = docSnap.data();
         const author = await getAuthorForPost(postData.authorUid);
+
+         let tribeData: Post['tribe'] | undefined;
+        if (postData.tribeId) {
+            const tribeRef = await getDoc(doc(db, 'tribes', postData.tribeId));
+             if (tribeRef.exists()) {
+                const data = tribeRef.data();
+                tribeData = {
+                    id: tribeRef.id,
+                    name: data.name,
+                    icon: data.icon,
+                    totemIcon: data.totemIcon
+                };
+            }
+        }
+
         return {
             id: docSnap.id,
             author,
@@ -203,6 +235,8 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
             linkUrl: postData.linkUrl,
             pollOptions: postData.pollOptions,
             likes: postData.likes || [],
+            tribeId: postData.tribeId,
+            tribe: tribeData,
         } as Post;
     } else {
         return null;
@@ -305,5 +339,3 @@ export const getCommentsForPost = (
 
     return unsubscribe;
 }
-
-    
