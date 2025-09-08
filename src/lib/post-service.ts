@@ -1,5 +1,3 @@
-
-
 import { db } from './firebase';
 import { 
     collection, 
@@ -63,39 +61,52 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         throw new Error(`Post content exceeds the character limit of ${characterLimit}.`);
     }
     
-    const postsCollectionRef = collection(db, 'posts');
-    
-    // Automatically detect link in content
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const links = data.content.match(urlRegex);
-    const linkUrl = data.linkUrl || (links ? links[0] : undefined);
-    
-    const postData: any = {
-        authorUid,
-        type: data.type,
-        content: data.content,
-        title: data.title || null,
-        likeCount: 0,
-        commentCount: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        linkUrl: linkUrl || null,
-        mediaUrl: data.mediaUrl || null,
-        likes: [],
-        tribeId: data.tribeId || null, // Associate post with user's tribe
-    };
+    await runTransaction(db, async (transaction) => {
+        const postsCollectionRef = collection(db, 'posts');
+        
+        // Automatically detect link in content
+        const urlRegex = /(https?:\/\/[^\s]+)/g;
+        const links = data.content.match(urlRegex);
+        const linkUrl = data.linkUrl || (links ? links[0] : undefined);
+        
+        const postData: any = {
+            authorUid,
+            type: data.type,
+            content: data.content,
+            title: data.title || null,
+            likeCount: 0,
+            commentCount: 0,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+            linkUrl: linkUrl || null,
+            mediaUrl: data.mediaUrl || null,
+            likes: [],
+            tribeId: data.tribeId || null, // Associate post with user's tribe
+        };
 
-    if (data.pollOptions && data.pollOptions.length > 0) {
-        postData.pollOptions = data.pollOptions.map(option => ({
-            option,
-            votes: 0
-        }));
-    } else {
-        postData.pollOptions = null;
-    }
+        if (data.pollOptions && data.pollOptions.length > 0) {
+            postData.pollOptions = data.pollOptions.map(option => ({
+                option,
+                votes: 0
+            }));
+        } else {
+            postData.pollOptions = null;
+        }
 
-    const newPostDoc = await addDoc(postsCollectionRef, postData);
-    return newPostDoc.id;
+        const newPostRef = doc(postsCollectionRef);
+        transaction.set(newPostRef, postData);
+
+        // If it's a tribe post, update the member's stats
+        if (data.tribeId) {
+            const memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
+            const memberDoc = await transaction.get(memberRef);
+            if(memberDoc.exists()){
+                transaction.update(memberRef, {
+                    'stats.postCount': increment(1)
+                });
+            }
+        }
+    });
 };
 
 // Generic post fetching function
@@ -245,9 +256,8 @@ export const getPostById = async (postId: string): Promise<Post | null> => {
 
 // Toggle a like on a post or a comment
 export const toggleLike = async (postId: string, userId: string, commentId?: string): Promise<{ wasLiked: boolean }> => {
-    const docRef = commentId 
-        ? doc(db, 'posts', postId, 'comments', commentId)
-        : doc(db, 'posts', postId);
+    const postRef = doc(db, 'posts', postId);
+    const docRef = commentId ? doc(postRef, 'comments', commentId) : postRef;
 
     let wasLiked = false;
     
@@ -258,8 +268,11 @@ export const toggleLike = async (postId: string, userId: string, commentId?: str
         }
 
         const data = docSnap.data();
+        const postData = (await transaction.get(postRef)).data();
         const currentLikes = data.likes || [];
         const isLiked = currentLikes.includes(userId);
+        
+        let operation: 'like' | 'unlike';
 
         if (isLiked) {
             transaction.update(docRef, {
@@ -267,12 +280,28 @@ export const toggleLike = async (postId: string, userId: string, commentId?: str
                 likeCount: increment(-1),
             });
             wasLiked = false;
+            operation = 'unlike';
         } else {
             transaction.update(docRef, {
                 likes: arrayUnion(userId),
                 likeCount: increment(1),
             });
             wasLiked = true;
+            operation = 'like';
+        }
+
+        // Update tribe member stats if it's a tribe post
+        if (postData?.tribeId && !commentId) {
+            const authorUid = postData.authorUid;
+            const memberStatsRef = doc(db, 'tribes', postData.tribeId, 'members', authorUid);
+            
+            // We need to check if the member doc exists before trying to update
+            const memberStatsDoc = await transaction.get(memberStatsRef);
+            if (memberStatsDoc.exists()) {
+                 transaction.update(memberStatsRef, {
+                    'stats.likeCount': increment(operation === 'like' ? 1 : -1)
+                });
+            }
         }
     });
 

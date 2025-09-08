@@ -1,25 +1,23 @@
 
-
 'use client';
 
 import { useEffect, useState, useActionState } from 'react';
 import { useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
-import { getTribeById, ICONS } from '@/lib/tribe-service';
-import type { Tribe, Post } from '@/lib/types';
+import { getTribeById, getTribeMembers, ICONS } from '@/lib/tribe-service';
+import type { Tribe, Post, TribeMember } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion } from 'lucide-react';
+import { Loader2, Shield, Settings, Lock, Globe, Share2, Tag, Trophy, Archive, ShieldQuestion, Award, Users as UsersIcon } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
-import { handleLeaveTribe } from '@/app/actions';
+import { handleLeaveTribe, handlePromoteToElder } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PostFeed from '@/components/feed/PostFeed';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 import { getPostsByTribe } from '@/lib/post-service';
-import { getUserProfilesByIds, UserProfile } from '@/lib/user-service';
+import { UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -30,6 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 
 
 function TribeHeader({ tribe }: { tribe: Tribe }) {
@@ -114,8 +114,6 @@ function AdminControls({ tribe }: { tribe: Tribe }) {
             <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                  <Button variant="outline" onClick={() => handleAction('Change Icon')}>Change Icon</Button>
                  <Button variant="outline" onClick={() => handleAction('Change Privacy')}>Change Privacy</Button>
-                 <Button variant="outline" onClick={() => handleAction('Appoint Leaders')}>Appoint Leaders</Button>
-                 <Button variant="outline" onClick={() => handleAction('Invite Members')}>Invite Members</Button>
                  <div className="space-y-2">
                     <Label>Tribe Totem</Label>
                     <Select defaultValue={tribe.totemIcon || ''} onValueChange={(value) => handleAction('Set Totem')}>
@@ -135,15 +133,37 @@ function AdminControls({ tribe }: { tribe: Tribe }) {
     );
 }
 
-function MembersTab({ memberUids }: { memberUids: string[] }) {
-    const [members, setMembers] = useState<UserProfile[]>([]);
+function PromoteButton({ tribeId, memberUid }: { tribeId: string, memberUid: string }) {
+    const { toast } = useToast();
+    const [state, formAction] = useActionState(handlePromoteToElder, { message: null, error: null });
+
+    useEffect(() => {
+        if (state.error) {
+            toast({ title: 'Error', description: state.error, variant: 'destructive' });
+        }
+        if (state.message) {
+            toast({ title: 'Success!', description: state.message });
+        }
+    }, [state, toast]);
+
+    return (
+        <form action={formAction}>
+            <input type="hidden" name="tribeId" value={tribeId} />
+            <input type="hidden" name="memberUid" value={memberUid} />
+            <Button type="submit" size="sm" variant="outline">Promote to Elder</Button>
+        </form>
+    );
+}
+
+function MembersTab({ tribeId, isChief }: { tribeId: string, isChief: boolean }) {
+    const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchMembers = async () => {
             setLoading(true);
             try {
-                const profiles = await getUserProfilesByIds(memberUids);
+                const profiles = await getTribeMembers(tribeId);
                 setMembers(profiles);
             } catch (error) {
                 console.error("Failed to fetch members", error);
@@ -152,33 +172,55 @@ function MembersTab({ memberUids }: { memberUids: string[] }) {
             }
         };
         fetchMembers();
-    }, [memberUids]);
+    }, [tribeId]);
+
+    const getLevelBadge = (level: string) => {
+        switch(level) {
+            case 'Newbie': return <Badge variant="secondary">{level}</Badge>
+            case 'Member': return <Badge variant="default" className="bg-blue-500/80">{level}</Badge>
+            case 'Elder-in-Training': return <Badge variant="default" className="bg-purple-500/80">{level}</Badge>
+            default: return <Badge variant="outline">{level}</Badge>
+        }
+    }
 
     if (loading) {
         return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
     }
 
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {members.map(member => (
-                <Card key={member.uid}>
-                    <CardContent className="p-4 flex items-center gap-4">
-                        <Link href={`/profile/${member.username}`}>
-                            <Avatar>
-                                <AvatarImage src={member.photoURL} />
-                                <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                        </Link>
-                        <div>
-                             <Link href={`/profile/${member.username}`}>
-                                <p className="font-semibold hover:underline">{member.displayName}</p>
-                             </Link>
-                            <p className="text-xs text-muted-foreground">@{member.username}</p>
-                        </div>
-                    </CardContent>
-                </Card>
-            ))}
-        </div>
+        <Card>
+            <CardHeader>
+                <CardTitle>Members</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {members.map(member => (
+                    <Card key={member.uid}>
+                        <CardContent className="p-4 flex flex-col gap-4">
+                            <div className="flex items-center gap-4">
+                                <Link href={`/profile/${member.username}`}>
+                                    <Avatar>
+                                        <AvatarImage src={member.photoURL} />
+                                        <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                </Link>
+                                <div className="flex-1">
+                                    <Link href={`/profile/${member.username}`}>
+                                        <p className="font-semibold hover:underline">{member.displayName}</p>
+                                    </Link>
+                                    <p className="text-xs text-muted-foreground">@{member.username}</p>
+                                </div>
+                            </div>
+                            <div className="flex items-center justify-between text-xs">
+                                {getLevelBadge(member.level)}
+                                {isChief && member.role === 'member' && <PromoteButton tribeId={tribeId} memberUid={member.uid} />}
+                                {member.role === 'elder' && <Badge variant="default" className="bg-amber-500">Elder</Badge>}
+                                {member.role === 'leader' && <Badge variant="default" className="bg-primary">Leader</Badge>}
+                            </div>
+                        </CardContent>
+                    </Card>
+                ))}
+            </CardContent>
+        </Card>
     )
 }
 
@@ -213,6 +255,7 @@ export default function TribePage() {
     const [tribePosts, setTribePosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingPosts, setLoadingPosts] = useState(true);
+    const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
 
     useEffect(() => {
         if (!tribeId) {
@@ -231,6 +274,8 @@ export default function TribePage() {
                     setTribeExists(true);
                     const posts = await getPostsByTribe(fetchedTribe.id);
                     setTribePosts(posts);
+                    const memberProfiles = await getTribeMembers(fetchedTribe.id);
+                    setMembers(memberProfiles);
                 } else {
                     setTribeExists(false);
                 }
@@ -290,10 +335,10 @@ export default function TribePage() {
                             )}
                         </TabsContent>
                         <TabsContent value="members" className="mt-6">
-                            <MembersTab memberUids={tribe.members || []} />
+                            <MembersTab tribeId={tribe.id} isChief={isChief} />
                         </TabsContent>
                          <TabsContent value="leaderboard" className="mt-6">
-                            {/* Leaderboard Content Here */}
+                            <TribeLeaderboard members={members} chief={tribe.chief} />
                         </TabsContent>
                          <TabsContent value="archives" className="mt-6">
                             {/* Archives Content Here */}

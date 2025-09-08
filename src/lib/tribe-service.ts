@@ -1,5 +1,3 @@
-
-
 import { db } from './firebase';
 import {
     collection,
@@ -16,9 +14,11 @@ import {
     updateDoc,
     arrayRemove,
     Timestamp,
+    collectionGroup,
+    writeBatch
 } from 'firebase/firestore';
-import { getUserProfileOnce, UserProfile } from './user-service';
-import type { Tribe } from './types';
+import { getUserProfileOnce, UserProfile, getUserProfilesByIds } from './user-service';
+import type { Tribe, TribeMember } from './types';
 import { Gem, Leaf, Rocket, Shield, Swords, Users } from 'lucide-react';
 
 export const ICONS: { [key: string]: React.ElementType } = {
@@ -52,30 +52,20 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
     }
     const tribeNameId = tribeName.toLowerCase().replace(/\s+/g, '-');
 
-    // Document reference for the uniqueness check
     const uniqueNameRef = doc(db, 'tribeNames', tribeNameId);
-    // Reference to the user who is creating the tribe
     const userRef = doc(db, 'users', data.chiefUid);
 
     const newTribeId = await runTransaction(db, async (transaction) => {
-        // --- All READS must happen before any WRITES ---
-
-        // 1. Check if the user document exists
         const userDoc = await transaction.get(userRef);
         if (!userDoc.exists()) {
             throw new Error("User document not found. Cannot assign tribe to user.");
         }
 
-        // 2. Check if the tribe name is already taken
         const uniqueNameDoc = await transaction.get(uniqueNameRef);
         if (uniqueNameDoc.exists()) {
             throw new Error(`A tribe with the name "${tribeName}" already exists.`);
         }
 
-
-        // --- All WRITES happen after all reads ---
-
-        // 3. Create the new tribe document in the 'tribes' collection
         const newTribeRef = doc(collection(db, 'tribes'));
         const newTribeData: Omit<Tribe, 'id' | 'chief'> = {
             name: tribeName,
@@ -91,10 +81,18 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
         };
         transaction.set(newTribeRef, newTribeData);
 
-        // 4. Reserve the unique tribe name
+        // Add creator to members subcollection
+        const memberRef = doc(db, 'tribes', newTribeRef.id, 'members', data.chiefUid);
+        const memberData: TribeMember = {
+            uid: data.chiefUid,
+            role: 'leader',
+            stats: { postCount: 0, likeCount: 0 },
+            level: 'Leader'
+        };
+        transaction.set(memberRef, memberData);
+
         transaction.set(uniqueNameRef, { tribeId: newTribeRef.id });
 
-        // 5. Update the user's profile to include the new tribe
         transaction.update(userRef, { 
             tribe: { 
                 id: newTribeRef.id, 
@@ -112,6 +110,7 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
 export const joinTribe = async (userId: string, tribeId: string) => {
     const userRef = doc(db, 'users', userId);
     const tribeRef = doc(db, 'tribes', tribeId);
+    const memberRef = doc(db, 'tribes', tribeId, 'members', userId);
 
     const tribeDoc = await getDoc(tribeRef);
     if (!tribeDoc.exists()) {
@@ -128,12 +127,22 @@ export const joinTribe = async (userId: string, tribeId: string) => {
             throw new Error("You are already in a tribe. Leave your current tribe to join a new one.");
         }
         
-        // Add user to tribe's members list and increment count
+        // Add user to tribe's members array and increment count
         transaction.update(tribeRef, {
             members: arrayUnion(userId),
             memberCount: increment(1),
             [`roles.${userId}`]: 'member',
         });
+
+        // Add user to members subcollection
+        const memberData: TribeMember = {
+            uid: userId,
+            role: 'newbie',
+            stats: { postCount: 0, likeCount: 0 },
+            level: 'Newbie'
+        };
+        transaction.set(memberRef, memberData);
+
 
         // Update user's profile with tribe info
         transaction.update(userRef, {
@@ -149,6 +158,7 @@ export const joinTribe = async (userId: string, tribeId: string) => {
 export const leaveTribe = async (userId: string, tribeId: string) => {
     const userRef = doc(db, 'users', userId);
     const tribeRef = doc(db, 'tribes', tribeId);
+    const memberRef = doc(db, 'tribes', tribeId, 'members', userId);
 
      await runTransaction(db, async (transaction) => {
         const userDoc = await transaction.get(userRef);
@@ -160,22 +170,19 @@ export const leaveTribe = async (userId: string, tribeId: string) => {
         
         const tribeData = tribeDoc.data() as Tribe;
 
-        // Prevent chief from leaving for now - future stage will handle succession.
         if (tribeData.chiefUid === userId) {
             throw new Error("The tribe chief cannot leave the tribe. You must appoint a successor first.");
         }
 
-
-        // Remove user from tribe's members list and decrement count
+        // Remove user from tribe's members array and decrement count
         transaction.update(tribeRef, {
             members: arrayRemove(userId),
             memberCount: increment(-1),
+            [`roles.${userId}`]: undefined,
         });
-        
-        const rolesUpdate: { [key: string]: any } = {};
-        rolesUpdate[`roles.${userId}`] = undefined;
-        transaction.update(tribeRef, rolesUpdate);
 
+        // Remove user from members subcollection
+        transaction.delete(memberRef);
 
         // Remove tribe info from user's profile
         transaction.update(userRef, {
@@ -183,7 +190,6 @@ export const leaveTribe = async (userId: string, tribeId: string) => {
         });
     });
 }
-
 
 // Get a list of public tribes
 export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
@@ -204,7 +210,7 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
             return {
                 id: docSnap.id,
                 ...data,
-                chief: chief, // Already handles null if chief not found
+                chief: chief,
             } as Tribe
         })
     );
@@ -225,12 +231,40 @@ export const getTribeById = async (tribeId: string): Promise<Tribe | null> => {
         return {
             id: docSnap.id,
             ...data,
-            chief: chief, 
-            leaders: [], // Placeholder for now
-            members: data.members || [],
-            roles: data.roles || {},
+            chief: chief,
         } as Tribe;
     } else {
         return null;
     }
 };
+
+export const getTribeMembers = async (tribeId: string): Promise<(TribeMember & UserProfile)[]> => {
+    const membersRef = collection(db, 'tribes', tribeId, 'members');
+    const memberSnapshot = await getDocs(membersRef);
+    const memberData = memberSnapshot.docs.map(d => d.data() as TribeMember);
+
+    const memberUids = memberData.map(m => m.uid);
+    if (memberUids.length === 0) return [];
+    
+    const userProfiles = await getUserProfilesByIds(memberUids);
+    const profileMap = new Map(userProfiles.map(p => [p.uid, p]));
+
+    return memberData.map(member => ({
+        ...member,
+        ...(profileMap.get(member.uid) || {})
+    }));
+}
+
+
+export const promoteMemberToElder = async (tribeId: string, memberUid: string) => {
+    const memberRef = doc(db, 'tribes', tribeId, 'members', memberUid);
+    const tribeRef = doc(db, 'tribes', tribeId);
+    await runTransaction(db, async(transaction) => {
+        const memberDoc = await transaction.get(memberRef);
+        if (!memberDoc.exists()) {
+            throw new Error("Member not found in this tribe.");
+        }
+        transaction.update(memberRef, { role: 'elder' });
+        transaction.update(tribeRef, { [`roles.${memberUid}`]: 'elder' });
+    });
+}

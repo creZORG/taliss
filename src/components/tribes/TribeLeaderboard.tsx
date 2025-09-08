@@ -2,51 +2,47 @@
 'use client';
 
 import type { UserProfile } from "@/lib/user-service";
+import type { TribeMember } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Crown, Shield } from "lucide-react";
+import { Crown } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
 interface TribeLeaderboardProps {
-    title: string;
-    description: string;
-    members: UserProfile[];
+    members: (TribeMember & UserProfile)[];
     chief?: UserProfile | null;
-    mockScoreType: 'gifts' | 'engagement';
 }
 
-export default function TribeLeaderboard({ title, description, members, chief, mockScoreType }: TribeLeaderboardProps) {
+export default function TribeLeaderboard({ members, chief }: TribeLeaderboardProps) {
 
-    // Mock scores for display purposes
-    const getMockScore = (index: number) => {
-        if (mockScoreType === 'gifts') {
-            return (10 - index) * 50 + Math.floor(Math.random() * 20);
-        }
-        return (10 - index) * 100 + Math.floor(Math.random() * 50);
+    // Sort members by engagement score
+    const sortedMembers = useMemo(() => {
+        return [...members].sort((a, b) => {
+            const scoreA = (a.stats?.postCount || 0) * 5 + (a.stats?.likeCount || 0);
+            const scoreB = (b.stats?.postCount || 0) * 5 + (b.stats?.likeCount || 0);
+            return scoreB - scoreA;
+        });
+    }, [members]);
+
+
+    const getEngagementScore = (member: TribeMember) => {
+        return (member.stats?.postCount || 0) * 5 + (member.stats?.likeCount || 0);
     }
-    
-    // Sort members for display, ensuring chief is always at the top
-    const sortedMembers = [...members].sort((a, b) => {
-        if (a.uid === chief?.uid) return -1;
-        if (b.uid === chief?.uid) return 1;
-        // In a real scenario, this would sort by score
-        return 0; 
-    });
-
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
+                <CardTitle>Tribe Leaderboard</CardTitle>
+                <CardDescription>Ranking based on tribe engagement (posts and likes).</CardDescription>
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
-                    {sortedMembers.slice(0, 5).map((member, index) => {
+                    {sortedMembers.slice(0, 10).map((member, index) => {
                         const isChief = member.uid === chief?.uid;
                         const rank = index + 1;
-                        const score = getMockScore(index);
+                        const score = getEngagementScore(member);
 
                         return (
                             <div key={member.uid} className="flex items-center gap-4 p-2 rounded-md hover:bg-secondary">

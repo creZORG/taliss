@@ -1,4 +1,3 @@
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -90,7 +89,17 @@ export interface Gift {
   tier: 'basic' | 'premium' | 'sponsored';
 }
 
-export type TribeMemberRole = 'leader' | 'elder' | 'member';
+export type TribeMemberRole = 'leader' | 'elder' | 'member' | 'newbie';
+
+export interface TribeMember {
+    uid: string;
+    role: TribeMemberRole;
+    stats: {
+        postCount: number;
+        likeCount: number;
+    };
+    level: string; // e.g., "Newbie", "Member", "Elder-in-Training"
+}
 
 export interface Tribe {
     id: string;
@@ -103,9 +112,10 @@ export interface Tribe {
     chiefUid: string;
     chief: UserProfile | null;
     leaders?: UserProfile[];
-    members: string[];
+    members: string[]; // This remains for quick checks like `array-contains`
     memberCount: number;
-    roles: { [key: string]: TribeMemberRole };
+    // roles map is deprecated in favor of subcollection
+    roles: { [key: string]: TribeMemberRole }; 
     createdAt: Timestamp;
 }
 
@@ -145,7 +155,7 @@ export interface Participant {
 }
 
 export interface ChatConversation {
-    id: string;
+    id:string;
     type: ConversationType;
     participantUids: string[];
     participants: Participant[]; // Denormalized data for easy access
