@@ -57,7 +57,17 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
 
         // 3. Update the user's profile to include the new tribe
         const userRef = doc(db, 'users', data.chiefUid);
-        transaction.update(userRef, { tribe: { id: newTribeRef.id, name: tribeName, icon: data.icon } });
+        const userDoc = await transaction.get(userRef);
+
+        const userData = userDoc.data() || {};
+        
+        transaction.update(userRef, { 
+            tribe: { 
+                id: newTribeRef.id, 
+                name: tribeName, 
+                icon: data.icon 
+            }
+        });
         
         return newTribeRef.id;
     });
@@ -96,5 +106,3 @@ export const getPublicTribes = async (count = 10): Promise<Tribe[]> => {
 
     return tribes;
 }
-
-    
