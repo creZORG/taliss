@@ -95,7 +95,6 @@ const createPostSchema = z.object({
   content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
-  'pollOptions[]': z.array(z.string()).optional(),
   tribeId: z.string().optional(),
 });
 
