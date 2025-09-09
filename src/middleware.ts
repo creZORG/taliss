@@ -9,11 +9,11 @@ const i18n = {
     defaultLocale: 'en',
 };
 
-const handleI18nRouting = (request: NextRequest) => {
-    if (!i18n) return;
-
+// This function can be marked `async` if using `await` inside
+export async function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
-    
+
+    // --- i18n Routing ---
     // Check if the pathname is missing a locale
     const pathnameIsMissingLocale = i18n.locales.every(
         (locale) => !pathname.startsWith(`/${locale}/`) && pathname !== `/${locale}`
@@ -26,23 +26,17 @@ const handleI18nRouting = (request: NextRequest) => {
             new URL(`/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}`, request.url)
         );
     }
-
-    // If the path is just the locale (e.g., /fr), redirect to the localized homepage
-    if (i18n.locales.includes(pathname.substring(1))) {
+    
+    // If the path is just the locale (e.g., /fr), redirect to the localized homepage with a trailing slash
+    const pathLocale = pathname.split('/')[1];
+    if (i18n.locales.includes(pathLocale) && pathname === `/${pathLocale}`) {
         return NextResponse.redirect(new URL(`${pathname}/`, request.url));
     }
-}
 
 
-// This function can be marked `async` if using `await` inside
-export async function middleware(request: NextRequest) {
-    const session = request.cookies.get('session')?.value;
-
-    const i18nResponse = handleI18nRouting(request);
-    if(i18nResponse) return i18nResponse;
-
-
+    // --- Admin Panel Protection ---
     if (request.nextUrl.pathname.endsWith('/admin')) {
+        const session = request.cookies.get('session')?.value;
         if (!session) {
             return NextResponse.redirect(new URL('/login', request.url));
         }
@@ -70,9 +64,7 @@ export async function middleware(request: NextRequest) {
 // See "Matching Paths" below to learn more
 export const config = {
   matcher: [
-    // Skip all internal paths (_next)
-    '/((?!_next|api|.*\\..*).*)',
-    // Optional: only run on root (/) URL
-    // '/'
+    // Skip all internal paths (_next) and static files
+    '/((?!api|_next/static|_next/image|assets|favicon.ico|sw.js).*)',
   ],
 }
