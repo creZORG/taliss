@@ -1,5 +1,4 @@
 
-
 import type { ChatMessage } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -13,6 +12,7 @@ interface MessageProps {
 export default function Message({ message, currentUserId }: MessageProps) {
   const isOwnMessage = message.authorUid === currentUserId;
   const author = message.author;
+  const isGroupChat = message.conversationType === 'group';
 
   return (
     <div
@@ -34,15 +34,15 @@ export default function Message({ message, currentUserId }: MessageProps) {
           'max-w-xs rounded-2xl px-4 py-2 md:max-w-md',
           isOwnMessage
             ? 'bg-primary text-primary-foreground'
-            : 'bg-muted'
+            : isGroupChat ? 'bg-secondary' : 'bg-muted'
         )}
       >
-        {!isOwnMessage && author && (
+        {!isOwnMessage && author && isGroupChat && (
              <Link href={`/profile/${author.username}`} className="mb-1 block text-xs font-semibold text-primary hover:underline">
                 {author.displayName}
             </Link>
         )}
-        <p className="text-sm">{message.content}</p>
+        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
       </div>
     </div>
   );

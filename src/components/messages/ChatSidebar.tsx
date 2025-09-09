@@ -1,5 +1,4 @@
 
-
 import type { ChatConversation } from '@/lib/types';
 import ChatItem from './ChatItem';
 import { Skeleton } from '../ui/skeleton';
@@ -7,7 +6,8 @@ import { useUser } from '@/hooks/use-user';
 import CreateClanDialog from './CreateClanDialog';
 import { Button } from '../ui/button';
 import { useState } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, MessageSquarePlus } from 'lucide-react';
+import CreateDMDialog from './CreateDMDialog';
 
 interface ChatSidebarProps {
   conversations: ChatConversation[];
@@ -24,11 +24,15 @@ export default function ChatSidebar({
 }: ChatSidebarProps) {
   const { user } = useUser();
   const [isCreateClanOpen, setIsCreateClanOpen] = useState(false);
+  const [isCreateDMOpen, setIsCreateDMOpen] = useState(false);
 
   if (isLoading) {
     return (
         <div className="p-2 space-y-2">
-            <Skeleton className="h-10 w-full" />
+            <div className="grid grid-cols-2 gap-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+            </div>
             {[...Array(5)].map((_, i) => (
                 <div key={i} className="flex items-center gap-3 p-3">
                     <Skeleton className="h-12 w-12 rounded-full" />
@@ -45,7 +49,11 @@ export default function ChatSidebar({
   
   return (
     <>
-        <div className="p-2 border-b">
+        <div className="p-2 border-b grid grid-cols-2 gap-2">
+            <Button className="w-full" variant="outline" onClick={() => setIsCreateDMOpen(true)}>
+                <MessageSquarePlus className="mr-2" />
+                New Chat
+            </Button>
             <Button className="w-full" variant="outline" onClick={() => setIsCreateClanOpen(true)}>
                 <PlusCircle className="mr-2" />
                 New Clan
@@ -69,6 +77,7 @@ export default function ChatSidebar({
             )}
         </nav>
         <CreateClanDialog isOpen={isCreateClanOpen} onOpenChange={setIsCreateClanOpen} />
+        <CreateDMDialog isOpen={isCreateDMOpen} onOpenChange={setIsCreateDMOpen} />
     </>
   );
 }

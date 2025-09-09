@@ -1,5 +1,4 @@
 
-
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
@@ -151,16 +150,17 @@ export interface Badge {
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
 }
 
+export type ConversationType = 'dm' | 'group';
+
 export interface ChatMessage {
     id: string;
     authorUid: string;
     content: string;
     createdAt: Timestamp;
+    conversationType: ConversationType;
     // For UI display, denormalized
     author?: UserProfile;
 }
-
-export type ConversationType = 'dm' | 'group';
 
 // Holds participant info for display
 export interface Participant {

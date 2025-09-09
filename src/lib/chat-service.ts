@@ -19,6 +19,7 @@ import {
 import type { 
     ChatConversation,
     ChatMessage,
+    ConversationType,
     Participant 
 } from './types';
 import { getUserProfileOnce, type UserProfile } from './user-service';
@@ -79,6 +80,9 @@ export const getMessagesForConversation = (
     const q = query(messagesRef, orderBy('createdAt', 'asc'));
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+        const conversationDoc = await getDoc(doc(db, 'conversations', conversationId));
+        const conversationType = (conversationDoc.data() as ChatConversation)?.type || 'dm';
+
         const messages: ChatMessage[] = await Promise.all(
             querySnapshot.docs.map(async (doc) => {
                  const data = doc.data();
@@ -87,6 +91,7 @@ export const getMessagesForConversation = (
                 return {
                     id: doc.id,
                     ...data,
+                    conversationType: conversationType, // Add conversation type to message
                     author
                 } as ChatMessage;
             })
@@ -171,17 +176,15 @@ export const createOrGetDirectConversation = async (user1: UserProfile, user2: U
     const q = query(
         conversationsRef,
         where('type', '==', 'dm'),
-        where('participantUids', 'array-contains', user1.uid)
+        where('participantUids', 'in', [[user1.uid, user2.uid], [user2.uid, user1.uid]])
     );
+    
 
     const querySnapshot = await getDocs(q);
-    const existingConvo = querySnapshot.docs
-        .map(doc => ({ id: doc.id, ...doc.data() } as ChatConversation))
-        .find(convo => convo.participantUids.includes(user2.uid));
-
-    if (existingConvo) {
-        return existingConvo.id;
+    if (!querySnapshot.empty) {
+        return querySnapshot.docs[0].id;
     }
+
 
     const unreadCount = {
         [user1.uid]: 0,

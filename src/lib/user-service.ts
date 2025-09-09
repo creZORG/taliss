@@ -1,5 +1,4 @@
 
-
 import { db } from './firebase';
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
 import { createNotification } from './notification-service';
@@ -357,4 +356,40 @@ export const getReservedCountryAccounts = async (): Promise<UserProfile[]> => {
     return querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
 }
 
+// Gets a random user from the platform that the current user is not friends with
+export const getRandomUser = async (currentUserId: string): Promise<UserProfile | null> => {
+    const currentUserProfile = await getUserProfileOnce(currentUserId);
+    if (!currentUserProfile) return null;
+
+    const friendsUids = [
+        ...(currentUserProfile.following || []),
+        ...(currentUserProfile.followers || []),
+        currentUserId,
+    ];
+
+    const usersRef = collection(db, 'users');
+    let randomUser: UserProfile | null = null;
+    let attempts = 0;
     
+    // This is not perfectly random or efficient for large datasets, but works for smaller scale.
+    // A better approach would be a dedicated backend function.
+    while (!randomUser && attempts < 10) {
+        const randomId = doc(collection(db, 'users')).id;
+        const q = query(
+            usersRef, 
+            where('__name__', '>=', randomId), 
+            limit(1)
+        );
+        const snapshot = await getDocs(q);
+        
+        if (!snapshot.empty) {
+            const potentialUser = { uid: snapshot.docs[0].id, ...snapshot.docs[0].data() } as UserProfile;
+            if (!friendsUids.includes(potentialUser.uid)) {
+                randomUser = potentialUser;
+            }
+        }
+        attempts++;
+    }
+
+    return randomUser;
+}
