@@ -3,27 +3,14 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import Image from 'next/image';
 import Notifications from '../notifications/Notifications';
-import { Input } from '../ui/input';
-import { Compass, Search } from 'lucide-react';
-import { auth } from '@/lib/firebase';
 import { useUser } from '@/hooks/use-user';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Skeleton } from '../ui/skeleton';
 import ThemeToggle from '../theme/ThemeToggle';
 
 
 export default function Header() {
-  const { user, profile, loading } = useUser();
+  const { user, loading } = useUser();
 
   const renderLeftSection = () => (
     <Link href="/" className="flex items-center space-x-3">
@@ -40,24 +27,6 @@ export default function Header() {
     </Link>
   );
 
-  const renderUserMenu = () => {
-    if (loading) {
-      return <Skeleton className="h-9 w-9 rounded-full" />;
-    }
-    
-    if (user && profile) {
-       return (
-         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => auth.signOut()}>Logout</Button>
-      );
-    }
-
-    return (
-       <Button asChild>
-          <Link href="/login">Login</Link>
-      </Button>
-    )
-  }
-
   return (
     <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm shadow-sm py-3 px-6 md:px-12 flex justify-between items-center border-b border-border">
       <div className="flex items-center gap-4">
@@ -67,7 +36,11 @@ export default function Header() {
       <div className="flex items-center gap-2">
         <ThemeToggle />
         {!loading && user && <Notifications />}
-        {renderUserMenu()}
+         {!user && !loading && (
+             <Button asChild>
+                <Link href="/login">Login</Link>
+            </Button>
+         )}
       </div>
     </header>
   );
