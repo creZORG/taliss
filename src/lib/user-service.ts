@@ -8,6 +8,7 @@ import type { Movement, Tribe } from './types';
 export interface UserProfile {
     uid: string;
     email: string;
+    accountType?: 'personal' | 'brand';
     role?: 'admin' | string;
     displayName?: string;
     username?: string;
@@ -22,6 +23,7 @@ export interface UserProfile {
     isPrivate?: boolean;
     messagePrivacy?: 'friends' | 'anyone';
     activeMovement?: Movement;
+    affiliations?: { name: string; uid: string }[];
     tribe?: {
         id: string;
         name: string;
@@ -42,7 +44,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     // For Google Sign-In, username might be undefined. Let's create a default one.
     const providedUsername = data.username?.toLowerCase();
 
-    if (providedUsername && providedUsername.length <= 4) {
+    if (data.accountType === 'personal' && providedUsername && providedUsername.length <= 4) {
       throw new Error("Usernames with 4 characters or less are reserved for brands.");
     }
     
@@ -74,6 +76,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
             const defaults: Partial<UserProfile> = {
                 displayName: displayName,
                 username: username,
+                accountType: data.accountType || 'personal',
                 usernameLastUpdatedAt: now,
                 theme: 'system',
                 isPremium: false,
@@ -86,6 +89,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 followers: [],
                 following: [],
                 pendingFollowers: [],
+                affiliations: [],
                 tribe: null,
                 createdAt: now,
                 updatedAt: now,
@@ -173,8 +177,9 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
 // Function to update a username
 export const updateUsername = async (uid: string, newUsername: string): Promise<void> => {
     const newUsernameClean = newUsername.toLowerCase();
+    const userProfile = await getUserProfileOnce(uid);
 
-    if (newUsernameClean.length <= 4) {
+    if (userProfile?.accountType === 'personal' && newUsernameClean.length <= 4) {
       throw new Error("Usernames with 4 characters or less are reserved for brands.");
     }
     

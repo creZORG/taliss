@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
 import { updateUserProfile } from '@/lib/user-service';
 import { handleUpdateUsername } from '@/app/actions';
-import { Check, ShieldCheck, UserCog, Palette, Trash2, Loader2, AlertTriangle, KeySquare, MessageCircle, Users } from 'lucide-react';
+import { Check, ShieldCheck, UserCog, Palette, Trash2, Loader2, AlertTriangle, KeySquare, MessageCircle, Users, Building } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from '@/components/ui/switch';
@@ -43,7 +43,7 @@ const themes = [
 
 function UpdateUsernameForm() {
     const { toast } = useToast();
-    const { user } = useUser();
+    const { user, profile } = useUser();
     const [usernameState, formAction] = useActionState(handleUpdateUsername, { message: null, error: null });
     const formRef = useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = useTransition();
@@ -77,7 +77,7 @@ function UpdateUsernameForm() {
                      <input type="hidden" name="uid" value={user?.uid || ''} />
                     <div className="space-y-2">
                         <Label htmlFor="newUsername">New Username</Label>
-                        <Input id="newUsername" name="newUsername" placeholder="your_new_handle" required />
+                        <Input id="newUsername" name="newUsername" placeholder={profile?.accountType === 'brand' ? 'new_brand_name' : 'your_new_handle'} required />
                     </div>
                     <div className="flex justify-end">
                         <AlertDialog>
@@ -181,8 +181,9 @@ export default function SettingsTab() {
   return (
     <div className="space-y-8">
         <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className={cn("grid w-full", profile.accountType === 'brand' ? "grid-cols-5" : "grid-cols-4")}>
                 <TabsTrigger value="profile">Profile</TabsTrigger>
+                {profile.accountType === 'brand' && <TabsTrigger value="affiliations">Affiliations</TabsTrigger>}
                 <TabsTrigger value="theme">Appearance</TabsTrigger>
                 <TabsTrigger value="privacy">Privacy</TabsTrigger>
                 <TabsTrigger value="account">Account</TabsTrigger>
@@ -228,6 +229,20 @@ export default function SettingsTab() {
                 <UpdateUsernameForm />
 
             </TabsContent>
+            
+            {profile.accountType === 'brand' && (
+                <TabsContent value="affiliations" className="mt-6">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><Building/> Manage Affiliations</CardTitle>
+                            <CardDescription>Add or remove accounts affiliated with your brand.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground">Affiliation management tools are coming soon.</p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            )}
 
             <TabsContent value="theme" className="mt-6">
                 <Card>

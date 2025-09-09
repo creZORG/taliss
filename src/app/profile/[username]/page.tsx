@@ -14,7 +14,7 @@ import SettingsTab from '@/components/profile/SettingsTab';
 import { useUser } from '@/hooks/use-user';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Lock, UserX, BarChart3, Users, Coins } from 'lucide-react';
+import { Lock, UserX, BarChart3, Users, Coins, Building } from 'lucide-react';
 import { UserProfile, getUserProfileByUsername } from '@/lib/user-service';
 import { getPostsByAuthor } from '@/lib/post-service';
 import { Button } from '@/components/ui/button';
@@ -65,6 +65,25 @@ function TribeStatsCard({ tribe }: { tribe: Tribe }) {
             </CardContent>
         </Card>
     );
+}
+
+function BrandAffiliations({ user }: { user: UserProfile }) {
+    if (user.accountType !== 'brand' || !user.affiliations || user.affiliations.length === 0) {
+        return null;
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Building /> Affiliations</CardTitle>
+                <CardDescription>Official accounts affiliated with {user.displayName}.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 md:grid-cols-2">
+                {/* Affiliation list will be implemented later */}
+                <p className="text-muted-foreground text-sm">Affiliation management coming soon.</p>
+            </CardContent>
+        </Card>
+    )
 }
 
 
@@ -168,6 +187,7 @@ export default function ProfilePage() {
         <ProfileHeader user={displayedUser} postCount={userPosts.length} />
         <div className="mx-auto max-w-xl py-8 px-4 space-y-8">
             {userTribe && <TribeStatsCard tribe={userTribe} />}
+            <BrandAffiliations user={displayedUser} />
             <Tabs value={activeTab} onValueChange={(value) => {
                 setActiveTab(value)
                 const newPath = value === 'settings' ? `/profile/${username}?tab=settings` : `/profile/${username}`;

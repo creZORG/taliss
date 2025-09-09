@@ -17,9 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2 } from 'lucide-react';
+import { Loader2, User, Building } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createUserProfile, getUserProfileOnce } from '@/lib/user-service';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { cn } from '@/lib/utils';
 
 
 const loginSchema = z.object({
@@ -28,11 +30,12 @@ const loginSchema = z.object({
 });
 
 const registerSchema = z.object({
+  accountType: z.enum(['personal', 'brand']),
   email: z.string().email({ message: 'Invalid email address' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
   confirmPassword: z.string(),
   displayName: z.string().min(3, { message: 'Display name must be at least 3 characters' }),
-  username: z.string().min(3, { message: 'Username must be at least 3 characters' }).regex(/^[a-zA-Z0-9_]+$/, { message: 'Username can only contain letters, numbers, and underscores' }),
+  username: z.string().min(1, { message: 'Username is required' }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -48,6 +51,7 @@ export default function AuthForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
+  const [accountType, setAccountType] = useState<'personal' | 'brand'>('personal');
 
   const {
     register: registerLogin,
@@ -89,7 +93,7 @@ export default function AuthForm() {
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
     setIsLoading(true);
 
-    if (data.username.length <= 4) {
+    if (data.accountType === 'personal' && data.username.length <= 4) {
         setRegisterError("username", {
             type: "manual",
             message: "Usernames with 4 characters or less are reserved for brands. If you are a brand, please contact us with your verified social media handle.",
@@ -107,6 +111,7 @@ export default function AuthForm() {
         email: data.email,
         displayName: data.displayName,
         username: data.username,
+        accountType: data.accountType,
       });
 
       toast({
@@ -206,14 +211,30 @@ export default function AuthForm() {
       </TabsContent>
       <TabsContent value="register">
         <form onSubmit={handleRegisterSubmit(onRegister)} className="space-y-4 mt-4">
+            <div className="space-y-3">
+                <Label>Account Type</Label>
+                 <input type="hidden" value={accountType} {...registerRegister('accountType')} />
+                <RadioGroup value={accountType} onValueChange={(v) => setAccountType(v as 'personal' | 'brand')} className="grid grid-cols-2 gap-4">
+                    <RadioGroupItem value="personal" id="personal" className="sr-only" />
+                    <Label htmlFor="personal" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer", accountType === 'personal' && 'border-primary')}>
+                        <User className="mb-3 h-6 w-6" />
+                        Personal
+                    </Label>
+                    <RadioGroupItem value="brand" id="brand" className="sr-only" />
+                    <Label htmlFor="brand" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer", accountType === 'brand' && 'border-primary')}>
+                        <Building className="mb-3 h-6 w-6" />
+                        Brand
+                    </Label>
+                </RadioGroup>
+            </div>
            <div className="space-y-2">
-            <Label htmlFor="displayName">Display Name</Label>
-            <Input id="displayName" placeholder="Alex" {...registerRegister('displayName')} />
+            <Label htmlFor="displayName">{accountType === 'brand' ? 'Brand Name' : 'Display Name'}</Label>
+            <Input id="displayName" placeholder={accountType === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...registerRegister('displayName')} />
              {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
           </div>
            <div className="space-y-2">
             <Label htmlFor="username">Username</Label>
-            <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
+            <Input id="username" placeholder={accountType === 'brand' ? 'min_gifting' : 'alex_codes'} {...registerRegister('username')} />
              {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
           </div>
           <div className="space-y-2">
