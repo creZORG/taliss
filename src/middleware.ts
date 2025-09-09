@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { auth } from '@/lib/firebase-admin';
 import { getUserProfileOnce } from './lib/user-service';
-import { i18n } from '../next.config';
+
+const i18n = {
+    locales: ['en', 'sw'],
+    defaultLocale: 'en',
+};
 
 const handleI18nRouting = (request: NextRequest) => {
     const { pathname } = request.nextUrl;
