@@ -161,7 +161,8 @@ export default function Home() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
-      <div className="flex flex-1 px-4 py-8 md:px-8">
+      <div className="flex flex-1 px-4 py-4 md:px-8 md:py-8">
+        <div className="w-full">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
@@ -224,6 +225,7 @@ export default function Home() {
                     )}
                 </div>
             </Tabs>
+        </div>
       </div>
       {selectedPost && (
         <SendGiftDialog

@@ -48,10 +48,10 @@ export default function FiresReel() {
 
     return (
         <>
-        <div className="mb-6">
+        <div className="mb-6 w-full overflow-x-auto pb-2 -ml-4 pl-4">
             <div className="flex items-center space-x-4">
                  {/* Add your own fire button */}
-                 <div className="flex flex-col items-center space-y-1">
+                 <div className="flex flex-col items-center space-y-1 flex-shrink-0">
                     <button 
                         onClick={handleAddFire}
                         className="relative flex h-16 w-16 items-center justify-center rounded-full bg-secondary border-2 border-dashed border-muted-foreground hover:border-primary transition-colors"
@@ -63,14 +63,14 @@ export default function FiresReel() {
 
                 {/* Friends' fires */}
                 {fires.map((fire) => (
-                    <div key={fire.id} className="flex flex-col items-center space-y-1">
+                    <div key={fire.id} className="flex flex-col items-center space-y-1 flex-shrink-0">
                         <button className="relative block h-16 w-16 rounded-full p-1 bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500">
                              <Avatar className="h-full w-full border-2 border-background">
                                 <AvatarImage src={fire.author.photoURL} />
                                 <AvatarFallback>{fire.author.displayName?.charAt(0)}</AvatarFallback>
                             </Avatar>
                         </button>
-                        <p className="text-xs font-medium text-foreground">{fire.author.displayName}</p>
+                        <p className="text-xs font-medium text-foreground truncate w-16">{fire.author.displayName}</p>
                     </div>
                 ))}
             </div>

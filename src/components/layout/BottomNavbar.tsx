@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Home, Compass, MessageSquare, Plus, User } from 'lucide-react';
+import { Home, Compass, MessageSquare, Plus, User, Wallet } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { Button } from '../ui/button';
@@ -30,7 +30,7 @@ const UnreadBadge = ({ count }: { count: number }) => {
 const navItems = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/discover', label: 'Discover', icon: Compass },
-    { href: '/messages', label: 'Messages', icon: MessageSquare },
+    { href: '/wallet', label: 'Wallet', icon: Wallet },
     { href: '/profile', label: 'Profile', icon: User },
 ];
 
@@ -82,12 +82,7 @@ export default function BottomNavbar() {
                     const isActive = pathname.startsWith(item.href);
                     return (
                          <Link href={item.href} key={item.label} className="relative flex flex-col items-center justify-center h-full">
-                            {item.label === 'Messages' ? (
-                               <>
-                                <item.icon className={cn("h-6 w-6", isActive ? "text-primary" : "text-muted-foreground")} />
-                                <UnreadBadge count={unreadConversationsCount} />
-                               </>
-                            ) : item.label === 'Profile' ? (
+                            {item.label === 'Profile' ? (
                                 <Avatar className="h-8 w-8 border-2 border-transparent data-[active=true]:border-primary" data-active={isActive}>
                                     <AvatarImage src={profile?.photoURL || ''} />
                                     <AvatarFallback>{profile?.displayName?.charAt(0)}</AvatarFallback>
