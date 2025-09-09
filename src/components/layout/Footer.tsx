@@ -11,10 +11,9 @@ import {
 } from '@/components/ui/select';
 import { Globe, Twitter, Instagram, Linkedin } from 'lucide-react';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de' }) {
-  const pathname = usePathname();
   const router = useRouter();
 
   const navigation = {
@@ -37,23 +36,9 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
   }
 
   const handleLangChange = (newLang: string) => {
-    const segments = pathname.split('/').filter(Boolean);
-    const currentLang = i18n.locales.find(locale => locale === segments[0]);
-
-    if (currentLang) {
-        segments[0] = newLang;
-    } else {
-        segments.unshift(newLang);
-    }
-    
-    router.push(`/${segments.join('/')}`);
+    // Simplified logic to prevent edge runtime issues
+    router.push(`/${newLang}`);
   }
-  
-  const i18n = {
-    locales: ['en', 'sw', 'es', 'fr', 'de'],
-    defaultLocale: 'en',
-  };
-
 
   return (
     <footer className="bg-background border-t border-border" aria-labelledby="footer-heading">
