@@ -35,7 +35,7 @@ const registerSchema = z.object({
   password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
   confirmPassword: z.string(),
   displayName: z.string().min(3, { message: 'Display name must be at least 3 characters' }),
-  username: z.string().min(1, { message: 'Username is required' }),
+  username: z.string().min(1, { message: 'Username is required' }).optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -93,10 +93,19 @@ export default function AuthForm() {
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
     setIsLoading(true);
 
-    if (data.accountType === 'personal' && data.username.length <= 4) {
+    if (data.accountType === 'personal' && data.username && data.username.length <= 4) {
         setRegisterError("username", {
             type: "manual",
             message: "Usernames with 4 characters or less are reserved for brands. If you are a brand, please contact us with your verified social media handle.",
+        });
+        setIsLoading(false);
+        return;
+    }
+    
+    if (data.accountType === 'brand' && !data.email.endsWith('.com') && !data.email.endsWith('.org')) {
+        setRegisterError("email", {
+            type: "manual",
+            message: "Brand accounts require a .com or .org email for verification.",
         });
         setIsLoading(false);
         return;
@@ -106,13 +115,16 @@ export default function AuthForm() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
-      // Create user profile in Firestore and wait for it to complete
-      await createUserProfile(user.uid, {
+
+      const profileData = {
         email: data.email,
         displayName: data.displayName,
-        username: data.username,
+        username: data.accountType === 'personal' ? data.username : data.displayName.toLowerCase().replace(/\s+/g, ''),
         accountType: data.accountType,
-      });
+      };
+
+      // Create user profile in Firestore and wait for it to complete
+      await createUserProfile(user.uid, profileData);
 
       toast({
         title: 'Registration Successful',
@@ -223,7 +235,7 @@ export default function AuthForm() {
                     <RadioGroupItem value="brand" id="brand" className="sr-only" />
                     <Label htmlFor="brand" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer", accountType === 'brand' && 'border-primary')}>
                         <Building className="mb-3 h-6 w-6" />
-                        Brand
+                        Brand/Org
                     </Label>
                 </RadioGroup>
             </div>
@@ -232,14 +244,16 @@ export default function AuthForm() {
             <Input id="displayName" placeholder={accountType === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...registerRegister('displayName')} />
              {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
           </div>
-           <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
-            <Input id="username" placeholder={accountType === 'brand' ? 'min_gifting' : 'alex_codes'} {...registerRegister('username')} />
-             {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
-          </div>
+          {accountType === 'personal' && (
+            <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
+                {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
+            </div>
+           )}
           <div className="space-y-2">
             <Label htmlFor="register-email">Email</Label>
-            <Input id="register-email" type="email" placeholder="m@example.com" {...registerRegister('email')} />
+            <Input id="register-email" type="email" placeholder="contact@example.com" {...registerRegister('email')} />
              {registerErrors.email && <p className="text-xs text-destructive">{registerErrors.email.message}</p>}
           </div>
           <div className="space-y-2">

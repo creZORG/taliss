@@ -8,7 +8,7 @@ import type { Movement, Tribe } from './types';
 export interface UserProfile {
     uid: string;
     email: string;
-    accountType?: 'personal' | 'brand';
+    accountType?: 'personal' | 'brand' | 'government';
     role?: 'admin' | string;
     displayName?: string;
     username?: string;
@@ -21,6 +21,8 @@ export interface UserProfile {
     updatedAt?: any;
     isPremium?: boolean;
     isPrivate?: boolean;
+    isVerified?: boolean;
+    isReserved?: boolean;
     messagePrivacy?: 'friends' | 'anyone';
     activeMovement?: Movement;
     affiliations?: { name: string; uid: string }[];
@@ -48,6 +50,10 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
       throw new Error("Usernames with 4 characters or less are reserved for brands.");
     }
     
+    if (data.accountType === 'brand' && !data.email?.endsWith('.com') && !data.email?.endsWith('.org')) {
+        throw new Error("Brand accounts must register with a .com or .org email address.");
+    }
+
     const username = providedUsername || data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
     
     const userDocRef = doc(db, 'users', uid);
@@ -81,6 +87,8 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 theme: 'system',
                 isPremium: false,
                 isPrivate: false,
+                isVerified: data.accountType === 'brand', // Auto-verify brands for now
+                isReserved: false,
                 messagePrivacy: 'friends',
                 bio: '',
                 role: 'user', // Default role

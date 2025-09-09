@@ -5,7 +5,7 @@
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban, Crown } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban, Crown, CheckCircle } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -179,6 +179,11 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                        <Crown className="h-5 w-5" />
                     </div>
                 )}
+                 {user.isVerified && !isTribeLeader && (
+                    <div className="absolute -bottom-2 -right-2 bg-blue-500 text-white p-1.5 rounded-full border-4 border-card">
+                        <CheckCircle className="h-5 w-5" />
+                    </div>
+                 )}
             </div>
             <div className="space-y-2">
                 <div className="flex items-center gap-3 justify-center">
