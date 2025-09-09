@@ -45,14 +45,6 @@ const registerSchema = z.object({
 }).refine((data) => /^[a-zA-Z0-9_]{3,15}$/.test(data.username), {
     message: "Username must be 3-15 characters long and can only contain letters, numbers, and underscores.",
     path: ['username'],
-}).refine(data => {
-    if (data.accountType === 'brand') {
-        return data.email.endsWith('.com') || data.email.endsWith('.org');
-    }
-    return true;
-}, {
-    message: "Brand accounts must use a .com or .org email.",
-    path: ['email'],
 });
 
 
@@ -243,7 +235,7 @@ export default function AuthForm() {
                        <span className="text-xs text-muted-foreground mt-1">For businesses, organizations, and public figures.</span>
                   </Label>
               </RadioGroup>
-               <Button onClick={() => setStep(1)} className="w-full">Continue</Button>
+               <Button onClick={() => setStep(1)} className="w-full" type="button">Continue</Button>
             </div>
         )
       case 1:

@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
 import { createNotification } from './notification-service';
@@ -44,23 +45,34 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     
     const providedUsername = data.username?.toLowerCase().trim();
     if (!providedUsername) {
-        throw new Error("Username is required.");
+        // This case can happen for Google Sign-In where username is collected later.
+        // We'll proceed and let the user set their username in a subsequent step.
+    } else {
+        const usernameDocRef = doc(db, 'usernames', providedUsername);
+        const usernameDoc = await getDoc(usernameDocRef);
+        if (usernameDoc.exists()) {
+            throw new Error(`Username @${providedUsername} is already taken.`);
+        }
     }
+
 
     if (data.accountType === 'brand' && !data.email?.endsWith('.com') && !data.email?.endsWith('.org')) {
         throw new Error("Brand accounts must register with a .com or .org email address.");
     }
 
-    const username = providedUsername;
+    const username = providedUsername || null; // Store null if not provided
     
     const userDocRef = doc(db, 'users', uid);
-    const usernameDocRef = doc(db, 'usernames', username);
-
+    
     try {
         await runTransaction(db, async (transaction) => {
-            const usernameDoc = await transaction.get(usernameDocRef);
-            if (usernameDoc.exists()) {
-                throw new Error(`Username @${username} is already taken.`);
+            if (username) {
+                const usernameDocRef = doc(db, 'usernames', username);
+                const usernameDoc = await transaction.get(usernameDocRef);
+                if (usernameDoc.exists()) {
+                    throw new Error(`Username @${username} is already taken.`);
+                }
+                transaction.set(usernameDocRef, { uid });
             }
 
             const userDoc = await transaction.get(userDocRef);
@@ -69,8 +81,6 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 // We can just update the existing record.
             }
             
-            transaction.set(usernameDocRef, { uid });
-
             // Set the user profile document
             const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
             const now = serverTimestamp();
