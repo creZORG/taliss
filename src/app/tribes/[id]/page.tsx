@@ -17,7 +17,7 @@ import { handleLeaveTribe, handlePromoteToElder } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PostFeed from '@/components/feed/PostFeed';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
-import { getPostsByTribe, getArchivedPostsByTribe } from '@/lib/post-service';
+import { getPostsByTribe, getArchivedPostsByTribe, getAnnouncementsByTribe } from '@/lib/post-service';
 import { UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -53,30 +53,28 @@ function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: 
     const foundedDate = tribe.createdAt ? format(tribe.createdAt.toDate(), 'MMMM d, yyyy') : 'N/A';
 
     return (
-        <div className="bg-gradient-to-br from-red-800 via-orange-600 to-yellow-500 text-white pt-12 pb-8">
+        <div className="bg-card pt-12 pb-8">
             <div className="mx-auto max-w-4xl px-4">
                 <div className="flex flex-col items-center gap-4 text-center">
-                    <div className="p-2 bg-white/10 rounded-full border-4 border-white/50 shadow-neon-primary mb-2">
-                       <div className="p-4 bg-background/80 rounded-full">
-                           <TribeIcon className="h-16 w-16 text-primary" />
-                       </div>
+                    <div className="p-4 bg-primary/10 rounded-full border-4 border-primary/50 mb-2">
+                       <TribeIcon className="h-16 w-16 text-primary" />
                     </div>
-                    <div className="flex items-center gap-3">
-                         <Flame className="h-8 w-8 text-white" />
-                         <h1 className="text-4xl font-bold">{tribe.name}</h1>
-                         <Flame className="h-8 w-8 text-white" />
+                    <h1 className="text-4xl font-bold">{tribe.name}</h1>
+                    <p className="text-lg text-muted-foreground max-w-2xl">{tribe.description}</p>
+                    <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                            {tribe.privacy === 'public' ? <Globe className="h-4 w-4"/> : <Lock className="h-4 w-4"/>}
+                            <span>{tribe.privacy} Tribe</span>
+                        </div>
+                         <div className="flex items-center gap-2">
+                            <Tag className="h-4 w-4"/>
+                            <span>{tribe.category}</span>
+                        </div>
+                         <div className="flex items-center gap-2">
+                            <Trophy className="h-4 w-4"/>
+                            <span>Rank #12</span>
+                        </div>
                     </div>
-                    <p className="text-lg text-white/80 italic">"{tribe.description}"</p>
-                    <p className="text-sm text-white/60">Founded: {foundedDate}</p>
-
-                    <div className="mt-4 flex items-center justify-center gap-4 rounded-full bg-black/30 backdrop-blur-sm px-6 py-3 text-sm">
-                        <span><span className="font-bold">{tribe.memberCount.toLocaleString()}</span> Members</span>
-                        <span className="text-white/30">|</span>
-                        <span><span className="font-bold">#3</span> Global Rank</span>
-                         <span className="text-white/30">|</span>
-                        <span><span className="font-bold">1.2M</span> $NYAMA Treasury</span>
-                    </div>
-
                     <div className="flex gap-4 mt-4">
                         {isMember && user && tribe.chiefUid !== user.uid ? (
                              <form action={leaveAction}>
@@ -86,12 +84,13 @@ function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: 
                             </form>
                         ) : null }
                         {!isMember && (
-                             <Button className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold">Join Tribe</Button>
+                             <Button>Join Tribe</Button>
                         )}
-                         <Button variant="secondary" className="bg-white/90 hover:bg-white text-black">Follow</Button>
-                         <Button className="bg-pink-500 hover:bg-pink-600 text-white font-bold">Gift Tribe</Button>
+                         <Button variant="secondary">
+                            <Share2 className="mr-2" /> Share
+                         </Button>
                          {isChiefOrElder && (
-                            <Button asChild variant="outline" className="bg-white/20 hover:bg-white/30 border-white/50 text-white">
+                            <Button asChild>
                                 <Link href={`/tribes/${tribe.id}/admin`}>
                                     <Settings className="mr-2" />
                                     Manage
@@ -202,6 +201,7 @@ export default function TribePage() {
     const [tribe, setTribe] = useState<Tribe | null>(null);
     const [tribeExists, setTribeExists] = useState<boolean | null>(null);
     const [tribePosts, setTribePosts] = useState<Post[]>([]);
+    const [announcements, setAnnouncements] = useState<Post[]>([]);
     const [archivedPosts, setArchivedPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingPosts, setLoadingPosts] = useState(true);
@@ -223,9 +223,10 @@ export default function TribePage() {
                     setTribe(fetchedTribe);
                     setTribeExists(true);
                     
-                    const [postsData, archivedData] = await Promise.all([
+                    const [postsData, archivedData, announcementsData] = await Promise.all([
                         getPostsByTribe(fetchedTribe.id),
-                        getArchivedPostsByTribe(fetchedTribe.id)
+                        getArchivedPostsByTribe(fetchedTribe.id),
+                        getAnnouncementsByTribe(fetchedTribe.id)
                     ]);
 
                     const addTribeData = (p: Post) => ({
@@ -241,6 +242,7 @@ export default function TribePage() {
 
                     setTribePosts(postsData.map(addTribeData));
                     setArchivedPosts(archivedData.map(addTribeData));
+                    setAnnouncements(announcementsData.map(addTribeData));
 
                     const memberProfiles = await getTribeMembers(fetchedTribe.id);
                     setMembers(memberProfiles);
@@ -278,99 +280,99 @@ export default function TribePage() {
             <Header />
             <main className="flex-1">
                 <TribeHeader tribe={tribe} isChiefOrElder={isChiefOrElder} />
-                <div className="bg-background">
+                <div className="mx-auto max-w-4xl py-8 px-4 space-y-8">
                    <Tabs defaultValue="feed" className="w-full">
-                        <div className="border-b border-border sticky top-[73px] bg-background z-10">
-                             <TabsList className="mx-auto max-w-4xl grid w-full grid-cols-6 h-14 rounded-none bg-transparent">
-                                <TabsTrigger value="feed" className="text-base">Feed</TabsTrigger>
-                                <TabsTrigger value="council" className="text-base">Council</TabsTrigger>
-                                <TabsTrigger value="announcements" className="text-base">Announcements</TabsTrigger>
-                                <TabsTrigger value="events" className="text-base">Events</TabsTrigger>
-                                <TabsTrigger value="alliances" className="text-base">Alliances</TabsTrigger>
-                                <TabsTrigger value="members" className="text-base">Members</TabsTrigger>
-                            </TabsList>
-                        </div>
-                       
-                        <div className="mx-auto max-w-4xl py-8 px-4 space-y-8">
-                            <TabsContent value="feed">
-                                {loadingPosts ? <PostFeedSkeleton /> : (
-                                    tribePosts.length > 0 ? (
-                                        <PostFeed posts={tribePosts} onGift={() => {}} />
-                                    ) : (
-                                         <div className="text-center py-16 text-muted-foreground">
-                                            <h3 className="text-xl font-semibold">It's quiet in here...</h3>
-                                            <p>Be the first to post something in the tribe!</p>
-                                        </div>
-                                    )
-                                )}
-                            </TabsContent>
-                            <TabsContent value="members">
-                               <Card>
-                                    <CardHeader>
-                                        <CardTitle>Members ({tribe.memberCount || 0})</CardTitle>
-                                        <CardDescription>The council and members of your tribe.</CardDescription>
-                                    </CardHeader>
-                                    <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                         {members.map(member => {
-                                            const getRoleBadge = (role: TribeMemberRole) => {
-                                                switch(role) {
-                                                    case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />{role}</Badge>;
-                                                    case 'elder': return <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80"><Shield className="h-3 w-3 mr-1" />{role}</Badge>;
-                                                    case 'member': return <Badge variant="secondary">{role}</Badge>;
-                                                    default: return <Badge variant="outline">{role}</Badge>
-                                                }
+                        <TabsList className="grid w-full grid-cols-5">
+                            <TabsTrigger value="feed">Feed</TabsTrigger>
+                            <TabsTrigger value="announcements">Announcements</TabsTrigger>
+                            <TabsTrigger value="members">Members</TabsTrigger>
+                            <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
+                            <TabsTrigger value="archives">Archives</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="feed" className="mt-6">
+                             {loadingPosts ? <PostFeedSkeleton /> : (
+                                tribePosts.length > 0 ? (
+                                    <PostFeed posts={tribePosts} onGift={() => {}} />
+                                ) : (
+                                     <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">It's quiet in here...</h3>
+                                        <p>Be the first to post something in the tribe!</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
+                        <TabsContent value="announcements" className="mt-6">
+                            {loadingPosts ? <PostFeedSkeleton /> : (
+                                announcements.length > 0 ? (
+                                    <PostFeed posts={announcements} onGift={() => {}} />
+                                ) : (
+                                     <div className="text-center py-16 text-muted-foreground">
+                                        <Megaphone className="h-12 w-12 mx-auto mb-4" />
+                                        <h3 className="text-xl font-semibold">No Announcements Yet</h3>
+                                        <p>The tribe leaders haven't made any announcements.</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
+                        <TabsContent value="members" className="mt-6">
+                           <Card>
+                                <CardHeader>
+                                    <CardTitle>Members ({tribe.memberCount || 0})</CardTitle>
+                                    <CardDescription>The council and members of your tribe.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                     {members.map(member => {
+                                        const getRoleBadge = (role: TribeMemberRole) => {
+                                            switch(role) {
+                                                case 'leader': return <Badge variant="default" className="bg-primary hover:bg-primary"><Crown className="h-3 w-3 mr-1" />{role}</Badge>;
+                                                case 'elder': return <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80"><Shield className="h-3 w-3 mr-1" />{role}</Badge>;
+                                                case 'member': return <Badge variant="secondary">{role}</Badge>;
+                                                default: return <Badge variant="outline">{role}</Badge>
                                             }
-                                            return (
-                                                <Card key={member.uid}>
-                                                    <CardContent className="p-4 flex flex-col gap-4">
-                                                        <div className="flex items-center gap-4">
+                                        }
+                                        return (
+                                            <Card key={member.uid}>
+                                                <CardContent className="p-4 flex flex-col gap-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <Link href={`/profile/${member.username}`}>
+                                                            <Avatar>
+                                                                <AvatarImage src={member.photoURL} />
+                                                                <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
+                                                            </Avatar>
+                                                        </Link>
+                                                        <div className="flex-1">
                                                             <Link href={`/profile/${member.username}`}>
-                                                                <Avatar>
-                                                                    <AvatarImage src={member.photoURL} />
-                                                                    <AvatarFallback>{member.displayName?.charAt(0)}</AvatarFallback>
-                                                                </Avatar>
+                                                                <p className="font-semibold hover:underline">{member.displayName}</p>
                                                             </Link>
-                                                            <div className="flex-1">
-                                                                <Link href={`/profile/${member.username}`}>
-                                                                    <p className="font-semibold hover:underline">{member.displayName}</p>
-                                                                </Link>
-                                                                <p className="text-xs text-muted-foreground">@{member.username}</p>
-                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">@{member.username}</p>
                                                         </div>
-                                                        <div className="flex items-center justify-between text-xs">
-                                                            <Badge variant="outline">{member.level}</Badge>
-                                                            {getRoleBadge(member.role)}
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-                                            )
-                                        })}
-                                    </CardContent>
-                                </Card>
-                            </TabsContent>
-                            <TabsContent value="leaderboard">
-                                <TribeLeaderboard members={members} chief={tribe.chief} />
-                            </TabsContent>
-                             <TabsContent value="archives">
-                               {loadingPosts ? <PostFeedSkeleton /> : (
-                                    archivedPosts.length > 0 ? (
-                                        <PostFeed posts={archivedPosts} onGift={() => {}} />
-                                    ) : (
-                                         <div className="text-center py-16 text-muted-foreground">
-                                            <h3 className="text-xl font-semibold">No Archived Posts</h3>
-                                            <p>Leaders and Elders can archive important posts to preserve tribe history.</p>
-                                        </div>
-                                    )
-                                )}
-                            </TabsContent>
-                            
-                            <TabsContent value="council">
-                                {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <CouncilTab members={members} />}
-                            </TabsContent>
-                            <TabsContent value="announcements"><div className="text-center py-16 text-muted-foreground"><Megaphone className="mx-auto h-12 w-12 mb-4" />Announcements from the Chief and Elders will appear here. This feature is coming soon.</div></TabsContent>
-                            <TabsContent value="events"><div className="text-center py-16 text-muted-foreground">Events features coming soon.</div></TabsContent>
-                            <TabsContent value="alliances"><div className="text-center py-16 text-muted-foreground">Alliances features coming soon.</div></TabsContent>
-                        </div>
+                                                    </div>
+                                                    <div className="flex items-center justify-between text-xs">
+                                                        <Badge variant="outline">{member.level}</Badge>
+                                                        {getRoleBadge(member.role)}
+                                                    </div>
+                                                </CardContent>
+                                            </Card>
+                                        )
+                                    })}
+                                </CardContent>
+                            </Card>
+                        </TabsContent>
+                        <TabsContent value="leaderboard" className="mt-6">
+                            <TribeLeaderboard members={members} chief={tribe.chief} />
+                        </TabsContent>
+                         <TabsContent value="archives" className="mt-6">
+                           {loadingPosts ? <PostFeedSkeleton /> : (
+                                archivedPosts.length > 0 ? (
+                                    <PostFeed posts={archivedPosts} onGift={() => {}} />
+                                ) : (
+                                     <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">No Archived Posts</h3>
+                                        <p>Leaders and Elders can archive important posts to preserve tribe history.</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
                    </Tabs>
                 </div>
             </main>

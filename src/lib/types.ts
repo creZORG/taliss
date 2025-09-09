@@ -58,6 +58,7 @@ export interface Post {
   tribe?: Pick<Tribe, 'id' | 'name' | 'icon' | 'totemIcon' | 'roles'>;
   isPinned?: boolean;
   isArchived?: boolean;
+  isAnnouncement?: boolean;
   threadId?: string; // For linking threaded posts
   threadPostNumber?: number;
   threadTotalPosts?: number;

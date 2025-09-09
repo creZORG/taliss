@@ -50,6 +50,7 @@ type CreatePostData = {
     mediaUrl?: string;
     pollOptions?: string[];
     tribeId?: string;
+    isAnnouncement?: boolean;
     threadId?: string;
 }
 
@@ -94,6 +95,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             likes: [],
             tribeId: data.tribeId || null,
             isArchived: false,
+            isAnnouncement: data.isAnnouncement || false,
             threadId: data.threadId || null,
         };
 
@@ -158,6 +160,7 @@ const fetchPosts = async (q: any): Promise<Post[]> => {
             tribe: tribeData,
             isPinned: postData.isPinned || false,
             isArchived: postData.isArchived || false,
+            isAnnouncement: postData.isAnnouncement || false,
             threadId: postData.threadId || null,
             threadPostNumber: postData.threadPostNumber,
             threadTotalPosts: postData.threadTotalPosts,
@@ -221,11 +224,26 @@ export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<P
         postsCollectionRef, 
         where('tribeId', '==', tribeId), 
         where('isArchived', '==', false),
+        where('isAnnouncement', '==', false),
         orderBy('createdAt', 'desc'), 
         limit(postLimit)
     );
     return fetchPosts(q);
 }
+
+// Get announcements from a specific tribe
+export const getAnnouncementsByTribe = async(tribeId: string, postLimit = 20): Promise<Post[]> => {
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(
+        postsCollectionRef, 
+        where('tribeId', '==', tribeId), 
+        where('isAnnouncement', '==', true),
+        orderBy('createdAt', 'desc'), 
+        limit(postLimit)
+    );
+    return fetchPosts(q);
+}
+
 
 // Get archived posts from a specific tribe
 export const getArchivedPostsByTribe = async(tribeId: string, postLimit = 20): Promise<Post[]> => {
@@ -298,6 +316,7 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
         tribe: tribeDataForPost,
         isPinned: postData.isPinned || false,
         isArchived: postData.isArchived || false,
+        isAnnouncement: postData.isAnnouncement || false,
         threadId: postData.threadId || null,
         threadPostNumber: postData.threadPostNumber,
         threadTotalPosts: postData.threadTotalPosts,

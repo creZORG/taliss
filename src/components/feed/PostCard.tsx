@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote, Megaphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -314,6 +314,16 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         )
     }
 
+  const AnnouncementBadge = () => {
+    if (!post.isAnnouncement) return null;
+    return (
+        <div className="flex items-center gap-2 text-xs font-bold text-accent bg-accent/10 p-2 rounded-md mb-3">
+            <Megaphone className="h-4 w-4" />
+            <span>TRIBE ANNOUNCEMENT</span>
+        </div>
+    )
+  }
+
   const renderContent = () => {
     const commonContent = (
       <>
@@ -391,6 +401,8 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     >
       <TotemBadge />
       <AuthorInfo />
+      
+      <AnnouncementBadge />
 
       {renderContent()}
 

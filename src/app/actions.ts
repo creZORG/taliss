@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -96,6 +97,7 @@ const createPostSchema = z.object({
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
   tribeId: z.string().optional(),
+  isAnnouncement: z.boolean().optional(),
 });
 
 export async function handleCreatePost(prevState: PostFormState, formData: FormData): Promise<PostFormState> {
@@ -106,7 +108,10 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
         return { message: null, error: 'You must be logged in to create a post.' };
     }
     
-    const validatedFields = createPostSchema.safeParse(rawData);
+    const validatedFields = createPostSchema.safeParse({
+        ...rawData,
+        isAnnouncement: rawData.isAnnouncement === 'true',
+    });
 
     if (!validatedFields.success) {
         console.error(validatedFields.error.flatten().fieldErrors);

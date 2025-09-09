@@ -8,7 +8,7 @@ import { handleCreatePost, handleCreateThread } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon, Users, FileWarning } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon, Users, FileWarning, Megaphone } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -115,6 +115,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const [showMediaInput, setShowMediaInput] = useState(false);
   const [isPremiumDialogOpen, setIsPremiumDialogOpen] = useState(false);
   const [postToTribe, setPostToTribe] = useState(false);
+  const [isAnnouncement, setIsAnnouncement] = useState(false);
   
   // New states for thread preview
   const [threadPreview, setThreadPreview] = useState<string[] | null>(null);
@@ -125,6 +126,8 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
   const isPostEmpty = characterCount === 0;
   const canPostToTribe = !!profile?.tribe;
+  const isTribeLeader = canPostToTribe && (profile?.tribe?.roles[user?.uid ?? ''] === 'leader' || profile?.tribe?.roles[user?.uid ?? ''] === 'elder');
+
 
   const handleSuccessfulSubmit = (message: string | null) => {
     if (!message) return;
@@ -137,6 +140,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     setShowMediaInput(false);
     setCharacterCount(0);
     setPostToTribe(false);
+    setIsAnnouncement(false);
     setContent('');
     setThreadPreview(null);
     setThreadMediaUrl('');
@@ -189,6 +193,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
         setCharacterCount(0);
         setActiveTab('text');
         setPostToTribe(false);
+        setIsAnnouncement(false);
         setContent('');
         setThreadPreview(null);
         setThreadMediaUrl('');
@@ -205,6 +210,7 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
             <input type="hidden" name="uid" value={user?.uid || ''} />
             <input type="hidden" name="type" value={activeTab} />
              {postToTribe && <input type="hidden" name="tribeId" value={profile?.tribe?.id || ''} />}
+             {isAnnouncement && <input type="hidden" name="isAnnouncement" value="true" />}
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
                 <TabsList className="grid w-full grid-cols-3 mb-4">
                     <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
@@ -297,6 +303,13 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                     <Users className="h-5 w-5 text-muted-foreground" />
                     <Label htmlFor="post-to-tribe" className="flex-1">Post to your tribe ({profile?.tribe?.name})</Label>
                     <Switch id="post-to-tribe" checked={postToTribe} onCheckedChange={setPostToTribe} />
+                </div>
+            )}
+            {postToTribe && isTribeLeader && (
+                 <div className="flex items-center space-x-2 mt-4 border-t pt-4">
+                    <Megaphone className="h-5 w-5 text-muted-foreground" />
+                    <Label htmlFor="is-announcement" className="flex-1">Make this an announcement</Label>
+                    <Switch id="is-announcement" checked={isAnnouncement} onCheckedChange={setIsAnnouncement} />
                 </div>
             )}
         </div>
