@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote, Megaphone } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote, Megaphone, BookmarkPlus, Image as ImageIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -13,7 +13,7 @@ import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
 import { useUser } from '@/hooks/use-user';
 import { useActionState, useEffect, useState, useTransition } from 'react';
-import { handleArchivePost, handleToggleLike, handleToggleSave } from '@/app/actions';
+import { handleArchivePost, handleToggleLike, handleToggleBookmark, handleSaveToVault } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -41,15 +41,27 @@ function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: 
     )
 }
 
-function SaveButton({ isSaved }: { isSaved: boolean }) {
+function BookmarkButton({ isBookmarked }: { isBookmarked: boolean }) {
     const { pending } = useFormStatus();
 
     return (
-        <Button variant="ghost" size="icon" type="submit" disabled={pending} className={cn("text-muted-foreground hover:text-primary h-auto p-1", isSaved && "text-primary")}>
-            {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Bookmark className={cn("w-5 h-5", isSaved && "fill-current")} />}
+        <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200", isBookmarked && "text-primary")}>
+            {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Bookmark className={cn("w-5 h-5", isBookmarked && "fill-current")} />}
+            <span>{isBookmarked ? 'Bookmarked' : 'Bookmark'}</span>
         </Button>
     )
 }
+
+function SaveToVaultButton({ isSaved }: { isSaved: boolean }) {
+    const { pending } = useFormStatus();
+     return (
+        <Button variant="ghost" size="icon" type="submit" disabled={pending} className="absolute top-2 right-2 bg-black/50 text-white hover:bg-black/70 hover:text-primary z-10 h-8 w-8">
+            {pending ? <Loader2 className="animate-spin" /> : (isSaved ? <BookmarkPlus className="text-primary fill-primary" /> : <BookmarkPlus />)}
+            <span className="sr-only">Save to Vault</span>
+        </Button>
+    )
+}
+
 
 function PollContent({ post }: { post: Post }) {
     const { user } = useUser();
@@ -130,10 +142,11 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     // States for actions
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
     const [archiveState, archiveAction] = useActionState(handleArchivePost, { message: null, error: null });
-    const [saveState, saveAction] = useActionState(handleToggleSave, { error: null, message: undefined });
+    const [bookmarkState, bookmarkAction] = useActionState(handleToggleBookmark, { error: null, message: undefined });
+    const [vaultState, vaultAction] = useActionState(handleSaveToVault, { error: null, message: undefined });
 
     const [isLikingPending, startLikeTransition] = useTransition();
-    const [isSavingPending, startSaveTransition] = useTransition();
+    const [isBookmarkingPending, startBookmarkTransition] = useTransition();
 
     if (!post || !post.author) {
         return null;
@@ -142,15 +155,15 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     // --- Optimistic UI States ---
     const [optimisticLiked, setOptimisticLiked] = useState(post.likes?.includes(user?.uid || '') || false);
     const [optimisticLikeCount, setOptimisticLikeCount] = useState(post.likeCount || 0);
-    const [optimisticSaved, setOptimisticSaved] = useState(profile?.vault?.includes(post.id) || false);
+    const [optimisticBookmarked, setOptimisticBookmarked] = useState(profile?.bookmarks?.includes(post.id) || false);
 
 
     // Re-sync with post props if they change
     useEffect(() => {
         setOptimisticLiked(post.likes?.includes(user?.uid || '') || false);
         setOptimisticLikeCount(post.likeCount || 0);
-        setOptimisticSaved(profile?.vault?.includes(post.id) || false);
-    }, [post.likes, post.likeCount, user?.uid, profile?.vault, post.id]);
+        setOptimisticBookmarked(profile?.bookmarks?.includes(post.id) || false);
+    }, [post.likes, post.likeCount, user?.uid, profile?.bookmarks, post.id]);
     
     // --- Like Action Effects ---
     useEffect(() => {
@@ -167,14 +180,22 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         if (archiveState.error) toast({ title: 'Error', description: archiveState.error, variant: 'destructive' });
     }, [archiveState, toast]);
 
-    // --- Save Action Effects ---
+    // --- Bookmark Action Effects ---
     useEffect(() => {
-        if (saveState.message) toast({ description: saveState.message });
-        if (saveState.error) {
-            toast({ title: 'Error', description: saveState.error, variant: 'destructive' });
-            setOptimisticSaved(prev => !prev);
+        if (bookmarkState.message) toast({ description: bookmarkState.message });
+        if (bookmarkState.error) {
+            toast({ title: 'Error', description: bookmarkState.error, variant: 'destructive' });
+            setOptimisticBookmarked(prev => !prev);
         }
-    }, [saveState, toast]);
+    }, [bookmarkState, toast]);
+
+    // --- Vault Action Effects ---
+    useEffect(() => {
+        if (vaultState.message) toast({ description: vaultState.message });
+        if (vaultState.error) {
+            toast({ title: 'Error', description: vaultState.error, variant: 'destructive' });
+        }
+    }, [vaultState, toast]);
 
     // --- Form Submit Handlers ---
     const handleLikeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -191,16 +212,16 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         });
     };
 
-     const handleSaveSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+     const handleBookmarkSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!user) {
-            toast({title: "Login Required", description: "You must be logged in to save a post.", variant: "destructive"});
+            toast({title: "Login Required", description: "You must be logged in to bookmark a post.", variant: "destructive"});
             return;
         }
-        startSaveTransition(() => {
-            setOptimisticSaved(prev => !prev);
+        startBookmarkTransition(() => {
+            setOptimisticBookmarked(prev => !prev);
             const formData = new FormData(e.currentTarget);
-            saveAction(formData);
+            bookmarkAction(formData);
         });
     };
   
@@ -369,11 +390,23 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               className="object-cover"
               data-ai-hint={post['data-ai-hint']}
             />
+             <form action={vaultAction}>
+                <input type="hidden" name="userId" value={user?.uid || ''} />
+                <input type="hidden" name="mediaUrl" value={post.mediaUrl} />
+                <input type="hidden" name="mediaType" value="image" />
+                <SaveToVaultButton isSaved={false} />
+            </form>
           </div>
         )}
         {post.type === 'video' && post.mediaUrl && (
           <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
             <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
+             <form action={vaultAction}>
+                <input type="hidden" name="userId" value={user?.uid || ''} />
+                <input type="hidden" name="mediaUrl" value={post.mediaUrl} />
+                <input type="hidden" name="mediaType" value="video" />
+                <SaveToVaultButton isSaved={false} />
+            </form>
           </div>
         )}
       </>
@@ -432,12 +465,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         )}
     >
       <div className="absolute top-2 right-2 flex items-center gap-2 z-10" data-ignore-card-click>
-        <form onSubmit={handleSaveSubmit}>
-            <input type="hidden" name="postId" value={post.id} />
-            <input type="hidden" name="userId" value={user?.uid || ''} />
-            <input type="hidden" name="isSaved" value={String(optimisticSaved)} />
-            <SaveButton isSaved={optimisticSaved} />
-        </form>
         <TotemBadge />
       </div>
       <AuthorInfo />
@@ -460,6 +487,14 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               <MessageCircle className="w-5 h-5" />
               <span>{post.commentCount || 0}</span>
           </Button>
+            <form onSubmit={handleBookmarkSubmit}>
+                <input type="hidden" name="postId" value={post.id} />
+                <input type="hidden" name="userId" value={user?.uid || ''} />
+                <BookmarkButton isBookmarked={optimisticBookmarked} />
+            </form>
+            <Button variant="ghost" size="icon" className="text-muted-foreground opacity-50 cursor-not-allowed h-auto p-1">
+                <ImageIcon className="h-5 w-5" />
+            </Button>
            <Button variant="ghost" size="sm" onClick={() => toast({ title: "Coming soon!"})} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <Share2 className="w-5 h-5" />
               <span>Share</span>

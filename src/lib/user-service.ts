@@ -42,7 +42,7 @@ export interface UserProfile {
     dob?: Date;
     interests?: string[];
     initialTribeId?: string | null;
-    vault?: string[]; // Array of Post IDs
+    bookmarks?: string[]; // Array of Post IDs
 }
 
 // Function to create a user profile document in Firestore
@@ -113,7 +113,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 updatedAt: now,
                 interests: data.interests || [],
                 initialTribeId: data.initialTribeId || null,
-                vault: [],
+                bookmarks: [],
             };
 
             const finalData: any = {
@@ -128,10 +128,14 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                     delete finalData[key];
                 }
             });
-
+            
+            // Convert JS Date to Firestore Timestamp
             if (data.dob) {
                 finalData.dob = Timestamp.fromDate(data.dob);
             }
+            
+            // Ensure initialTribeId is null if not provided
+            finalData.initialTribeId = finalData.initialTribeId || null;
 
             transaction.set(userDocRef, finalData);
         });
@@ -308,6 +312,13 @@ export const followUser = async (followerId: string, followingId: string): Promi
         await updateDoc(followingRef, {
             pendingFollowers: arrayUnion(followerId)
         });
+        await createNotification({
+            recipientUid: followingId,
+            actorUid: followerId,
+            type: 'follow_request',
+            entityId: followerId,
+            entityUrl: `/profile/${followingData.username}`,
+        });
         return { isPending: true };
     } else {
         // Follow directly
@@ -325,6 +336,14 @@ export const followUser = async (followerId: string, followingId: string): Promi
         });
 
         await batch.commit();
+
+        await createNotification({
+            recipientUid: followingId,
+            actorUid: followerId,
+            type: 'follow',
+            entityId: followerId,
+            entityUrl: `/profile/${followingData.username}`,
+        });
         return { isPending: false };
     }
 }
@@ -453,3 +472,49 @@ export const getRandomUser = async (currentUserId: string): Promise<UserProfile 
 
     return randomUser;
 }
+
+// --- Bookmark Service Logic ---
+
+// Toggle a bookmark on a post
+export const toggleBookmark = async (userId: string, postId: string): Promise<{ wasBookmarked: boolean }> => {
+    const userRef = doc(db, 'users', userId);
+    let wasBookmarked = false;
+    
+    await runTransaction(db, async (transaction) => {
+        const userDoc = await transaction.get(userRef);
+        if (!userDoc.exists()) {
+            throw new Error("User document does not exist!");
+        }
+
+        const data = userDoc.data() as UserProfile;
+        const currentBookmarks = data.bookmarks || [];
+        const isBookmarked = currentBookmarks.includes(postId);
+
+        if (isBookmarked) {
+            transaction.update(userRef, {
+                bookmarks: arrayRemove(postId),
+            });
+            wasBookmarked = false;
+        } else {
+            transaction.update(userRef, {
+                bookmarks: arrayUnion(postId),
+            });
+            wasBookmarked = true;
+        }
+    });
+
+    return { wasBookmarked };
+};
+
+// Get a user's bookmarked post IDs
+export const getBookmarkedPosts = (userId: string, onUpdate: (postIds: string[]) => void): (() => void) => {
+    const userRef = doc(db, 'users', userId);
+    return onSnapshot(userRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const data = docSnap.data() as UserProfile;
+            onUpdate(data.bookmarks || []);
+        } else {
+            onUpdate([]);
+        }
+    });
+};

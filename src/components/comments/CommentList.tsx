@@ -4,7 +4,7 @@ import type { Comment as CommentType } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Gift, Sparkles, MessageSquare, Heart } from 'lucide-react';
+import { Gift, Sparkles, MessageSquare, Heart, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
@@ -156,6 +156,9 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
             </div>
             <p className="text-foreground/90 text-sm">{comment.content}</p>
             <div className="flex items-center justify-end mt-2 text-xs text-muted-foreground gap-2">
+                 <Button variant="ghost" size="icon" className="flex items-center gap-1 h-auto p-1 text-muted-foreground opacity-50 cursor-not-allowed">
+                    <ImageIcon className="h-4 w-4" />
+                </Button>
                 <form onSubmit={handleLikeSubmit}>
                     <input type="hidden" name="postId" value={postId} />
                     <input type="hidden" name="commentId" value={comment.id} />

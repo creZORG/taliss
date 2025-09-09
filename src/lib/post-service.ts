@@ -23,7 +23,7 @@ import {
     collectionGroup
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
-import type { Post, Comment, PostType, Tribe } from './types';
+import type { Post, Comment, PostType, Tribe, VaultItem } from './types';
 import { getTribeById } from './tribe-service';
 
 
@@ -592,32 +592,32 @@ export const toggleAnnouncement = async (postId: string, makeAnnouncement: boole
 
 // --- Vault Service Logic ---
 
-// Save a post to a user's vault
-export const savePostToVault = async (userId: string, postId: string) => {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-        vault: arrayUnion(postId)
-    });
+// Save media to a user's vault
+export const saveMediaToVault = async (userId: string, mediaUrl: string, mediaType: 'image' | 'video') => {
+    const vaultRef = collection(db, 'users', userId, 'vault');
+    const vaultItem: Omit<VaultItem, 'id'> = {
+        mediaUrl,
+        type: mediaType,
+        savedAt: serverTimestamp() as Timestamp,
+    };
+    await addDoc(vaultRef, vaultItem);
 };
 
-// Remove a post from a user's vault
-export const removePostFromVault = async (userId: string, postId: string) => {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-        vault: arrayRemove(postId)
-    });
-};
-
-// Get a user's saved posts (list of IDs) with real-time updates
-export const getSavedPosts = (userId: string, onUpdate: (postIds: string[]) => void): (() => void) => {
-    const userRef = doc(db, 'users', userId);
-    return onSnapshot(userRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const data = docSnap.data() as UserProfile;
-            onUpdate(data.vault || []);
-        } else {
-            onUpdate([]);
-        }
+// Get a user's vault items with real-time updates
+export const getVaultItems = (userId: string, onUpdate: (items: VaultItem[]) => void): (() => void) => {
+    const vaultRef = collection(db, 'users', userId, 'vault');
+    const q = query(vaultRef, orderBy('savedAt', 'desc'));
+    
+    return onSnapshot(q, (querySnapshot) => {
+        const items = querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as VaultItem));
+        onUpdate(items);
+    }, (error) => {
+        console.error("Error fetching vault items: ", error);
+        onUpdate([]);
     });
 };
     
+

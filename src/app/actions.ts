@@ -4,8 +4,8 @@
 import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, savePostToVault, removePostFromVault } from '@/lib/post-service';
+import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest, toggleBookmark } from '@/lib/user-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, saveMediaToVault } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 import { joinRandomChatQueue, leaveRandomChatQueue } from '@/lib/random-chat-service';
@@ -233,20 +233,19 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
     }
 }
 
-// --- SAVE TO VAULT ACTION ---
-const toggleSaveSchema = z.object({
+// --- BOOKMARK ACTION ---
+const toggleBookmarkSchema = z.object({
   postId: z.string(),
   userId: z.string().min(1),
-  isSaved: z.enum(['true', 'false']),
 });
 
-type SaveFormState = {
+type BookmarkFormState = {
     error: string | null;
     message?: string;
 }
 
-export async function handleToggleSave(prevState: SaveFormState, formData: FormData): Promise<SaveFormState> {
-    const validatedFields = toggleSaveSchema.safeParse(Object.fromEntries(formData.entries()));
+export async function handleToggleBookmark(prevState: BookmarkFormState, formData: FormData): Promise<BookmarkFormState> {
+    const validatedFields = toggleBookmarkSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
         console.error(validatedFields.error.flatten().fieldErrors);
@@ -254,19 +253,49 @@ export async function handleToggleSave(prevState: SaveFormState, formData: FormD
     }
 
     try {
-        const { postId, userId, isSaved } = validatedFields.data;
-        if (isSaved === 'true') {
-            await removePostFromVault(userId, postId);
-            revalidatePath('/vault');
-            return { error: null, message: 'Removed from Vault.' };
-        } else {
-            await savePostToVault(userId, postId);
-            revalidatePath('/vault');
-            return { error: null, message: 'Saved to Vault.' };
-        }
+        const { postId, userId } = validatedFields.data;
+        const { wasBookmarked } = await toggleBookmark(userId, postId);
+        
+        revalidatePath('/'); // Revalidate relevant paths
+        revalidatePath(`/post/${postId}`);
+        revalidatePath(`/profile`);
+
+        return { error: null, message: wasBookmarked ? 'Bookmarked!' : 'Removed from Bookmarks.' };
     } catch (error) {
-        console.error("Error toggling save:", error);
-        return { error: 'Failed to update Vault.' };
+        console.error("Error toggling bookmark:", error);
+        return { error: 'Failed to update Bookmarks.' };
+    }
+}
+
+
+// --- SAVE TO VAULT ACTION ---
+const saveToVaultSchema = z.object({
+  userId: z.string().min(1),
+  mediaUrl: z.string().url(),
+  mediaType: z.enum(['image', 'video']),
+});
+
+type VaultFormState = {
+    error: string | null;
+    message?: string;
+}
+
+export async function handleSaveToVault(prevState: VaultFormState, formData: FormData): Promise<VaultFormState> {
+    const validatedFields = saveToVaultSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { error: 'Invalid data.' };
+    }
+
+    try {
+        const { userId, mediaUrl, mediaType } = validatedFields.data;
+        await saveMediaToVault(userId, mediaUrl, mediaType);
+        revalidatePath('/vault');
+        return { error: null, message: 'Saved to Vault.' };
+    } catch (error) {
+        console.error("Error saving to vault:", error);
+        return { error: 'Failed to save to Vault.' };
     }
 }
 
@@ -350,15 +379,6 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
 
         const { isPending } = await followUser(followerId, targetUserId);
 
-        // Create a notification for the user who was followed
-        await createNotification({
-            recipientUid: targetUserId,
-            actorUid: followerId,
-            type: isPending ? 'follow_request' : 'follow',
-            entityId: followerId,
-            entityUrl: `/profile/${targetUser.username}`, // Maybe change to logged in user profile
-        });
-        
         revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
         

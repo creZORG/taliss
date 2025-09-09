@@ -5,50 +5,43 @@ import { useEffect, useState } from 'react';
 import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUser } from '@/hooks/use-user';
-import { getSavedPosts, getPostsByIds } from '@/lib/post-service';
-import type { Post } from '@/lib/types';
+import { getVaultItems, getPostsByIds } from '@/lib/post-service';
+import type { Post, VaultItem } from '@/lib/types';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
-import { Bookmark, Image as ImageIcon, Music, Film } from 'lucide-react';
+import { Bookmark, Image as ImageIcon, Music, Film, Clapperboard } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PostFeed from '@/components/feed/PostFeed';
+import Image from 'next/image';
 
 export default function VaultPage() {
     const { user, loading: userLoading } = useUser();
-    const [savedPostIds, setSavedPostIds] = useState<string[]>([]);
-    const [savedPosts, setSavedPosts] = useState<Post[]>([]);
-    const [loadingPosts, setLoadingPosts] = useState(true);
+    const [vaultItems, setVaultItems] = useState<VaultItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         if (user) {
-            const unsubscribe = getSavedPosts(user.uid, (postIds) => {
-                setSavedPostIds(postIds);
+            setLoading(true);
+            const unsubscribe = getVaultItems(user.uid, (items) => {
+                setVaultItems(items);
+                setLoading(false);
             });
             return () => unsubscribe();
+        } else if (!userLoading) {
+            setLoading(false);
         }
-    }, [user]);
+    }, [user, userLoading]);
 
-    useEffect(() => {
-        const fetchPosts = async () => {
-            if (savedPostIds.length > 0) {
-                setLoadingPosts(true);
-                const posts = await getPostsByIds(savedPostIds);
-                setSavedPosts(posts);
-                setLoadingPosts(false);
-            } else {
-                setSavedPosts([]);
-                setLoadingPosts(false);
-            }
-        };
-        fetchPosts();
-    }, [savedPostIds]);
+    const isLoading = userLoading || loading;
 
-    const isLoading = userLoading || loadingPosts;
+    const filterItems = (type: 'image' | 'video' | 'sound') => {
+        return vaultItems.filter(item => item.type === type);
+    }
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
             <Header />
             <main className="flex-1 px-4 py-8 md:px-8">
-                <div className="mx-auto w-full max-w-4xl space-y-8">
+                <div className="mx-auto w-full max-w-5xl space-y-8">
                     <Card className="text-center bg-card/50 border-primary/20">
                         <CardHeader>
                             <CardTitle className="flex items-center justify-center gap-3 text-3xl font-bold text-primary">
@@ -64,24 +57,24 @@ export default function VaultPage() {
                     <Tabs defaultValue="all" className="w-full">
                         <TabsList className="grid w-full grid-cols-4">
                             <TabsTrigger value="all">All</TabsTrigger>
-                            <TabsTrigger value="images">Images</TabsTrigger>
-                            <TabsTrigger value="videos">Videos</TabsTrigger>
-                            <TabsTrigger value="sounds" disabled>Sounds</TabsTrigger>
+                            <TabsTrigger value="images"><ImageIcon className="mr-2"/>Images</TabsTrigger>
+                            <TabsTrigger value="videos"><Clapperboard className="mr-2"/>Videos</TabsTrigger>
+                            <TabsTrigger value="sounds" disabled><Music className="mr-2"/>Sounds</TabsTrigger>
                         </TabsList>
                         <TabsContent value="all" className="mt-6">
                             {isLoading ? (
-                                <PostFeedSkeleton />
-                            ) : savedPosts.length > 0 ? (
-                                <PostFeed posts={savedPosts} onGift={() => {}} />
+                                <VaultSkeleton />
+                            ) : vaultItems.length > 0 ? (
+                                <VaultGrid items={vaultItems} />
                             ) : (
                                 <EmptyVaultState />
                             )}
                         </TabsContent>
                         <TabsContent value="images" className="mt-6">
-                             <EmptyVaultState message="You haven't saved any images yet." />
+                             {isLoading ? <VaultSkeleton /> : <VaultGrid items={filterItems('image')} />}
                         </TabsContent>
                          <TabsContent value="videos" className="mt-6">
-                             <EmptyVaultState message="You haven't saved any videos yet." />
+                              {isLoading ? <VaultSkeleton /> : <VaultGrid items={filterItems('video')} />}
                         </TabsContent>
                     </Tabs>
                 </div>
@@ -89,6 +82,30 @@ export default function VaultPage() {
         </div>
     );
 }
+
+const VaultGrid = ({ items }: { items: VaultItem[] }) => {
+    if (items.length === 0) {
+        return <EmptyVaultState message="No items of this type in your vault." />;
+    }
+    return (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {items.map(item => (
+                <Card key={item.id} className="overflow-hidden aspect-square relative group">
+                    <Image src={item.mediaUrl} alt="Vault item" fill className="object-cover" />
+                </Card>
+            ))}
+        </div>
+    )
+}
+
+const VaultSkeleton = () => (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {[...Array(8)].map((_, i) => (
+            <Card key={i} className="overflow-hidden aspect-square bg-muted animate-pulse" />
+        ))}
+    </div>
+);
+
 
 const EmptyVaultState = ({ message }: { message?: string }) => (
     <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-lg">

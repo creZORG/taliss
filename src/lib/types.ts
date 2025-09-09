@@ -205,9 +205,10 @@ export interface QueueMember extends AnonymousParticipantData {
 }
 
 export interface VaultItem {
-    postId: string;
+    id: string;
+    mediaUrl: string;
+    type: 'image' | 'video' | 'sound';
     savedAt: Timestamp;
-    type: 'image' | 'video' | 'sound' | 'text';
     // a small image to show in the vault grid
     thumbnailUrl?: string; 
 }
