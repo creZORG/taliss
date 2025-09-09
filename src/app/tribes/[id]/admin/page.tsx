@@ -7,7 +7,7 @@ import Header from '@/components/layout/Header';
 import { getTribeById, getTribeMembers } from '@/lib/tribe-service';
 import type { Tribe, TribeMember, TribeMemberRole } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion, Crown } from 'lucide-react';
+import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion, Crown, Megaphone } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -284,10 +284,11 @@ export default function TribeAdminPage() {
                         <p className="text-muted-foreground">Manage your tribe, council, and economy.</p>
                      </div>
                      <Tabs defaultValue="overview" className="w-full">
-                        <TabsList className="grid w-full grid-cols-5">
+                        <TabsList className="grid w-full grid-cols-6">
                             <TabsTrigger value="overview">Overview</TabsTrigger>
                             <TabsTrigger value="members">Members</TabsTrigger>
                             <TabsTrigger value="council">Council</TabsTrigger>
+                            <TabsTrigger value="announcements">Announcements</TabsTrigger>
                             <TabsTrigger value="treasury">Treasury</TabsTrigger>
                             <TabsTrigger value="diplomacy">Diplomacy</TabsTrigger>
                         </TabsList>
@@ -334,6 +335,17 @@ export default function TribeAdminPage() {
                         </TabsContent>
                         <TabsContent value="council" className="mt-6">
                              {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <CouncilManagement tribeId={tribe.id} members={members} />}
+                        </TabsContent>
+                        <TabsContent value="announcements" className="mt-6">
+                             <Card>
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2"><Megaphone/> Manage Announcements</CardTitle>
+                                    <CardDescription>Promote important posts to make them official announcements for the whole tribe.</CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-muted-foreground">Announcement management tools are in development.</p>
+                                </CardContent>
+                            </Card>
                         </TabsContent>
                         <TabsContent value="treasury" className="mt-6">
                              <Card>
