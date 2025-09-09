@@ -22,7 +22,7 @@ export default function AdminSidebar() {
 
   const handlePlaceholderClick = (e: React.MouseEvent, label: string, href: string) => {
     // Allow navigation to dashboard and crypto pages
-    if (href === '/admin' || href === '/admin/crypto') {
+    if (['/admin', '/admin/crypto', '/admin/users'].includes(href)) {
         return;
     }
     e.preventDefault();
@@ -36,7 +36,7 @@ export default function AdminSidebar() {
     <nav className="w-64 border-r bg-background flex flex-col p-4">
       <div className="flex flex-col space-y-2">
         {navItems.map((item) => {
-            const isPlaceholder = !['/admin', '/admin/crypto'].includes(item.href);
+            const isPlaceholder = !['/admin', '/admin/crypto', '/admin/users'].includes(item.href);
             return (
                 <Link
                     key={item.label}
@@ -44,7 +44,7 @@ export default function AdminSidebar() {
                     onClick={(e) => isPlaceholder && handlePlaceholderClick(e, item.label, item.href)}
                     >
                     <Button
-                        variant={pathname === item.href ? 'secondary' : 'ghost'}
+                        variant={pathname.startsWith(item.href) && (item.href !== '/admin' || pathname === '/admin') ? 'secondary' : 'ghost'}
                         className="w-full justify-start"
                     >
                         <item.icon className="mr-2 h-4 w-4" />

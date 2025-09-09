@@ -352,3 +352,14 @@ export const getFollowers = async (uid: string): Promise<string[]> => {
     const user = await getUserProfileOnce(uid);
     return user?.followers || [];
 }
+
+export const getReservedCountryAccounts = async (): Promise<UserProfile[]> => {
+    const usersRef = collection(db, "users");
+    const q = query(
+        usersRef, 
+        where("accountType", "==", "government"),
+        where("isReserved", "==", true)
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
+}
