@@ -1,18 +1,21 @@
 
 "use client";
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import AuthForm from '@/components/auth/AuthForm';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { Loader2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import LoginForm from '@/components/auth/LoginForm';
+import RegisterForm from '@/components/auth/RegisterForm';
 
 export default function LoginPage() {
   const { user, loading } = useUser();
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState('login');
 
   useEffect(() => {
     // If loading is finished and there IS a user, redirect to homepage
@@ -51,11 +54,22 @@ export default function LoginPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-bold">Welcome</CardTitle>
           <CardDescription>
-            Sign in or create an account to join the community.
+             Sign in or create an account to join the community.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AuthForm />
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="login">Login</TabsTrigger>
+                    <TabsTrigger value="register">Sign Up</TabsTrigger>
+                </TabsList>
+                <TabsContent value="login" className="mt-4">
+                    <LoginForm />
+                </TabsContent>
+                <TabsContent value="register" className="mt-4">
+                    <RegisterForm />
+                </TabsContent>
+            </Tabs>
         </CardContent>
       </Card>
     </div>

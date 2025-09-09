@@ -1,7 +1,7 @@
 
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp, deleteField } from 'firebase/firestore';
 import { createNotification } from './notification-service';
 import type { Movement, Tribe } from './types';
 
@@ -41,6 +41,7 @@ export interface UserProfile {
     pendingFollowers?: string[]; // Array of UIDs for private accounts
     dob?: Date;
     interests?: string[];
+    initialTribeId?: string | null;
 }
 
 // Function to create a user profile document in Firestore
@@ -110,13 +111,21 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 createdAt: now,
                 updatedAt: now,
                 interests: data.interests || [],
+                initialTribeId: data.initialTribeId || null,
             };
 
-            const finalData = {
+            const finalData: any = {
               uid,
               ...defaults,
               ...data,
             };
+
+            // Ensure undefined values are not sent
+            Object.keys(finalData).forEach(key => {
+                if(finalData[key] === undefined) {
+                    delete finalData[key];
+                }
+            });
 
             if (data.dob) {
                 finalData.dob = Timestamp.fromDate(data.dob);
@@ -266,10 +275,12 @@ export const updateUsername = async (uid: string, newUsername: string): Promise<
             throw new Error(`Username @${newUsernameClean} is already taken.`);
         }
 
-        const oldUsernameDocRef = doc(db, 'usernames', oldUsername);
+        if (oldUsername) {
+            const oldUsernameDocRef = doc(db, 'usernames', oldUsername);
+            // Delete old username record
+            transaction.delete(oldUsernameDocRef);
+        }
 
-        // Delete old username record
-        transaction.delete(oldUsernameDocRef);
         // Create new username record
         transaction.set(newUsernameDocRef, { uid });
         // Update user's profile

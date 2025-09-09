@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useTransition } from 'react';
@@ -8,7 +7,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import {
   createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
 } from 'firebase/auth';
@@ -17,9 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, User, Building, ArrowLeft, Info, FileText, Gift, Cake, Sparkles, Users } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { createUserProfile, getUserProfileOnce } from '@/lib/user-service';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
@@ -30,11 +26,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 
-
-const loginSchema = z.object({
-  email: z.string().email({ message: 'Invalid email address' }),
-  password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
-});
 
 const registerSchema = z.object({
   accountType: z.enum(['personal', 'brand']),
@@ -62,7 +53,6 @@ const registerSchema = z.object({
 });
 
 
-type LoginFormInputs = z.infer<typeof loginSchema>;
 type RegisterFormInputs = z.infer<typeof registerSchema>;
 
 const interestsList = [
@@ -74,58 +64,29 @@ const interestsList = [
     { id: 'sports', label: 'Sports', icon: <Users/> },
 ];
 
-export default function AuthForm() {
+export default function RegisterForm() {
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('login');
-  
   const [step, setStep] = useState(0);
   const [isPending, startTransition] = useTransition();
 
-
   const {
-    register: registerLogin,
-    handleSubmit: handleLoginSubmit,
-    formState: { errors: loginErrors },
-  } = useForm<LoginFormInputs>({
-    resolver: zodResolver(loginSchema),
-  });
-
-  const {
-    register: registerRegister,
-    handleSubmit: handleRegisterSubmit,
+    register,
+    handleSubmit,
     trigger,
     getValues,
     setValue,
     watch,
-    formState: { errors: registerErrors },
+    formState: { errors },
   } = useForm<RegisterFormInputs>({
     resolver: zodResolver(registerSchema),
-    mode: 'onTouched'
+    mode: 'onTouched',
+    defaultValues: {
+        accountType: 'personal',
+    }
   });
 
   const accountType = watch('accountType');
   const dob = watch('dob');
-
-  const onLogin: SubmitHandler<LoginFormInputs> = async (data) => {
-    setIsLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
-      toast({
-        title: 'Login Successful',
-        description: 'Welcome back!',
-      });
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description: error.message,
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
     startTransition(async () => {
@@ -140,20 +101,21 @@ export default function AuthForm() {
             accountType: data.accountType,
             dob: data.dob,
             interests: data.interests,
-            initialTribeId: data.initialTribeId
+            initialTribeId: data.initialTribeId,
         };
 
         await createUserProfile(user.uid, profileData);
 
         toast({
             title: 'Registration Successful',
-            description: 'Your account has been created.',
+            description: 'Your account has been created. Please log in.',
         });
+        // You can switch the parent tab to 'login' here if needed
         } catch (error: any) {
             toast({
                 variant: 'destructive',
                 title: 'Registration Failed',
-                description: String(error),
+                description: String(error.message || error),
             });
         }
     });
@@ -161,7 +123,9 @@ export default function AuthForm() {
 
   const nextStep = async () => {
     let fieldsToValidate: (keyof RegisterFormInputs)[] = [];
-    if (step === 1) {
+    if (step === 0) {
+        // No validation needed for first step
+    } else if (step === 1) {
         fieldsToValidate = ['email', 'password', 'confirmPassword'];
     } else if (step === 2) {
         fieldsToValidate = ['displayName', 'username'];
@@ -183,52 +147,6 @@ export default function AuthForm() {
   const prevStep = () => {
     setStep(s => s - 1);
   }
-
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
-    const provider = new GoogleAuthProvider();
-    try {
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      const existingProfile = await getUserProfileOnce(user.uid);
-      if (!existingProfile) {
-        // Here you would redirect to a different part of the form to complete the profile
-        // For now, we'll create a basic one.
-        await createUserProfile(user.uid, {
-            email: user.email!,
-            displayName: user.displayName || undefined,
-            photoURL: user.photoURL || undefined,
-        });
-      }
-      
-       toast({
-        title: 'Login Successful',
-        description: 'Welcome!',
-      });
-    } catch (error: any) {
-       toast({
-        variant: 'destructive',
-        title: 'Google Sign-In Failed',
-        description: error.message,
-      });
-    } finally {
-        setIsGoogleLoading(false);
-    }
-  };
-  
-  const GoogleSignInButton = () => (
-    <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={isGoogleLoading || isLoading}>
-        {isGoogleLoading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-            <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512">
-                <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 126 21.2 170.8 57.2l-66.8 66.8c-20-14.6-45.3-23.2-73.2-23.2-61.6 0-111.3 50-111.3 111.3s49.7 111.3 111.3 111.3c71.3 0 98.2-48.3 102.3-72.3H248v-85.3h236.1c2.3 12.7 3.9 26.9 3.9 41.4z"></path>
-            </svg>
-        )}
-        Sign in with Google
-    </Button>
-  )
 
   const renderRegisterStep = () => {
     switch(step) {
@@ -257,7 +175,6 @@ export default function AuthForm() {
                        <span className="text-xs text-muted-foreground mt-1">For businesses, organizations, and public figures.</span>
                   </Label>
               </RadioGroup>
-               <Button onClick={() => setStep(1)} className="w-full" type="button">Continue</Button>
             </div>
         )
       case 1:
@@ -265,18 +182,18 @@ export default function AuthForm() {
           <div className="space-y-4">
              <div className="space-y-2">
                 <Label htmlFor="register-email">Email</Label>
-                <Input id="register-email" type="email" placeholder="contact@example.com" {...registerRegister('email')} />
-                {registerErrors.email && <p className="text-xs text-destructive">{registerErrors.email.message}</p>}
+                <Input id="register-email" type="email" placeholder="contact@example.com" {...register('email')} />
+                {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
                 <Label htmlFor="register-password">Password</Label>
-                <Input id="register-password" type="password" {...registerRegister('password')} />
-                {registerErrors.password && <p className="text-xs text-destructive">{registerErrors.password.message}</p>}
+                <Input id="register-password" type="password" {...register('password')} />
+                {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
             <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <Input id="confirmPassword" type="password" {...registerRegister('confirmPassword')} />
-                {registerErrors.confirmPassword && <p className="text-xs text-destructive">{registerErrors.confirmPassword.message}</p>}
+                <Input id="confirmPassword" type="password" {...register('confirmPassword')} />
+                {errors.confirmPassword && <p className="text-xs text-destructive">{errors.confirmPassword.message}</p>}
             </div>
           </div>
         )
@@ -285,13 +202,13 @@ export default function AuthForm() {
             <div className="space-y-4">
                  <div className="space-y-2">
                     <Label htmlFor="displayName">{getValues('accountType') === 'brand' ? 'Brand Name' : 'Display Name'}</Label>
-                    <Input id="displayName" placeholder={getValues('accountType') === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...registerRegister('displayName')} />
-                    {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
+                    <Input id="displayName" placeholder={getValues('accountType') === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...register('displayName')} />
+                    {errors.displayName && <p className="text-xs text-destructive">{errors.displayName.message}</p>}
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="username">Username</Label>
-                    <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
-                    {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
+                    <Input id="username" placeholder="alex_codes" {...register('username')} />
+                    {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
                      <div className="flex items-start gap-2 p-2 mt-1 bg-secondary rounded-md text-xs text-muted-foreground">
                         <Info className="h-5 w-5 shrink-0 mt-0.5" />
                         { getValues('accountType') === 'brand' 
@@ -313,6 +230,7 @@ export default function AuthForm() {
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
+                                type="button"
                                 variant={"outline"}
                                 className={cn(
                                     "w-[280px] justify-start text-left font-normal",
@@ -333,7 +251,7 @@ export default function AuthForm() {
                             </PopoverContent>
                         </Popover>
                      </div>
-                      {registerErrors.dob && <p className="text-xs text-destructive text-center">{registerErrors.dob.message}</p>}
+                      {errors.dob && <p className="text-xs text-destructive text-center">{errors.dob.message}</p>}
                 </div>
             )
         case 4:
@@ -351,7 +269,7 @@ export default function AuthForm() {
                                    id={`interest-${interest.id}`}
                                    value={interest.id}
                                    className="sr-only peer"
-                                   {...registerRegister('interests')}
+                                   {...register('interests')}
                                />
                                <Label htmlFor={`interest-${interest.id}`} className="flex items-center gap-3 p-4 rounded-lg border-2 border-muted cursor-pointer transition-colors peer-checked:border-primary peer-checked:bg-primary/10">
                                    {interest.icon}
@@ -370,82 +288,24 @@ export default function AuthForm() {
   const isFinalStep = step === 4;
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="login">Login</TabsTrigger>
-        <TabsTrigger value="register">Sign Up</TabsTrigger>
-      </TabsList>
-      <TabsContent value="login">
-        <form onSubmit={handleLoginSubmit(onLogin)} className="space-y-4 mt-4">
-          <div className="space-y-2">
-            <Label htmlFor="login-email">Email</Label>
-            <Input id="login-email" type="email" placeholder="m@example.com" {...registerLogin('email')} />
-            {loginErrors.email && <p className="text-xs text-destructive">{loginErrors.email.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="login-password">Password</Label>
-            <Input id="login-password" type="password" {...registerLogin('password')} />
-            {loginErrors.password && <p className="text-xs text-destructive">{loginErrors.password.message}</p>}
-          </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Login
-          </Button>
-        </form>
-         <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-          </div>
+    <form onSubmit={handleSubmit(onRegister)} className="space-y-4">
+        <div className="min-h-[220px]">
+            {renderRegisterStep()}
         </div>
-        <GoogleSignInButton />
-      </TabsContent>
-      <TabsContent value="register">
-        <form onSubmit={handleRegisterSubmit(onRegister)} className="space-y-4 mt-4">
-           
-           <div className="min-h-[220px]">
-             {renderRegisterStep()}
-           </div>
-
-           {step > 0 && (
-             <>
-              <Separator />
-               <div className="flex justify-between items-center">
-                  <Button variant="ghost" onClick={prevStep} type="button">
-                      <ArrowLeft className="mr-2" /> Back
-                  </Button>
-                  {isFinalStep ? (
-                      <Button type="submit" disabled={isPending}>
-                          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Create Account
-                      </Button>
-                  ) : (
-                      <Button onClick={nextStep} type="button">Continue</Button>
-                  )}
-               </div>
-             </>
-           )}
-        </form>
-         {step === 0 && (
-            <>
-            <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or sign up with</span>
-                </div>
-            </div>
-            <GoogleSignInButton />
-            </>
-         )}
-      </TabsContent>
-    </Tabs>
+        <Separator />
+        <div className="flex justify-between items-center">
+            <Button variant="ghost" onClick={prevStep} type="button" disabled={step === 0}>
+                <ArrowLeft className="mr-2" /> Back
+            </Button>
+            {isFinalStep ? (
+                <Button type="submit" disabled={isPending}>
+                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Create Account
+                </Button>
+            ) : (
+                <Button onClick={nextStep} type="button">Continue</Button>
+            )}
+        </div>
+    </form>
   );
 }
-
-    
-
-
