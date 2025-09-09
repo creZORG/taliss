@@ -107,7 +107,6 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
             });
         });
     } catch (e: any) {
-        console.error("User profile creation transaction failed: ", e);
         // Re-throw the error so the UI can catch it
         throw e;
     }
