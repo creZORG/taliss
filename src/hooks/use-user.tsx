@@ -24,7 +24,6 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, authLoading, authError] = useAuthState(auth);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [profileLoading, setProfileLoading] = useState(true);
-    const router = useRouter();
     
     const loading = authLoading || profileLoading;
 
@@ -59,10 +58,6 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
             unsubscribe = getUserProfile(user.uid, (profileData) => {
                 setProfile(profileData);
                 setProfileLoading(false);
-                 // If the user is logged in and we have their profile, but they are on the login page, redirect them.
-                if (profileData && window.location.pathname === '/login') {
-                    router.push('/');
-                }
             });
         } else {
             setProfile(null);
@@ -74,7 +69,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
                 unsubscribe();
             }
         };
-    }, [user, manageSession, router]);
+    }, [user, manageSession]);
     
     const value = {
         user,

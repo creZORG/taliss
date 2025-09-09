@@ -14,10 +14,15 @@ export default function LoginPage() {
   const { user, loading } = useUser();
   const router = useRouter();
 
-  // The redirection logic is now handled by the useUser hook.
-  // This useEffect is kept to handle the initial loading state display.
+  useEffect(() => {
+    // If loading is finished and there IS a user, redirect to homepage
+    if (!loading && user) {
+      router.push('/');
+    }
+  }, [user, loading, router]);
 
-  if (loading) {
+
+  if (loading || user) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -25,13 +30,7 @@ export default function LoginPage() {
     );
   }
   
-  // If the user object is present after loading, it means redirection is in progress.
-  // Render nothing to avoid a flash of the login page.
-  if(user) {
-    return null;
-  }
-
-  // Render the login form if user is not logged in
+  // Render the login form only if not loading and no user is found
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-background px-4">
        <div className="absolute top-8 left-8">
