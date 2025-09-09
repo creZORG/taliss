@@ -255,7 +255,7 @@ export default function Home() {
                     <TabsContent value="foryou">
                          {postsLoading ? <PostFeedSkeleton/> : (
                             posts.length > 0 ? (
-                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} />
+                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
                             ) : (
                                 <div className="text-center py-16 text-muted-foreground">
                                     <h3 className="text-xl font-semibold">The feed is quiet...</h3>
@@ -267,7 +267,7 @@ export default function Home() {
                     <TabsContent value="following">
                         {followingPostsLoading ? <PostFeedSkeleton/> : (
                             followingPosts.length > 0 ? (
-                                <PostFeed posts={followingPosts} onGift={handleOpenGiftDialog} />
+                                <PostFeed posts={followingPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
                             ) : (
                                 <div className="text-center py-16 text-muted-foreground">
                                     <h3 className="text-xl font-semibold">Nothing new...</h3>
@@ -279,7 +279,7 @@ export default function Home() {
                     <TabsContent value="friends">
                          {friendsPostsLoading ? <PostFeedSkeleton/> : (
                             friendsPosts.length > 0 ? (
-                                <PostFeed posts={friendsPosts} onGift={handleOpenGiftDialog} />
+                                <PostFeed posts={friendsPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
                             ) : (
                                 <div className="text-center py-16 text-muted-foreground">
                                     <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
@@ -292,7 +292,7 @@ export default function Home() {
                          <TabsContent value="tribe">
                             {tribePostsLoading ? <PostFeedSkeleton/> : (
                                 tribePosts.length > 0 ? (
-                                    <PostFeed posts={tribePosts} onGift={handleOpenGiftDialog} />
+                                    <PostFeed posts={tribePosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
                                 ) : (
                                     <div className="text-center py-16 text-muted-foreground">
                                         <h3 className="text-xl font-semibold">Your tribe is quiet...</h3>

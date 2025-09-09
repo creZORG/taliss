@@ -22,6 +22,7 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
       { name: 'About', href: '/about' },
       { name: 'Opportunities', href: '/opportunities' },
       { name: 'Contact Us', href: '#' },
+      { name: 'Advertise on Mnyama', href: '/ad-portal' },
     ],
     discover: [
         { name: 'Quests', href: '/quests' },
@@ -36,12 +37,23 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
   }
 
   const handleLangChange = (newLang: string) => {
-    // The pathname from `usePathname` doesn't include the locale.
-    // e.g. for /en/about, pathname is /about
-    // We construct the new path with the new locale.
-    const newPath = `/${newLang}${pathname}`;
-    router.push(newPath);
+    const segments = pathname.split('/').filter(Boolean);
+    const currentLang = i18n.locales.find(locale => locale === segments[0]);
+
+    if (currentLang) {
+        segments[0] = newLang;
+    } else {
+        segments.unshift(newLang);
+    }
+    
+    router.push(`/${segments.join('/')}`);
   }
+  
+  const i18n = {
+    locales: ['en', 'sw', 'es', 'fr', 'de'],
+    defaultLocale: 'en',
+  };
+
 
   return (
     <footer className="bg-background border-t border-border" aria-labelledby="footer-heading">
