@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 
@@ -623,6 +623,36 @@ export async function handleArchivePost(prevState: TribeActionState, formData: F
         return { message: null, error: e.message || 'Failed to archive post.' };
     }
 }
+
+const toggleAnnouncementSchema = z.object({
+    postId: z.string().min(1),
+    tribeId: z.string().min(1),
+    isCurrentlyAnnouncement: z.string(), // Will be 'true' or 'false'
+});
+
+export async function handleToggleAnnouncement(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
+    const validatedFields = toggleAnnouncementSchema.safeParse(Object.fromEntries(formData.entries()));
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+
+    try {
+        const { postId, tribeId } = validatedFields.data;
+        const makeAnnouncement = validatedFields.data.isCurrentlyAnnouncement === 'false';
+        
+        await toggleAnnouncement(postId, makeAnnouncement);
+
+        revalidatePath(`/tribes/${tribeId}/admin`);
+        revalidatePath(`/tribes/${tribeId}`);
+        
+        const message = makeAnnouncement ? 'Post promoted to announcement.' : 'Post demoted from announcements.';
+        return { message, error: null };
+    } catch (e: any) {
+        console.error("Error toggling announcement:", e);
+        return { message: null, error: e.message || 'Failed to toggle announcement status.' };
+    }
+}
     
 
     
+

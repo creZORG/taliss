@@ -5,19 +5,21 @@ import { useEffect, useState, useActionState } from 'react';
 import { useParams } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import { getTribeById, getTribeMembers } from '@/lib/tribe-service';
-import type { Tribe, TribeMember, TribeMemberRole } from '@/lib/types';
+import type { Post, Tribe, TribeMember, TribeMemberRole } from '@/lib/types';
 import { useUser } from '@/hooks/use-user';
-import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion, Crown, Megaphone } from 'lucide-react';
+import { Loader2, Shield, Settings, UserCog, Users, BarChart3, Coins, Swords, ShieldQuestion, Crown, Megaphone, CheckCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { handlePromoteToElder } from '@/app/actions';
+import { handlePromoteToElder, handleToggleAnnouncement } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { UserProfile } from '@/lib/user-service';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { getPostsByTribe } from '@/lib/post-service';
+import { format } from 'date-fns';
 
 function PromoteButton({ tribeId, member, currentRole }: { tribeId: string, member: UserProfile, currentRole: TribeMemberRole }) {
     const { toast } = useToast();
@@ -52,6 +54,80 @@ function PromoteButton({ tribeId, member, currentRole }: { tribeId: string, memb
         </form>
     );
 }
+
+function ToggleAnnouncementButton({ post, tribeId }: { post: Post, tribeId: string }) {
+    const { toast } = useToast();
+    const [state, formAction] = useActionState(handleToggleAnnouncement, { message: null, error: null });
+
+    useEffect(() => {
+        if (state.error) toast({ title: 'Error', description: state.error, variant: 'destructive' });
+        if (state.message) toast({ title: 'Success!', description: state.message });
+    }, [state, toast]);
+    
+    return (
+        <form action={formAction}>
+            <input type="hidden" name="postId" value={post.id} />
+            <input type="hidden" name="tribeId" value={tribeId} />
+            <input type="hidden" name="isCurrentlyAnnouncement" value={String(post.isAnnouncement)} />
+            <Button type="submit" size="sm" variant={post.isAnnouncement ? 'secondary' : 'outline'}>
+                {post.isAnnouncement ? 'Demote' : 'Promote'}
+            </Button>
+        </form>
+    );
+}
+
+
+function ContentManagement({ tribeId, posts }: { tribeId: string, posts: Post[] }) {
+    return (
+         <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Megaphone /> Manage Content</CardTitle>
+                <CardDescription>Promote important posts to make them official announcements for the whole tribe.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Post</TableHead>
+                            <TableHead>Author</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {posts.map(post => (
+                            <TableRow key={post.id}>
+                                <TableCell>
+                                    <Link href={`/post/${post.id}`} className="hover:underline">
+                                        <p className="font-medium truncate max-w-xs">{post.title || post.content}</p>
+                                        <p className="text-xs text-muted-foreground">{format(post.createdAt.toDate(), 'PP')}</p>
+                                    </Link>
+                                </TableCell>
+                                <TableCell>
+                                    <Link href={`/profile/${post.author.username}`} className="flex items-center gap-2 group">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarImage src={post.author.photoURL} />
+                                            <AvatarFallback>{post.author.displayName?.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        <span className="font-semibold group-hover:underline">{post.author.displayName}</span>
+                                    </Link>
+                                </TableCell>
+                                <TableCell>
+                                    {post.isAnnouncement && <Badge className="bg-accent hover:bg-accent/80">Announcement</Badge>}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                    <ToggleAnnouncementButton post={post} tribeId={tribeId} />
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                 </Table>
+                 {posts.length === 0 && <p className="text-center py-4 text-muted-foreground">No posts in this tribe yet.</p>}
+            </CardContent>
+        </Card>
+    )
+}
+
 
 function CouncilManagement({ tribeId, members }: { tribeId: string, members: (TribeMember & UserProfile)[] }) {
     const chief = members.find(m => m.role === 'leader');
@@ -216,6 +292,7 @@ export default function TribeAdminPage() {
     
     const [tribe, setTribe] = useState<Tribe | null>(null);
     const [members, setMembers] = useState<(TribeMember & UserProfile)[]>([]);
+    const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -226,12 +303,14 @@ export default function TribeAdminPage() {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const [tribeData, memberData] = await Promise.all([
+                const [tribeData, memberData, postData] = await Promise.all([
                     getTribeById(tribeId),
-                    getTribeMembers(tribeId)
+                    getTribeMembers(tribeId),
+                    getPostsByTribe(tribeId, 50) // Fetch more posts for admin panel
                 ]);
                 setTribe(tribeData);
                 setMembers(memberData);
+                setPosts(postData);
             } catch (error) {
                 console.error("Failed to fetch tribe admin data", error);
             } finally {
@@ -288,7 +367,7 @@ export default function TribeAdminPage() {
                             <TabsTrigger value="overview">Overview</TabsTrigger>
                             <TabsTrigger value="members">Members</TabsTrigger>
                             <TabsTrigger value="council">Council</TabsTrigger>
-                            <TabsTrigger value="announcements">Announcements</TabsTrigger>
+                            <TabsTrigger value="announcements">Content</TabsTrigger>
                             <TabsTrigger value="treasury">Treasury</TabsTrigger>
                             <TabsTrigger value="diplomacy">Diplomacy</TabsTrigger>
                         </TabsList>
@@ -337,15 +416,7 @@ export default function TribeAdminPage() {
                              {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <CouncilManagement tribeId={tribe.id} members={members} />}
                         </TabsContent>
                         <TabsContent value="announcements" className="mt-6">
-                             <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2"><Megaphone/> Manage Announcements</CardTitle>
-                                    <CardDescription>Promote important posts to make them official announcements for the whole tribe.</CardDescription>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-muted-foreground">Announcement management tools are in development.</p>
-                                </CardContent>
-                            </Card>
+                            {loading ? <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div> : <ContentManagement tribeId={tribe.id} posts={posts} />}
                         </TabsContent>
                         <TabsContent value="treasury" className="mt-6">
                              <Card>

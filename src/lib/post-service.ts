@@ -534,3 +534,11 @@ export const createThread = async (authorUid: string, data: Omit<CreatePostData,
     
     await batch.commit();
 }
+
+
+export const toggleAnnouncement = async (postId: string, makeAnnouncement: boolean): Promise<void> => {
+    const postRef = doc(db, 'posts', postId);
+    await updateDoc(postRef, {
+        isAnnouncement: makeAnnouncement,
+    });
+};
