@@ -243,7 +243,7 @@ export default function Home() {
                 </Link>
             </nav>
         </aside>
-        <main className="flex-1 px-4 py-8 md:px-8 md:pr-40">
+        <main className="flex-1 px-4 py-8 md:px-8 md:pr-56">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>

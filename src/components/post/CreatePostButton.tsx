@@ -35,15 +35,7 @@ export default function CreatePostButton() {
 
     return (
         <>
-            <Button 
-                onClick={handleClick}
-                className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg z-20" 
-                size="icon"
-            >
-                <Plus className="h-8 w-8" />
-                <span className="sr-only">Create Post</span>
-            </Button>
-
+            {/* This component no longer renders the button, it is now in RightSidebar. It only handles the dialog logic. */}
             {user && <CreatePostDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} />}
         </>
     );

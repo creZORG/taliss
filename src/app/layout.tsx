@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
-import CreatePostButton from '@/components/post/CreatePostButton';
 import Footer from '@/components/layout/Footer';
 import { SidebarProvider } from '@/components/ui/sidebar';
 
@@ -43,7 +42,6 @@ export default function RootLayout({
                   {children}
                 </div>
                 <Toaster />
-                <CreatePostButton />
             </UserProvider>
           </SidebarProvider>
         </ThemeProvider>
