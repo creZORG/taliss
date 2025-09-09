@@ -55,6 +55,7 @@ export default function RightSidebar() {
     const { profile } = useUser();
     const [isCreatePostOpen, setCreatePostOpen] = useState(false);
     const { toast } = useToast();
+    const { state } = useSidebar();
 
     if (!profile) return null;
 
@@ -70,27 +71,28 @@ export default function RightSidebar() {
 
     return (
         <>
-            <Sidebar>
-                <SidebarContent>
-                    <SidebarHeader>
-                        <div className="flex flex-col items-center gap-2 group-data-[collapsible=icon]:hidden">
-                            <Avatar className="h-20 w-20 border-2 border-primary">
-                                <AvatarImage src={profile.photoURL} alt={profile.displayName} />
-                                <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div className="text-center">
-                                <p className="font-semibold">{profile.displayName}</p>
-                                <p className="text-xs text-muted-foreground">@{profile.username}</p>
-                            </div>
-                        </div>
-                         <Separator className="my-2 group-data-[collapsible=icon]:hidden" />
-                    </SidebarHeader>
-
-                    <SidebarMenu className="flex-1">
+            <Sidebar side="right" variant="floating" collapsible="icon">
+                 <SidebarContent className="flex flex-col justify-center">
+                    <SidebarMenu className="flex-1 flex flex-col justify-center gap-4">
+                         <SidebarMenuItem>
+                             <Link href="/profile">
+                                <SidebarMenuButton tooltip={{children: "Your Profile", side: "left"}} size="lg">
+                                     <Avatar className="size-8">
+                                        <AvatarImage src={profile.photoURL} alt={profile.displayName} />
+                                        <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex flex-col items-start">
+                                        <span className="font-semibold">{profile.displayName}</span>
+                                        <span className="text-xs text-muted-foreground">@{profile.username}</span>
+                                    </div>
+                                </SidebarMenuButton>
+                            </Link>
+                        </SidebarMenuItem>
+                        
                         {actions.map((item) => (
                             <SidebarMenuItem key={item.label}>
                                 <Link href={item.href} onClick={(e) => handleActionClick(e, item.href)}>
-                                    <SidebarMenuButton tooltip={item.label}>
+                                    <SidebarMenuButton tooltip={{children: item.label, side: "left"}}>
                                         <item.icon />
                                         <span>{item.label}</span>
                                     </SidebarMenuButton>
@@ -98,13 +100,13 @@ export default function RightSidebar() {
                             </SidebarMenuItem>
                         ))}
                          <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => setCreatePostOpen(true)} tooltip="Create Post">
+                            <SidebarMenuButton onClick={() => setCreatePostOpen(true)} tooltip={{children: "Create Post", side: "left"}}>
                                 <Plus />
                                 <span>Create Post</span>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                     </SidebarMenu>
-                </SidebarContent>
+                 </SidebarContent>
             </Sidebar>
 
             <CreatePostDialog
