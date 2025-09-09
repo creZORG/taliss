@@ -39,6 +39,8 @@ export interface UserProfile {
     followers?: string[]; // Array of UIDs
     following?: string[]; // Array of UIDs
     pendingFollowers?: string[]; // Array of UIDs for private accounts
+    dob?: Date;
+    interests?: string[];
 }
 
 // Function to create a user profile document in Firestore
@@ -107,13 +109,20 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 tribe: null,
                 createdAt: now,
                 updatedAt: now,
+                interests: data.interests || [],
             };
 
-            transaction.set(userDocRef, {
+            const finalData = {
               uid,
               ...defaults,
               ...data,
-            });
+            };
+
+            if (data.dob) {
+                finalData.dob = Timestamp.fromDate(data.dob);
+            }
+
+            transaction.set(userDocRef, finalData);
         });
     } catch (e: any) {
         // Re-throw the error so the UI can catch it
@@ -128,7 +137,13 @@ export const getUserProfile = (uid: string, onUpdate: (profile: UserProfile | nu
   
   const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
     if (docSnap.exists()) {
-      onUpdate({ uid, ...(docSnap.data() as Omit<UserProfile, 'uid'>) });
+      const data = docSnap.data();
+      const profileData: UserProfile = {
+        uid,
+        ...data as Omit<UserProfile, 'uid'>,
+        dob: (data.dob as Timestamp)?.toDate() // Convert Firestore Timestamp back to Date
+      };
+      onUpdate(profileData);
     } else {
       console.log("No such user document!");
       onUpdate(null);
@@ -147,7 +162,12 @@ export const getUserProfileOnce = async (uid: string): Promise<UserProfile | nul
   const userDocRef = doc(db, "users", uid);
   const docSnap = await getDoc(userDocRef);
   if (docSnap.exists()) {
-    return { uid, ...(docSnap.data() as UserProfile) }
+     const data = docSnap.data();
+    return { 
+        uid, 
+        ...data,
+        dob: (data.dob as Timestamp)?.toDate()
+    } as UserProfile
   }
   return null;
 }
@@ -163,7 +183,12 @@ export const getUserProfileByUsername = async (username: string): Promise<UserPr
     }
 
     const userDoc = querySnapshot.docs[0];
-    return { uid: userDoc.id, ...userDoc.data() } as UserProfile;
+    const data = userDoc.data();
+    return { 
+        uid: userDoc.id, 
+        ...data,
+        dob: (data.dob as Timestamp)?.toDate()
+    } as UserProfile;
 }
 
 // Get multiple user profiles from an array of UIDs
@@ -174,17 +199,30 @@ export const getUserProfilesByIds = async (uids: string[]): Promise<UserProfile[
     const usersRef = collection(db, "users");
     const q = query(usersRef, where('uid', 'in', uids));
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
+    return querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+            uid: doc.id,
+            ...data,
+            dob: (data.dob as Timestamp)?.toDate()
+        } as UserProfile;
+    });
 }
 
 
 // Function to update a user profile in Firestore
 export const updateUserProfile = async (uid: string, data: Partial<UserProfile>): Promise<void> => {
   const userDocRef = doc(db, 'users', uid);
-  await updateDoc(userDocRef, {
+  const updateData: Partial<UserProfile> & { updatedAt: any } = {
     ...data,
     updatedAt: serverTimestamp(),
-  });
+  };
+
+  if (data.dob) {
+    updateData.dob = Timestamp.fromDate(data.dob as Date);
+  }
+
+  await updateDoc(userDocRef, updateData);
 };
 
 // Function to update a username

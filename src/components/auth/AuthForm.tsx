@@ -18,13 +18,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, User, Building, ArrowLeft, Info, FileText } from 'lucide-react';
+import { Loader2, User, Building, ArrowLeft, Info, FileText, Gift, Cake, Sparkles, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createUserProfile, getUserProfileOnce } from '@/lib/user-service';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { Card, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Calendar } from '../ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { format } from 'date-fns';
+import { Calendar as CalendarIcon } from 'lucide-react';
 
 
 const loginSchema = z.object({
@@ -39,6 +43,11 @@ const registerSchema = z.object({
   confirmPassword: z.string(),
   displayName: z.string().min(3, { message: 'Display name must be at least 3 characters' }),
   username: z.string().min(1, { message: 'Username is required' }),
+  dob: z.date({
+    required_error: "A date of birth is required.",
+  }),
+  interests: z.array(z.string()).optional(),
+  initialTribeId: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -56,13 +65,21 @@ const registerSchema = z.object({
 type LoginFormInputs = z.infer<typeof loginSchema>;
 type RegisterFormInputs = z.infer<typeof registerSchema>;
 
+const interestsList = [
+    { id: 'crypto', label: 'Crypto & Web3', icon: <Sparkles/> },
+    { id: 'art', label: 'Art & Music', icon: <Gift/> },
+    { id: 'gaming', label: 'Gaming', icon: <Users/> },
+    { id: 'lifestyle', label: 'Lifestyle', icon: <Users/> },
+    { id: 'tech', label: 'Technology', icon: <Users/> },
+    { id: 'sports', label: 'Sports', icon: <Users/> },
+];
+
 export default function AuthForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
   
-  // New state for multi-step registration
   const [step, setStep] = useState(0);
   const [isPending, startTransition] = useTransition();
 
@@ -89,6 +106,7 @@ export default function AuthForm() {
   });
 
   const accountType = watch('accountType');
+  const dob = watch('dob');
 
   const onLogin: SubmitHandler<LoginFormInputs> = async (data) => {
     setIsLoading(true);
@@ -98,7 +116,6 @@ export default function AuthForm() {
         title: 'Login Successful',
         description: 'Welcome back!',
       });
-      // No immediate redirect, useUser hook will handle it after session is set
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -121,6 +138,9 @@ export default function AuthForm() {
             displayName: data.displayName,
             username: data.username,
             accountType: data.accountType,
+            dob: data.dob,
+            interests: data.interests,
+            initialTribeId: data.initialTribeId
         };
 
         await createUserProfile(user.uid, profileData);
@@ -129,20 +149,12 @@ export default function AuthForm() {
             title: 'Registration Successful',
             description: 'Your account has been created.',
         });
-        // No immediate redirect, useUser hook will handle it
         } catch (error: any) {
-            if (String(error).includes("Username")) {
-                toast({ variant: 'destructive', title: 'Registration Failed', description: String(error) });
-            } else if (String(error).includes("email")) {
-                 toast({ variant: 'destructive', title: 'Registration Failed', description: String(error) });
-            }
-            else {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Registration Failed',
-                    description: String(error),
-                });
-            }
+            toast({
+                variant: 'destructive',
+                title: 'Registration Failed',
+                description: String(error),
+            });
         }
     });
   };
@@ -153,6 +165,8 @@ export default function AuthForm() {
         fieldsToValidate = ['email', 'password', 'confirmPassword'];
     } else if (step === 2) {
         fieldsToValidate = ['displayName', 'username'];
+    } else if (step === 3) {
+        fieldsToValidate = ['dob'];
     }
     
     const isValid = await trigger(fieldsToValidate);
@@ -179,6 +193,8 @@ export default function AuthForm() {
 
       const existingProfile = await getUserProfileOnce(user.uid);
       if (!existingProfile) {
+        // Here you would redirect to a different part of the form to complete the profile
+        // For now, we'll create a basic one.
         await createUserProfile(user.uid, {
             email: user.email!,
             displayName: user.displayName || undefined,
@@ -286,8 +302,72 @@ export default function AuthForm() {
                 </div>
             </div>
         )
+        case 3:
+            return (
+                <div className="space-y-4">
+                     <CardHeader className="p-0 text-center">
+                        <CardTitle className="text-2xl">When's your birthday?</CardTitle>
+                        <CardDescription>This information will not be public.</CardDescription>
+                    </CardHeader>
+                     <div className="flex justify-center pt-4">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                variant={"outline"}
+                                className={cn(
+                                    "w-[280px] justify-start text-left font-normal",
+                                    !dob && "text-muted-foreground"
+                                )}
+                                >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {dob ? format(dob, "PPP") : <span>Pick a date</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <Calendar
+                                mode="single"
+                                selected={dob}
+                                onSelect={(date) => setValue('dob', date as Date)}
+                                initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+                     </div>
+                      {registerErrors.dob && <p className="text-xs text-destructive text-center">{registerErrors.dob.message}</p>}
+                </div>
+            )
+        case 4:
+            return (
+                 <div className="space-y-4">
+                     <CardHeader className="p-0 text-center">
+                        <CardTitle className="text-2xl">What are you interested in?</CardTitle>
+                        <CardDescription>Select a few topics to personalize your feed.</CardDescription>
+                    </CardHeader>
+                    <div className="grid grid-cols-2 gap-4 pt-4">
+                        {interestsList.map((interest) => (
+                           <div key={interest.id} className="relative">
+                               <input
+                                   type="checkbox"
+                                   id={`interest-${interest.id}`}
+                                   value={interest.id}
+                                   className="sr-only peer"
+                                   {...registerRegister('interests')}
+                               />
+                               <Label htmlFor={`interest-${interest.id}`} className="flex items-center gap-3 p-4 rounded-lg border-2 border-muted cursor-pointer transition-colors peer-checked:border-primary peer-checked:bg-primary/10">
+                                   {interest.icon}
+                                   <span className="font-semibold">{interest.label}</span>
+                               </Label>
+                           </div>
+                        ))}
+                    </div>
+                 </div>
+            )
+      default:
+        return null;
     }
   }
+
+  const isFinalStep = step === 4;
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -336,30 +416,35 @@ export default function AuthForm() {
                   <Button variant="ghost" onClick={prevStep} type="button">
                       <ArrowLeft className="mr-2" /> Back
                   </Button>
-                  {step < 2 ? (
-                      <Button onClick={nextStep} type="button">Continue</Button>
-                  ) : (
+                  {isFinalStep ? (
                       <Button type="submit" disabled={isPending}>
                           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           Create Account
                       </Button>
+                  ) : (
+                      <Button onClick={nextStep} type="button">Continue</Button>
                   )}
                </div>
              </>
            )}
         </form>
-         <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-          </div>
-        </div>
-        <GoogleSignInButton />
+         {step === 0 && (
+            <>
+            <div className="relative my-4">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or sign up with</span>
+                </div>
+            </div>
+            <GoogleSignInButton />
+            </>
+         )}
       </TabsContent>
     </Tabs>
   );
 }
 
     
+
