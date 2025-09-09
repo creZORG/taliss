@@ -7,10 +7,38 @@ import Image from 'next/image';
 import Notifications from '../notifications/Notifications';
 import { useUser } from '@/hooks/use-user';
 import ThemeToggle from '../theme/ThemeToggle';
+import { MessageSquare } from 'lucide-react';
+import { listenForUnreadConversations } from '@/lib/chat-service';
+import { useEffect, useState } from 'react';
+
+
+const UnreadBadge = ({ count }: { count: number }) => {
+    if (count === 0) return null;
+    return (
+      <div className="absolute top-0 right-0 -translate-y-1/3 translate-x-1/3 flex items-center justify-center">
+        <span className="relative flex h-5 w-5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+            <span className="relative inline-flex items-center justify-center rounded-full h-5 w-5 bg-accent text-xs text-accent-foreground font-bold">
+              {count > 9 ? '9+' : count}
+            </span>
+        </span>
+      </div>
+    );
+}
 
 
 export default function Header() {
   const { user, loading } = useUser();
+  const [unreadConversationsCount, setUnreadConversationsCount] = useState(0);
+
+   useEffect(() => {
+    if (user) {
+        const unsubscribe = listenForUnreadConversations(user.uid, (count) => {
+            setUnreadConversationsCount(count);
+        });
+        return () => unsubscribe();
+    }
+  }, [user]);
 
   const renderLeftSection = () => (
     <Link href="/" className="flex items-center space-x-3">
@@ -35,7 +63,18 @@ export default function Header() {
       
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        {!loading && user && <Notifications />}
+        {!loading && user && (
+            <>
+                <Link href="/messages" className="relative">
+                    <Button variant="outline" size="icon" className="rounded-full">
+                        <MessageSquare className="h-5 w-5" />
+                        <UnreadBadge count={unreadConversationsCount} />
+                        <span className="sr-only">Messages</span>
+                    </Button>
+                </Link>
+                <Notifications />
+            </>
+        )}
          {!user && !loading && (
              <Button asChild>
                 <Link href="/login">Login</Link>
