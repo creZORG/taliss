@@ -8,7 +8,7 @@ import { handleCreatePost, handleCreateThread } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon, Users, FileWarning, Megaphone } from 'lucide-react';
+import { Loader2, Send, Type, Mic, FileText, Vote, PlusCircle, MinusCircle, Sparkles, Image as ImageIcon, Link as LinkIcon, Users, FileWarning, Megaphone, Flame } from 'lucide-react';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
@@ -142,7 +142,11 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   }, [profile?.tribe?.id, user]);
 
 
-  const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
+  const characterLimit = useMemo(() => {
+      if (activeTab === 'fire') return 150;
+      return profile?.isPremium ? 3000 : 300
+    }, [profile, activeTab]);
+
   const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
   const isPostEmpty = characterCount === 0;
   const canPostToTribe = !!profile?.tribe;
@@ -231,10 +235,11 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
              {postToTribe && <input type="hidden" name="tribeId" value={profile?.tribe?.id || ''} />}
              {isAnnouncement && <input type="hidden" name="isAnnouncement" value="true" />}
             <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as PostType)} className="w-full">
-                <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsList className="grid w-full grid-cols-4 mb-4">
                     <TabsTrigger value="text"><Type className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Text</span></TabsTrigger>
                     <TabsTrigger value="statement"><Mic className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Statement</span></TabsTrigger>
                     <TabsTrigger value="blog"><FileText className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Blog</span></TabsTrigger>
+                     <TabsTrigger value="fire"><Flame className="w-4 h-4 sm:mr-2"/><span className="hidden sm:inline">Fire</span></TabsTrigger>
                 </TabsList>
 
                 <div className="p-1 min-h-[150px]">
@@ -280,9 +285,23 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                             </Button>
                         </div>
                      </TabsContent>
+                     <TabsContent value="fire">
+                        <div className="space-y-2">
+                            <Label htmlFor="content-fire" className="sr-only">Fire Content</Label>
+                            <Textarea 
+                                id="content-fire" 
+                                name="content" 
+                                placeholder="Post a Fire... it will disappear in 24 hours." 
+                                className="min-h-[150px] text-lg p-6 border-2 border-dashed border-primary/50" 
+                                onChange={handleContentChange}
+                                value={content}
+                            />
+                             <p className="text-xs text-muted-foreground">Video and image Fires coming soon.</p>
+                        </div>
+                    </TabsContent>
                 </div>
             </Tabs>
-             {isOverLimit && (
+             {isOverLimit && activeTab !== 'fire' && (
                 <Card className="mt-4 border-destructive bg-destructive/10">
                     <CardContent className="p-4 text-center text-sm">
                         <p className="font-semibold text-destructive-foreground">You've exceeded the {characterLimit} character limit.</p>
@@ -317,14 +336,14 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
                     {characterCount}/{characterLimit}
                 </p>
             </div>
-             {canPostToTribe && (
+             {canPostToTribe && activeTab !== 'fire' && (
                 <div className="flex items-center space-x-2 mt-4 border-t pt-4">
                     <Users className="h-5 w-5 text-muted-foreground" />
                     <Label htmlFor="post-to-tribe" className="flex-1">Post to your tribe ({profile?.tribe?.name})</Label>
                     <Switch id="post-to-tribe" checked={postToTribe} onCheckedChange={setPostToTribe} />
                 </div>
             )}
-            {postToTribe && isTribeLeader && (
+            {postToTribe && isTribeLeader && activeTab !== 'fire' && (
                  <div className="flex items-center space-x-2 mt-4 border-t pt-4">
                     <Megaphone className="h-5 w-5 text-muted-foreground" />
                     <Label htmlFor="is-announcement" className="flex-1">Make this an announcement</Label>
@@ -392,3 +411,5 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
     </>
   );
 }
+
+    

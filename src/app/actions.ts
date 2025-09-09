@@ -92,7 +92,7 @@ type PostFormState = {
 
 const createPostSchema = z.object({
   uid: z.string().min(1, 'User ID is missing.'),
-  type: z.enum(['text', 'statement', 'blog', 'poll', 'video']),
+  type: z.enum(['text', 'statement', 'blog', 'poll', 'video', 'fire']),
   content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
@@ -662,5 +662,7 @@ export async function handleToggleAnnouncement(prevState: TribeActionState, form
 
 
 
+
+    
 
     
