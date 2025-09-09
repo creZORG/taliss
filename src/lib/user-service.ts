@@ -68,7 +68,6 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
             if (userDoc.exists()) {
                 // This can happen with Google Sign-In if the user record exists but the profile creation failed before.
                 // We can just update the existing record.
-                console.log("User document already exists, updating it.");
             }
             
             transaction.set(usernameDocRef, { uid });

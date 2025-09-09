@@ -45,6 +45,14 @@ const registerSchema = z.object({
 }).refine((data) => /^[a-zA-Z0-9_]{3,15}$/.test(data.username), {
     message: "Username must be 3-15 characters long and can only contain letters, numbers, and underscores.",
     path: ['username'],
+}).refine(data => {
+    if (data.accountType === 'brand') {
+        return data.email.endsWith('.com') || data.email.endsWith('.org');
+    }
+    return true;
+}, {
+    message: "Brand accounts must use a .com or .org email.",
+    path: ['email'],
 });
 
 
@@ -123,12 +131,18 @@ export default function AuthForm() {
         });
         // No immediate redirect, useUser hook will handle it
         } catch (error: any) {
-            if (error.message.includes("already taken")) {
+            if (error.message.includes("Username")) {
                  setRegisterError("username", {
                     type: "manual",
                     message: error.message,
                 });
-            } else {
+            } else if (error.message.includes("email")) {
+                 setRegisterError("email", {
+                    type: "manual",
+                    message: error.message,
+                });
+            }
+            else {
                  toast({
                     variant: 'destructive',
                     title: 'Registration Failed',
@@ -140,11 +154,20 @@ export default function AuthForm() {
   };
 
   const nextStep = async () => {
-    const fieldsToValidate: (keyof RegisterFormInputs)[] = 
-      step === 1 ? ['email', 'password', 'confirmPassword'] : ['displayName', 'username'];
+    let fieldsToValidate: (keyof RegisterFormInputs)[] = [];
+    if (step === 1) {
+        fieldsToValidate = ['email', 'password', 'confirmPassword'];
+    } else if (step === 2) {
+        fieldsToValidate = ['displayName', 'username'];
+    }
     
     const isValid = await trigger(fieldsToValidate);
+
     if (isValid) {
+      if (step === 1 && getValues('accountType') === 'brand' && !getValues('email').endsWith('.com') && !getValues('email').endsWith('.org')) {
+        setRegisterError('email', { type: 'manual', message: 'Brand accounts must use a .com or .org email.' });
+        return;
+      }
       setStep(s => s + 1);
     }
   };
