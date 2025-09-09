@@ -13,6 +13,7 @@ import {
     doc,
     runTransaction,
     getDocs,
+    getDoc,
     updateDoc,
     increment,
 } from 'firebase/firestore';
