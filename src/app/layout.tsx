@@ -7,6 +7,7 @@ import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
 import CreatePostButton from '@/components/post/CreatePostButton';
 import Footer from '@/components/layout/Footer';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
 export const metadata: Metadata = {
   title: 'Mnyama',
@@ -36,6 +37,7 @@ export default function RootLayout({
       <head/>
       <body className="antialiased flex flex-col min-h-screen">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <SidebarProvider>
             <UserProvider>
                 <div className="flex-grow">
                   {children}
@@ -43,6 +45,7 @@ export default function RootLayout({
                 <Toaster />
                 <CreatePostButton />
             </UserProvider>
+          </SidebarProvider>
         </ThemeProvider>
         <Footer lang={params.lang} />
       </body>

@@ -22,6 +22,8 @@ import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import { UserProfile } from '@/lib/user-service';
 import FiresReel from '@/components/fires/FiresReel';
+import { SidebarInset } from '@/components/ui/sidebar';
+import RightSidebar from '@/components/layout/RightSidebar';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -241,6 +243,7 @@ export default function Home() {
                 </Link>
             </nav>
         </aside>
+        <SidebarInset>
         <main className="flex-1 px-4 py-8 md:px-8">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
@@ -305,38 +308,8 @@ export default function Home() {
                 </div>
             </Tabs>
         </main>
-        <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
-           <Card>
-                <CardHeader>
-                    <CardTitle>People you may know</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {mockUsers.slice(1, 4).map(user => (
-                        <div key={user.uid} className="flex items-center justify-between">
-                            <Link href={`/profile/${user.username}`} className="flex items-center gap-3 group/suggestion">
-                                <Avatar>
-                                    <AvatarImage src={user.photoURL} />
-                                    <AvatarFallback>{user.displayName?.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <p className="font-semibold group-hover/suggestion:underline">{user.displayName}</p>
-                                    <p className="text-sm text-muted-foreground">@{user.username}</p>
-                                </div>
-                            </Link>
-                            <Button size="sm">Follow</Button>
-                        </div>
-                    ))}
-                </CardContent>
-           </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Flame className="text-primary"/> Daily Streak</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p>You're on a 3-day login streak! Keep it up. 🔥</p>
-                </CardContent>
-            </Card>
-        </aside>
+        </SidebarInset>
+        <RightSidebar />
       </div>
       {selectedPost && (
         <SendGiftDialog
