@@ -11,7 +11,7 @@ import {
 import { useUser } from '@/hooks/use-user';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { UserProfile, getFollowers, getFollowing } from '@/lib/user-service';
+import { UserProfile, getFollowers, getFollowing, getUserProfileOnce } from '@/lib/user-service';
 import { Loader2, Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { createOrGetDirectConversation } from '@/lib/chat-service';
