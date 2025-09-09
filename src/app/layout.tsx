@@ -26,11 +26,13 @@ const ptSans = PT_Sans({
 
 export default function RootLayout({
   children,
+  params,
 }: Readonly<{
   children: React.ReactNode;
+  params: { lang: 'en' | 'sw' };
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
+    <html lang={params.lang} suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
       <head/>
       <body className="antialiased flex flex-col min-h-screen">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
@@ -42,7 +44,7 @@ export default function RootLayout({
                 <CreatePostButton />
             </UserProvider>
         </ThemeProvider>
-        <Footer />
+        <Footer lang={params.lang} />
       </body>
     </html>
   );

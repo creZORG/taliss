@@ -11,8 +11,12 @@ import {
 } from '@/components/ui/select';
 import { Globe, Twitter, Instagram, Linkedin } from 'lucide-react';
 import Image from 'next/image';
+import { usePathname, useRouter } from 'next/navigation';
 
-export default function Footer() {
+export default function Footer({ lang }: { lang: 'en' | 'sw' }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
   const navigation = {
     company: [
       { name: 'About', href: '/about' },
@@ -29,6 +33,11 @@ export default function Footer() {
       { name: 'Terms of Service', href: '/terms-of-service' },
       { name: 'Cookie Policy', href: '/cookie-policy' },
     ],
+  }
+
+  const handleLangChange = (newLang: string) => {
+    const newPath = `/${newLang}${pathname.replace(`/${lang}`, '')}`;
+    router.push(newPath);
   }
 
   return (
@@ -110,13 +119,13 @@ export default function Footer() {
         <div className="mt-16 border-t border-border pt-8 sm:mt-20 lg:mt-24 flex flex-col sm:flex-row-reverse justify-between items-center gap-4">
            <div className="flex items-center justify-center space-x-2">
                 <Globe className="h-5 w-5 text-muted-foreground" />
-                <Select defaultValue="en">
+                <Select defaultValue={lang} onValueChange={handleLangChange}>
                 <SelectTrigger className="w-[120px] h-8 text-xs">
                     <SelectValue placeholder="Language" />
                 </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="sw" disabled>Kiswahili</SelectItem>
+                    <SelectItem value="sw">Kiswahili</SelectItem>
                     <SelectItem value="yo" disabled>Yoruba</SelectItem>
                     <SelectItem value="ha" disabled>Hausa</SelectItem>
                 </SelectContent>

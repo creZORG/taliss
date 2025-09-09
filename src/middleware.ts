@@ -3,13 +3,31 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { auth } from '@/lib/firebase-admin';
 import { getUserProfileOnce } from './lib/user-service';
+import { i18n } from '../next.config';
+
+const handleI18nRouting = (request: NextRequest) => {
+    const { pathname } = request.nextUrl;
+    const pathnameHasLocale = i18n.locales.some(
+        (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
+    );
+
+    if (pathnameHasLocale) return;
+
+    const locale = i18n.defaultLocale;
+    request.nextUrl.pathname = `/${locale}${pathname}`;
+    return NextResponse.redirect(request.nextUrl);
+}
 
 
 // This function can be marked `async` if using `await` inside
 export async function middleware(request: NextRequest) {
     const session = request.cookies.get('session')?.value;
 
-    if (request.nextUrl.pathname.startsWith('/admin')) {
+    const i18nResponse = handleI18nRouting(request);
+    if(i18nResponse) return i18nResponse;
+
+
+    if (request.nextUrl.pathname.endsWith('/admin')) {
         if (!session) {
             return NextResponse.redirect(new URL('/login', request.url));
         }
@@ -36,5 +54,10 @@ export async function middleware(request: NextRequest) {
  
 // See "Matching Paths" below to learn more
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: [
+    // Skip all internal paths (_next)
+    '/((?!_next|api|.*\\..*).*)',
+    // Optional: only run on root (/) URL
+    // '/'
+  ],
 }
