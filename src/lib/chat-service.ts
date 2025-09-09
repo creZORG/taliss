@@ -118,8 +118,8 @@ export const getMessagesForConversation = (
         const conversationType = (conversationDoc.data() as ChatConversation)?.type || 'dm';
 
         const messages: ChatMessage[] = await Promise.all(
-            querySnapshot.docs.map(async (doc) => {
-                 const data = doc.data();
+            querySnapshot.docs.map(async (docSnap) => {
+                 const data = docSnap.data();
                  // Denormalize author data for display, unless it's a random chat
                  let author;
                  if (conversationType !== 'random') {
@@ -127,7 +127,7 @@ export const getMessagesForConversation = (
                  }
 
                 return {
-                    id: doc.id,
+                    id: docSnap.id,
                     ...data,
                     conversationType: conversationType, // Add conversation type to message
                     author
@@ -298,6 +298,9 @@ export const createGroupConversation = async (
         participants: participants,
         groupName: groupName.trim(),
         groupAvatar: groupAvatar || null,
+        roles: {
+            [creator.uid]: 'leader',
+        },
         createdBy: creator.uid,
         admins: [creator.uid],
         createdAt: serverTimestamp(),

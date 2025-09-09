@@ -185,6 +185,7 @@ export interface ChatConversation {
     // For group chats
     groupName?: string;
     groupAvatar?: string;
+    roles?: { [key: string]: 'leader' | 'elder' | 'member' };
 
     // For quick display in conversation list
     lastMessage?: {

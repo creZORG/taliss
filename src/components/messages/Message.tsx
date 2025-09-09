@@ -1,4 +1,6 @@
 
+'use client';
+
 import type { ChatMessage, ChatConversation, AnonymousParticipantData } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -16,10 +18,26 @@ function getAnonymousDisplayName(participant: AnonymousParticipantData | undefin
 }
 
 
+function renderContent(content: string) {
+    const parts = content.split(/(@\w+)/g);
+    return parts.map((part, index) => {
+        if (part.startsWith('@')) {
+            const username = part.substring(1);
+            return (
+                <Link key={index} href={`/profile/${username}`} className="text-primary font-semibold hover:underline">
+                    {part}
+                </Link>
+            )
+        }
+        return part;
+    });
+}
+
 export default function Message({ message, currentUserId, conversation }: MessageProps) {
   const isOwnMessage = message.authorUid === currentUserId;
   const author = message.author;
   const isRandomChat = conversation.type === 'random';
+  const isClanChat = conversation.type === 'group';
 
   let authorDisplayName: string;
   let authorAvatar: string | undefined;
@@ -85,10 +103,10 @@ export default function Message({ message, currentUserId, conversation }: Messag
             'rounded-2xl px-4 py-2',
             isOwnMessage
                 ? 'bg-primary text-primary-foreground rounded-br-none'
-                : 'bg-muted rounded-bl-none'
+                : (isClanChat ? 'bg-secondary/70 rounded-bl-none' : 'bg-muted rounded-bl-none')
             )}
         >
-            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+            <p className="text-sm whitespace-pre-wrap">{renderContent(message.content)}</p>
         </div>
       </div>
        {isOwnMessage && (

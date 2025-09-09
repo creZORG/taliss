@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Send } from 'lucide-react';
+import { Send, Paperclip, Smile, Image } from 'lucide-react';
 
 interface MessageInputProps {
   onSendMessage: (content: string) => void;
@@ -22,6 +22,15 @@ export default function MessageInput({ onSendMessage }: MessageInputProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex items-center gap-2 bg-muted p-2 rounded-lg">
+      <Button variant="ghost" size="icon" disabled className="opacity-50">
+        <Paperclip />
+      </Button>
+       <Button variant="ghost" size="icon" disabled className="opacity-50">
+        <Smile />
+      </Button>
+       <Button variant="ghost" size="icon" disabled className="opacity-50">
+        <Image />
+      </Button>
       <Input
         type="text"
         placeholder="Type a message..."
