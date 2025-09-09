@@ -270,5 +270,3 @@ export const promoteMemberToElder = async (tribeId: string, memberUid: string, n
         transaction.update(tribeRef, { [`roles.${memberUid}`]: newRole });
     });
 }
-
-    
