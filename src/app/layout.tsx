@@ -9,6 +9,7 @@ import Footer from '@/components/layout/Footer';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import RightSidebar from '@/components/layout/RightSidebar';
 import LeftSidebar from '@/components/layout/LeftSidebar';
+import BottomNavbar from '@/components/layout/BottomNavbar';
 
 export const metadata: Metadata = {
   title: 'Mnyama',
@@ -40,12 +41,13 @@ export default function RootLayout({
             <UserProvider>
                 <div className="flex-grow flex flex-1">
                   <LeftSidebar />
-                  <main className="flex-1 md:pr-48">
+                  <main className="flex-1 md:pr-48 pb-16 lg:pb-0">
                     {children}
                   </main>
                   <RightSidebar />
                 </div>
                 <Toaster />
+                <BottomNavbar />
             </UserProvider>
           </SidebarProvider>
         </ThemeProvider>
