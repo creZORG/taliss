@@ -24,6 +24,7 @@ import { UserProfile } from '@/lib/user-service';
 import FiresReel from '@/components/fires/FiresReel';
 import RightSidebar from '@/components/layout/RightSidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import LeftSidebar from '@/components/layout/LeftSidebar';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -227,23 +228,13 @@ export default function Home() {
 
 
   return (
+    <SidebarProvider>
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
       <SubHeader />
       <div className="flex flex-1">
-        <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-            <nav className="flex flex-col gap-2">
-                <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                <Link href="/discover">
-                    <Button variant="ghost" className="justify-start gap-2 w-full"><Compass /> Discover</Button>
-                </Link>
-                <Link href="/messages" className="relative">
-                    <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
-                    <UnreadBadge count={unreadConversationsCount} />
-                </Link>
-            </nav>
-        </aside>
-        <main className="flex-1 px-4 py-8 md:px-8 md:pr-56">
+        <LeftSidebar />
+        <main className="flex-1 px-4 py-8 md:px-8">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
@@ -333,5 +324,6 @@ export default function Home() {
           </div>
       </div>
     </div>
+    </SidebarProvider>
   );
 }

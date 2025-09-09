@@ -46,41 +46,8 @@ export default function Header() {
     }
     
     if (user && profile) {
-      const userInitial = profile.displayName ? profile.displayName.charAt(0) : (profile.email ? profile.email.charAt(0).toUpperCase() : '?');
-      const profilePic = profile.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${userInitial}`;
-
        return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
-                <Avatar className="h-9 w-9 border-2 border-accent">
-                    <AvatarImage src={profilePic} alt={profile.displayName || 'User Avatar'} />
-                    <AvatarFallback>{userInitial}</AvatarFallback>
-                </Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>{profile.displayName || 'My Account'}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <Link href="/profile">
-                <DropdownMenuItem>Profile</DropdownMenuItem>
-            </Link>
-             <Link href="/wallet">
-                <DropdownMenuItem>Wallet</DropdownMenuItem>
-            </Link>
-             <Link href="/quests">
-                <DropdownMenuItem>Quests</DropdownMenuItem>
-            </Link>
-             <Link href="/badges">
-                <DropdownMenuItem>Badge Centre</DropdownMenuItem>
-            </Link>
-             <Link href="/profile?tab=settings">
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-            </Link>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => auth.signOut()}>Logout</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => auth.signOut()}>Logout</Button>
       );
     }
 
