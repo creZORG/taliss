@@ -11,23 +11,18 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Loader2, LogIn, MessageSquare, Dices, UserPlus } from 'lucide-react';
-import { getConversationsForUser, markConversationAsRead, createOrGetDirectConversation } from '@/lib/chat-service';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { getConversationsForUser, markConversationAsRead } from '@/lib/chat-service';
+import { useSearchParams } from 'next/navigation';
 import FiresReel from '@/components/fires/FiresReel';
-import { getRandomUser } from '@/lib/user-service';
-import { useToast } from '@/hooks/use-toast';
 import CreateDMDialog from '@/components/messages/CreateDMDialog';
 
 
 export default function MessagesPage() {
-    const { user, profile, loading } = useUser();
+    const { user, loading } = useUser();
     const searchParams = useSearchParams();
-    const router = useRouter();
-    const { toast } = useToast();
     const [conversations, setConversations] = useState<ChatConversation[]>([]);
     const [selectedConversation, setSelectedConversation] = useState<ChatConversation | null>(null);
     const [conversationsLoading, setConversationsLoading] = useState(true);
-    const [isCreatingRandomChat, setIsCreatingRandomChat] = useState(false);
     const [isCreateDMOpen, setIsCreateDMOpen] = useState(false);
 
 
@@ -43,7 +38,6 @@ export default function MessagesPage() {
             setConversationsLoading(true);
             const unsubscribe = getConversationsForUser(user.uid, (loadedConversations) => {
                 setConversations(loadedConversations);
-                setConversationsLoading(false);
                 
                 const conversationIdFromUrl = searchParams.get('c');
 
@@ -51,14 +45,16 @@ export default function MessagesPage() {
                     const convoFromUrl = loadedConversations.find(c => c.id === conversationIdFromUrl);
                     if (convoFromUrl) {
                          handleSelectConversation(convoFromUrl);
+                         setConversationsLoading(false);
                          return; // Don't override selection
                     }
                 }
 
-                // If there's no selected conversation, select the first one
+                // If there's no selected conversation, select the first one if it exists
                 if (!selectedConversation && loadedConversations.length > 0) {
                    handleSelectConversation(loadedConversations[0]);
                 }
+                 setConversationsLoading(false);
             });
 
             return () => unsubscribe();
@@ -66,25 +62,6 @@ export default function MessagesPage() {
             setConversationsLoading(false);
         }
     }, [user, loading, selectedConversation, searchParams, handleSelectConversation]);
-
-    const handleStartRandomChat = async () => {
-        if (!user || !profile) return;
-        setIsCreatingRandomChat(true);
-        try {
-            const randomUser = await getRandomUser(user.uid);
-            if (randomUser) {
-                const convoId = await createOrGetDirectConversation(profile, randomUser);
-                router.push(`/messages?c=${convoId}`);
-            } else {
-                toast({ title: "No users found", description: "Could not find a random user to chat with.", variant: "destructive" });
-            }
-        } catch (error) {
-            console.error("Error starting random chat:", error);
-            toast({ title: "Error", description: "Failed to start a random chat. Please try again.", variant: "destructive"});
-        } finally {
-            setIsCreatingRandomChat(false);
-        }
-    }
 
 
     if (loading) {
@@ -134,18 +111,24 @@ export default function MessagesPage() {
                 <main className="flex flex-1 flex-col">
                     {selectedConversation ? (
                         <ChatArea key={selectedConversation.id} conversation={selectedConversation} />
+                    ) : conversationsLoading ? (
+                        <div className="flex flex-1 items-center justify-center">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                        </div>
                     ) : (
                         <div className="flex flex-1 items-center justify-center text-center text-muted-foreground p-8">
                            <div className="flex flex-col items-center gap-6">
                                <MessageSquare className="h-20 w-20" />
                                <div className="space-y-2">
                                    <h2 className="text-2xl font-semibold text-foreground">Welcome to your Inbox</h2>
-                                   <p>Select a conversation from the sidebar, or start a new one.</p>
+                                   <p>Select a conversation, or start a new one.</p>
                                </div>
                                <div className="flex gap-4">
-                                    <Button size="lg" onClick={handleStartRandomChat} disabled={isCreatingRandomChat}>
-                                        {isCreatingRandomChat ? <Loader2 className="mr-2 animate-spin"/> : <Dices className="mr-2" />}
-                                        Random Chat
+                                    <Button size="lg" asChild>
+                                        <Link href="/explore">
+                                            <Dices className="mr-2" />
+                                            Random Chat
+                                        </Link>
                                     </Button>
                                      <Button size="lg" variant="outline" onClick={() => setIsCreateDMOpen(true)}>
                                         <UserPlus className="mr-2" />

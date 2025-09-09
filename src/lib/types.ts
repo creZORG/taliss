@@ -150,7 +150,7 @@ export interface Badge {
   rarity: 'common' | 'rare' | 'epic' | 'legendary';
 }
 
-export type ConversationType = 'dm' | 'group';
+export type ConversationType = 'dm' | 'group' | 'random';
 
 export interface ChatMessage {
     id: string;
@@ -160,6 +160,13 @@ export interface ChatMessage {
     conversationType: ConversationType;
     // For UI display, denormalized
     author?: UserProfile;
+}
+
+export interface AnonymousParticipantData {
+    uid: string;
+    age: number;
+    gender: string;
+    country: string;
 }
 
 // Holds participant info for display
@@ -173,7 +180,7 @@ export interface ChatConversation {
     id:string;
     type: ConversationType;
     participantUids: string[];
-    participants: Participant[]; // Denormalized data for easy access
+    participants: Participant[] | AnonymousParticipantData[]; // Denormalized data for easy access
     
     // For group chats
     groupName?: string;
@@ -196,4 +203,9 @@ export interface Fire {
     author: UserProfile;
     mediaUrl: string;
     createdAt: Timestamp;
+}
+
+// For random chat queue
+export interface QueueMember extends AnonymousParticipantData {
+    queuedAt: Timestamp;
 }

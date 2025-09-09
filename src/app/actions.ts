@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -9,6 +8,7 @@ import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, update
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
+import { joinRandomChatQueue, leaveRandomChatQueue } from '@/lib/random-chat-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -656,13 +656,58 @@ export async function handleToggleAnnouncement(prevState: TribeActionState, form
         return { message: null, error: e.message || 'Failed to toggle announcement.' };
     }
 }
-    
 
-    
+// --- RANDOM CHAT ACTIONS ---
+type RandomChatState = {
+    message: string | null;
+    error: string | null;
+}
+
+const randomChatSchema = z.object({
+  uid: z.string().min(1, 'User ID is missing.'),
+  age: z.string().min(1, 'Age is required'),
+  gender: z.string().min(1, 'Gender is required'),
+  country: z.string().min(1, 'Country is required'),
+});
 
 
+export async function handleJoinRandomChatQueue(prevState: RandomChatState, formData: FormData): Promise<RandomChatState> {
+    const validatedFields = randomChatSchema.safeParse(Object.fromEntries(formData));
 
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+    try {
+        await joinRandomChatQueue({
+            uid: validatedFields.data.uid,
+            age: parseInt(validatedFields.data.age),
+            gender: validatedFields.data.gender,
+            country: validatedFields.data.country,
+        });
+        return { message: 'You have joined the queue.', error: null };
+    } catch(e: any) {
+        console.error(e);
+        return { message: null, error: e.message || 'Failed to join queue.' };
+    }
+}
 
-    
+const leaveRandomChatSchema = z.object({
+  uid: z.string().min(1, 'User ID is missing.'),
+});
 
+export async function handleLeaveRandomChatQueue(prevState: RandomChatState, formData: FormData): Promise<RandomChatState> {
+    const validatedFields = leaveRandomChatSchema.safeParse(Object.fromEntries(formData));
+
+    if (!validatedFields.success) {
+        return { message: null, error: 'Invalid data provided.' };
+    }
+
+    try {
+        await leaveRandomChatQueue(validatedFields.data.uid);
+        return { message: 'You have left the queue.', error: null };
+    } catch(e: any) {
+        console.error(e);
+        return { message: null, error: e.message || 'Failed to leave queue.' };
+    }
+}
     

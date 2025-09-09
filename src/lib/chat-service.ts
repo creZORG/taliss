@@ -82,13 +82,21 @@ export const getMessagesForConversation = (
 
     const unsubscribe = onSnapshot(q, async (querySnapshot) => {
         const conversationDoc = await getDoc(doc(db, 'conversations', conversationId));
+        if (!conversationDoc.exists()) {
+             onUpdate([]);
+             return;
+        }
         const conversationType = (conversationDoc.data() as ChatConversation)?.type || 'dm';
 
         const messages: ChatMessage[] = await Promise.all(
             querySnapshot.docs.map(async (doc) => {
                  const data = doc.data();
-                 // Denormalize author data for display
-                 const author = await getUserProfileOnce(data.authorUid);
+                 // Denormalize author data for display, unless it's a random chat
+                 let author;
+                 if (conversationType !== 'random') {
+                    author = await getUserProfileOnce(data.authorUid);
+                 }
+
                 return {
                     id: doc.id,
                     ...data,
