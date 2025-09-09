@@ -3,7 +3,7 @@
 import type { UserProfile } from './user-service';
 import type { Timestamp } from 'firebase/firestore';
 
-export type PostType = 'text' | 'statement' | 'blog' | 'poll' | 'video';
+export type PostType = 'text' | 'statement' | 'blog' | 'poll' | 'video' | 'fire';
 
 // Note: We are now using UserProfile from user-service as the primary user type
 // The old User type can be deprecated or kept for mock data compatibility.
@@ -188,4 +188,12 @@ export interface ChatConversation {
     updatedAt: Timestamp;
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
+}
+
+// Represents a "Fire" or story
+export interface Fire {
+    id: string;
+    author: UserProfile;
+    mediaUrl: string;
+    createdAt: Timestamp;
 }

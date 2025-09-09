@@ -6,11 +6,11 @@ import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
-import { mockMovements, mockUser, mockUsers } from '@/lib/mock-data';
+import { mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Bell, Compass, Flame, Home as HomeIcon, Mail, PlusCircle, Users, LogIn, MessageSquare, User, HeartHandshake, Rss, Shield } from 'lucide-react';
+import { Compass, Home as HomeIcon, MessageSquare, LogIn, HeartHandshake, Rss, Shield, Flame } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -21,7 +21,7 @@ import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import { UserProfile } from '@/lib/user-service';
-
+import FiresReel from '@/components/fires/FiresReel';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -242,6 +242,7 @@ export default function Home() {
             </nav>
         </aside>
         <main className="flex-1 px-4 py-8 md:px-8">
+            <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
                     <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>

@@ -233,6 +233,32 @@ export const getFriendsPosts = async(userId: string, postLimit = 20): Promise<Po
     return fetchPosts(q);
 }
 
+// Get Fires from friends (mutual follows) from the last 24 hours
+export const getFriendsFires = async (userId: string): Promise<Post[]> => {
+    const following = await getFollowing(userId);
+    const followers = await getFollowers(userId);
+    const friendsUids = following.filter(uid => followers.includes(uid));
+
+    if (friendsUids.length === 0) {
+        return [];
+    }
+
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const timestamp = Timestamp.fromDate(twentyFourHoursAgo);
+
+    const postsCollectionRef = collection(db, 'posts');
+    const q = query(
+        postsCollectionRef,
+        where('type', '==', 'fire'),
+        where('authorUid', 'in', friendsUids),
+        where('createdAt', '>=', timestamp),
+        orderBy('createdAt', 'desc')
+    );
+
+    return fetchPosts(q);
+};
+
+
 // Get posts from a specific tribe
 export const getPostsByTribe = async(tribeId: string, postLimit = 20): Promise<Post[]> => {
     const postsCollectionRef = collection(db, 'posts');
