@@ -22,7 +22,6 @@ import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import { UserProfile } from '@/lib/user-service';
 import FiresReel from '@/components/fires/FiresReel';
-import Footer from '@/components/layout/Footer';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -186,7 +185,7 @@ export default function Home() {
             <main className="flex-1 flex items-center justify-center">
                 <Card className="max-w-lg">
                     <CardHeader>
-                        <CardTitle className="text-3xl font-bold text-primary">Welcome to Mnyama</CardTitle>
+                        <CardTitle className="text-3xl font-bold text-primary">Welcome to GiftChain</CardTitle>
                         <CardDescription>The social gifting platform for creators.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
@@ -346,7 +345,7 @@ export default function Home() {
           post={selectedPost}
         />
       )}
-      <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-sm p-2 lg:hidden z-20">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-sm p-2 lg:hidden z-20">
           <div className="flex justify-around">
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
             <Link href="/discover">
@@ -361,7 +360,7 @@ export default function Home() {
                 <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={profile.photoURL!} /></Avatar></Button>
             </Link>
           </div>
-      </footer>
+      </div>
     </div>
   );
 }

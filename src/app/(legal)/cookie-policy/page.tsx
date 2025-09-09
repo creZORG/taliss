@@ -1,6 +1,5 @@
 
 import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Cookie } from 'lucide-react';
 
@@ -18,7 +17,7 @@ export default function CookiePolicyPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="prose dark:prose-invert max-w-none">
-                <p>This is the Cookie Policy for Mnyama, accessible from mnyama.app.</p>
+                <p>This is the Cookie Policy for GiftChain, accessible from giftchain.app.</p>
 
                 <h4>What Are Cookies</h4>
                 <p>As is common practice with almost all professional websites, this site uses cookies, which are tiny files that are downloaded to your computer, to improve your experience. This page describes what information they gather, how we use it, and why we sometimes need to store these cookies. We will also share how you can prevent these cookies from being stored; however, this may downgrade or 'break' certain elements of the site's functionality.</p>
@@ -37,7 +36,6 @@ export default function CookiePolicyPage() {
           </Card>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

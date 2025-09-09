@@ -1,6 +1,5 @@
 
 import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Briefcase } from 'lucide-react';
 
@@ -19,7 +18,7 @@ export default function OpportunitiesPage() {
             </CardHeader>
             <CardContent className="prose dark:prose-invert max-w-none">
               <p>
-                Join us on our mission to build the future of social interaction. We are always looking for passionate, talented individuals to become part of our growing tribe.
+                Join us on our mission to build the future of social interaction. We are always looking for passionate, talented individuals to become part of our growing team.
               </p>
 
               <h3>Current Openings</h3>
@@ -36,7 +35,7 @@ export default function OpportunitiesPage() {
 
               <h3>How to Apply</h3>
               <p>
-                If you are interested in joining our team, please send your resume, a link to your portfolio or GitHub profile, and a brief introduction about why you want to work at Mnyama to our careers email address (to be provided).
+                If you are interested in joining our team, please send your resume, a link to your portfolio or GitHub profile, and a brief introduction about why you want to work at GiftChain to our careers email address (to be provided).
               </p>
               <p>
                 We are an equal opportunity employer and value diversity at our company. We do not discriminate on the basis of race, religion, color, national origin, gender, sexual orientation, age, marital status, veteran status, or disability status.
@@ -45,7 +44,6 @@ export default function OpportunitiesPage() {
           </Card>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

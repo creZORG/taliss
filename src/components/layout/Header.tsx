@@ -29,13 +29,13 @@ export default function Header() {
     <Link href="/" className="flex items-center space-x-3">
       <Image
         src="https://i.postimg.cc/bJP0wF8p/Gemini-Generated-Image-zcyovqzcyovqzcyo.png"
-        alt="Mnyama Logo"
+        alt="GiftChain Logo"
         width={40}
         height={40}
         className="rounded-full"
       />
       <div className="hidden items-baseline space-x-2 sm:flex">
-          <h1 className="text-2xl font-bold text-primary">Mnyama</h1>
+          <h1 className="text-2xl font-bold text-primary">GiftChain</h1>
       </div>
     </Link>
   );

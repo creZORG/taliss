@@ -40,9 +40,9 @@ export default function RootLayout({
                 </div>
                 <Toaster />
                 <CreatePostButton />
-                <Footer />
             </UserProvider>
         </ThemeProvider>
+        <Footer />
       </body>
     </html>
   );

@@ -57,7 +57,7 @@ export default function QuestsPage() {
     {
         category: 'Growth',
         icon: UserPlus,
-        description: 'Help the Mnyama community grow.',
+        description: 'Help the GiftChain community grow.',
         quests: [
             { title: 'Invite a Friend', description: 'Invite a friend who signs up and verifies.', points: '+100 pts', icon: UserPlus, action: () => handleAction('Invites') },
         ]
@@ -86,7 +86,7 @@ export default function QuestsPage() {
         <div className="mx-auto w-full max-w-5xl space-y-8">
             <div className="text-center space-y-2">
                 <h1 className="text-4xl font-bold text-primary">Airdrop Quests</h1>
-                <p className="text-muted-foreground text-lg">Complete tasks to earn points and secure your share of the $NYAMA airdrop.</p>
+                <p className="text-muted-foreground text-lg">Complete tasks to earn points and secure your share of the token airdrop.</p>
             </div>
 
             {questData.map((category) => (
