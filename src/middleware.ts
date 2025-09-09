@@ -5,7 +5,7 @@ import { auth } from '@/lib/firebase-admin';
 import { getUserProfileOnce } from './lib/user-service';
 
 const i18n = {
-    locales: ['en', 'sw'],
+    locales: ['en', 'sw', 'es'],
     defaultLocale: 'en',
 };
 
