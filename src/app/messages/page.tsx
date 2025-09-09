@@ -1,5 +1,5 @@
 
-"use client";
+'use client';
 
 import Header from '@/components/layout/Header';
 import { useUser } from '@/hooks/use-user';
@@ -10,34 +10,49 @@ import type { ChatConversation } from '@/lib/types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Loader2, LogIn, MessageSquare, Dices, UserPlus } from 'lucide-react';
-import { getConversationsForUser, markConversationAsRead } from '@/lib/chat-service';
+import { Loader2, LogIn, MessageSquare, Dices, UserPlus, Users } from 'lucide-react';
+import { getConversationsForUser, markConversationAsRead, getGroupConversationsForUser, getDirectConversationsForUser } from '@/lib/chat-service';
 import { useSearchParams } from 'next/navigation';
 import FiresReel from '@/components/fires/FiresReel';
 import CreateDMDialog from '@/components/messages/CreateDMDialog';
-
+import { UserProfile, getFollowers, getFollowing, getUserProfileOnce } from '@/lib/user-service';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 export default function MessagesPage() {
     const { user, loading } = useUser();
     const searchParams = useSearchParams();
-    const [conversations, setConversations] = useState<ChatConversation[]>([]);
+    const router = useRouter();
+    const { toast } = useToast();
+
+    const [allConversations, setAllConversations] = useState<ChatConversation[]>([]);
+    const [dmConversations, setDmConversations] = useState<ChatConversation[]>([]);
+    const [clanConversations, setClanConversations] = useState<ChatConversation[]>([]);
+    const [friends, setFriends] = useState<UserProfile[]>([]);
+
     const [selectedConversation, setSelectedConversation] = useState<ChatConversation | null>(null);
     const [conversationsLoading, setConversationsLoading] = useState(true);
-    const [isCreateDMOpen, setIsCreateDMOpen] = useState(false);
+    const [friendsLoading, setFriendsLoading] = useState(true);
 
+    const [sidebarView, setSidebarView] = useState<'chats' | 'friends' | 'clans'>('chats');
+    const [isCreateDMOpen, setIsCreateDMOpen] = useState(false);
 
     const handleSelectConversation = useCallback((conversation: ChatConversation) => {
         setSelectedConversation(conversation);
         if (user && (conversation.unreadCount?.[user.uid] ?? 0) > 0) {
             markConversationAsRead(conversation.id, user.uid);
         }
+        // Update URL without navigating
+        window.history.pushState(null, '', `/messages?c=${conversation.id}`);
     }, [user]);
 
     useEffect(() => {
         if (user) {
             setConversationsLoading(true);
-            const unsubscribe = getConversationsForUser(user.uid, (loadedConversations) => {
-                setConversations(loadedConversations);
+            const unsubscribeAll = getConversationsForUser(user.uid, (loadedConversations) => {
+                setAllConversations(loadedConversations);
+                setDmConversations(loadedConversations.filter(c => c.type === 'dm' || c.type === 'random'));
+                setClanConversations(loadedConversations.filter(c => c.type === 'group'));
                 
                 const conversationIdFromUrl = searchParams.get('c');
 
@@ -56,12 +71,31 @@ export default function MessagesPage() {
                 }
                  setConversationsLoading(false);
             });
+            
+            // Fetch friends
+            const fetchFriends = async () => {
+                setFriendsLoading(true);
+                try {
+                    const following = await getFollowing(user.uid);
+                    const followers = await getFollowers(user.uid);
+                    const friendUids = following.filter(uid => followers.includes(uid));
+                    const friendProfiles = await Promise.all(friendUids.map(uid => getUserProfileOnce(uid)));
+                    setFriends(friendProfiles.filter((p): p is UserProfile => p !== null));
+                } catch (error) {
+                    console.error(error);
+                    toast({ title: 'Error fetching friends', variant: 'destructive' });
+                } finally {
+                    setFriendsLoading(false);
+                }
+            };
+            fetchFriends();
 
-            return () => unsubscribe();
+            return () => unsubscribeAll();
         } else if (!loading) {
             setConversationsLoading(false);
+            setFriendsLoading(false);
         }
-    }, [user, loading, selectedConversation, searchParams, handleSelectConversation]);
+    }, [user, loading, searchParams, handleSelectConversation, toast, selectedConversation]);
 
 
     if (loading) {
@@ -96,19 +130,22 @@ export default function MessagesPage() {
         <>
         <div className="flex h-screen w-full flex-col bg-background">
             <Header />
-            <div className="p-4 border-b">
-                <FiresReel />
-            </div>
             <div className="flex flex-1 overflow-hidden border-t">
-                <div className="w-80 border-r xl:w-96">
+                <div className="w-full md:w-80 xl:w-96 border-r flex flex-col">
                     <ChatSidebar 
-                        conversations={conversations}
+                        conversations={allConversations}
+                        dmConversations={dmConversations}
+                        clanConversations={clanConversations}
+                        friends={friends}
                         selectedConversationId={selectedConversation?.id}
                         onSelectConversation={handleSelectConversation}
-                        isLoading={conversationsLoading}
+                        isLoading={conversationsLoading || friendsLoading}
+                        view={sidebarView}
+                        onSetView={setSidebarView}
+                        onNewChat={() => setIsCreateDMOpen(true)}
                     />
                 </div>
-                <main className="flex flex-1 flex-col">
+                <main className="hidden md:flex flex-1 flex-col">
                     {selectedConversation ? (
                         <ChatArea key={selectedConversation.id} conversation={selectedConversation} />
                     ) : conversationsLoading ? (

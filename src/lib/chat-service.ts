@@ -50,6 +50,35 @@ export const getConversationsForUser = (
     return unsubscribe;
 }
 
+// Gets only direct conversations
+export const getDirectConversationsForUser = (userId: string, onUpdate: (conversations: ChatConversation[]) => void): (() => void) => {
+    const q = query(
+        collection(db, 'conversations'),
+        where('participantUids', 'array-contains', userId),
+        where('type', 'in', ['dm', 'random']),
+        orderBy('updatedAt', 'desc')
+    );
+    return onSnapshot(q, (snapshot) => {
+        const convos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatConversation));
+        onUpdate(convos);
+    });
+};
+
+// Gets only group conversations
+export const getGroupConversationsForUser = (userId: string, onUpdate: (conversations: ChatConversation[]) => void): (() => void) => {
+    const q = query(
+        collection(db, 'conversations'),
+        where('participantUids', 'array-contains', userId),
+        where('type', '==', 'group'),
+        orderBy('updatedAt', 'desc')
+    );
+    return onSnapshot(q, (snapshot) => {
+        const convos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatConversation));
+        onUpdate(convos);
+    });
+};
+
+
 // Listen for whether any conversations have unread messages
 export const listenForUnreadConversations = (
     userId: string, 

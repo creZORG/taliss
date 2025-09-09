@@ -44,42 +44,58 @@ export default function Message({ message, currentUserId, conversation }: Messag
     </Avatar>
   )
 
+  const AuthorName = () => {
+    const time = message.createdAt?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '';
+    if (isOwnMessage) {
+        return (
+             <div className="mb-1 flex items-baseline gap-2 justify-end">
+                <span className="text-xs text-muted-foreground">{time}</span>
+                <span className="font-semibold text-sm">You</span>
+            </div>
+        )
+    }
+    return (
+        <div className="mb-1 flex items-baseline gap-2">
+            <span className="font-semibold text-sm">{authorDisplayName}</span>
+            <span className="text-xs text-muted-foreground">{time}</span>
+        </div>
+    )
+  }
+
   return (
     <div
       className={cn(
-        'flex items-end gap-3',
+        'flex items-start gap-3 w-full',
         isOwnMessage ? 'justify-end' : 'justify-start'
       )}
     >
       {!isOwnMessage && (
         allowProfileLink && authorUsername ? (
-            <Link href={`/profile/${authorUsername}`}>
+            <Link href={`/profile/${authorUsername}`} className="mt-6">
                 <AuthorAvatar />
             </Link>
         ) : (
-             <AuthorAvatar />
+             <div className="mt-6"><AuthorAvatar /></div>
         )
       )}
-      <div
-        className={cn(
-          'max-w-xs rounded-2xl px-4 py-2 md:max-w-md',
-          isOwnMessage
-            ? 'bg-primary text-primary-foreground'
-            : conversation.type === 'group' ? 'bg-secondary' : 'bg-muted'
-        )}
-      >
-        {!isOwnMessage && conversation.type === 'group' && (
-             <Link href={`/profile/${authorUsername}`} className="mb-1 block text-xs font-semibold text-primary hover:underline">
-                {authorDisplayName}
-            </Link>
-        )}
-         {!isOwnMessage && conversation.type === 'random' && (
-             <p className="mb-1 block text-xs font-semibold text-primary">
-                {authorDisplayName}
-            </p>
-        )}
-        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+      <div className="w-full max-w-md">
+        <AuthorName />
+        <div
+            className={cn(
+            'rounded-2xl px-4 py-2',
+            isOwnMessage
+                ? 'bg-primary text-primary-foreground rounded-br-none'
+                : 'bg-muted rounded-bl-none'
+            )}
+        >
+            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+        </div>
       </div>
+       {isOwnMessage && (
+          <div className="mt-6">
+            <AuthorAvatar />
+          </div>
+      )}
     </div>
   );
 }

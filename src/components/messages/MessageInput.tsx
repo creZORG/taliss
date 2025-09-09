@@ -21,15 +21,16 @@ export default function MessageInput({ onSendMessage }: MessageInputProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2">
+    <form onSubmit={handleSubmit} className="flex items-center gap-2 bg-muted p-2 rounded-lg">
       <Input
         type="text"
         placeholder="Type a message..."
         value={content}
         onChange={(e) => setContent(e.target.value)}
         autoComplete="off"
+        className="bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0"
       />
-      <Button type="submit" size="icon" disabled={!content.trim()}>
+      <Button type="submit" size="icon" disabled={!content.trim()} className="rounded-full">
         <Send />
         <span className="sr-only">Send Message</span>
       </Button>

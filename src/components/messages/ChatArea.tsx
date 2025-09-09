@@ -40,10 +40,13 @@ export default function ChatArea({ conversation }: ChatAreaProps) {
       const otherParticipant = conversation.participants.find(p => p.uid !== user?.uid) as AnonymousParticipantData | undefined;
       displayName = otherParticipant ? getAnonymousDisplayName(otherParticipant) : 'Anonymous User';
       displayAvatar = `https://placehold.co/100x100/374151/FFFFFF?text=?`;
-  } else {
+  } else if (conversation.type === 'dm') {
       const otherParticipant = conversation.participants.find(p => p.uid !== user?.uid);
-      displayName = conversation.type === 'dm' ? (otherParticipant as any)?.displayName : conversation.groupName;
-      displayAvatar = conversation.type === 'dm' ? (otherParticipant as any)?.photoURL : conversation.groupAvatar;
+      displayName = otherParticipant?.displayName;
+      displayAvatar = otherParticipant?.photoURL;
+  } else {
+      displayName = conversation.groupName;
+      displayAvatar = conversation.groupAvatar;
   }
 
   useEffect(() => {
@@ -76,8 +79,8 @@ export default function ChatArea({ conversation }: ChatAreaProps) {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between gap-4 border-b bg-card p-4">
+    <div className="flex h-full flex-col bg-background">
+      <header className="flex items-center justify-between gap-4 border-b p-4">
         <div className="flex items-center gap-4">
             <Avatar className="h-10 w-10">
             <AvatarImage src={displayAvatar} alt={displayName} data-ai-hint="avatar" />
@@ -108,7 +111,7 @@ export default function ChatArea({ conversation }: ChatAreaProps) {
         </div>
       </ScrollArea>
      
-      <footer className="border-t bg-card p-4">
+      <footer className="border-t p-4">
         <MessageInput onSendMessage={handleSendMessage} />
       </footer>
     </div>
