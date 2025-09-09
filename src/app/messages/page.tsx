@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { Loader2, LogIn, MessageSquare } from 'lucide-react';
 import { getConversationsForUser, markConversationAsRead } from '@/lib/chat-service';
 import { useSearchParams } from 'next/navigation';
+import FiresReel from '@/components/fires/FiresReel';
 
 
 export default function MessagesPage() {
@@ -90,6 +91,9 @@ export default function MessagesPage() {
     return (
         <div className="flex h-screen w-full flex-col bg-background">
             <Header />
+            <div className="p-4 border-b">
+                <FiresReel />
+            </div>
             <div className="flex flex-1 overflow-hidden border-t">
                 <div className="w-80 border-r xl:w-96">
                     <ChatSidebar 
