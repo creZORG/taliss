@@ -7,6 +7,8 @@ import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
 import Footer from '@/components/layout/Footer';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import RightSidebar from '@/components/layout/RightSidebar';
+import LeftSidebar from '@/components/layout/LeftSidebar';
 
 export const metadata: Metadata = {
   title: 'Mnyama',
@@ -36,8 +38,12 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SidebarProvider>
             <UserProvider>
-                <div className="flex-grow">
-                  {children}
+                <div className="flex-grow flex flex-1">
+                  <LeftSidebar />
+                  <main className="flex-1 md:pr-48">
+                    {children}
+                  </main>
+                  <RightSidebar />
                 </div>
                 <Toaster />
             </UserProvider>

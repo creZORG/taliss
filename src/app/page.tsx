@@ -19,9 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import FiresReel from '@/components/fires/FiresReel';
-import RightSidebar from '@/components/layout/RightSidebar';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import LeftSidebar from '@/components/layout/LeftSidebar';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -134,38 +131,9 @@ export default function Home() {
          <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
           <Header />
            <div className="flex flex-1">
-            <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-               <nav className="flex flex-col gap-2">
-                  <Link href="/"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><HomeIcon /> Home</button></Link>
-                  <Link href="/discover"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><Compass /> Discover</button></Link>
-                  <Link href="/messages"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><MessageSquare /> Messages</button></Link>
-              </nav>
-            </aside>
             <main className="flex-1 px-4 py-8 md:px-8">
                 <PostFeedSkeleton />
             </main>
-             <aside className="hidden w-80 flex-col gap-6 border-l border-border p-4 xl:flex">
-               <Card>
-                  <CardHeader>
-                      <CardTitle>People you may know</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                      {[...Array(3)].map((_, i) => (
-                           <div key={i} className="flex items-center justify-between">
-                              <div className="flex items-center gap-3">
-                                  <Avatar>
-                                      <AvatarFallback />
-                                  </Avatar>
-                                  <div>
-                                      <p className="font-semibold" />
-                                      <p className="text-sm text-muted-foreground" />
-                                  </div>
-                              </div>
-                          </div>
-                      ))}
-                  </CardContent>
-             </Card>
-             </aside>
           </div>
         </div>
       )
@@ -217,12 +185,9 @@ export default function Home() {
 
 
   return (
-    <SidebarProvider>
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
-      <div className="flex flex-1">
-        <LeftSidebar />
-        <main className="flex-1 px-4 py-8 md:px-8 md:pr-56">
+      <div className="flex flex-1 px-4 py-8 md:px-8">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
@@ -285,8 +250,6 @@ export default function Home() {
                     )}
                 </div>
             </Tabs>
-        </main>
-        <RightSidebar />
       </div>
       {selectedPost && (
         <SendGiftDialog
@@ -312,6 +275,5 @@ export default function Home() {
           </div>
       </div>
     </div>
-    </SidebarProvider>
   );
 }
