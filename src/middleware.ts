@@ -13,12 +13,22 @@ const handleI18nRouting = (request: NextRequest) => {
     if (!i18n) return;
 
     const { pathname } = request.nextUrl;
+    
+    // Check if the pathname already has a locale
     const pathnameHasLocale = i18n.locales.some(
         (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
     );
 
-    if (pathnameHasLocale) return;
+    if (pathnameHasLocale) {
+         // If the path is just the locale (e.g., /fr), redirect to the localized homepage
+        if (i18n.locales.includes(pathname.substring(1))) {
+            return NextResponse.redirect(new URL(`${pathname}/`, request.url));
+        }
+        return;
+    }
+        
 
+    // If not, redirect to the default locale
     const locale = i18n.defaultLocale;
     request.nextUrl.pathname = `/${locale}${pathname}`;
     return NextResponse.redirect(request.nextUrl);
