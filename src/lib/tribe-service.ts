@@ -37,9 +37,11 @@ export const ICONS: { [key: string]: React.ElementType } = {
 interface CreateTribeData {
     chiefUid: string;
     name: string;
-    description: string;
+    motto: string;
+    rules: string;
     category: string;
-    icon: string;
+    emblem: string; // formerly icon
+    totemIcon: string;
     privacy: 'public' | 'private';
     bannerUrl?: string;
     backgroundUrl?: string;
@@ -74,10 +76,13 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
         const newTribeRef = doc(collection(db, 'tribes'));
         const newTribeData: Omit<Tribe, 'id' | 'chief'> = {
             name: tribeName,
+            motto: data.motto,
+            rules: data.rules,
             chiefUid: data.chiefUid,
-            description: data.description,
+            description: data.motto, // Using motto as description for now
             category: data.category,
-            icon: data.icon,
+            icon: data.emblem, // renamed from icon
+            totemIcon: data.totemIcon,
             privacy: data.privacy,
             memberCount: 1,
             createdAt: serverTimestamp() as Timestamp,
@@ -104,7 +109,8 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
             tribe: { 
                 id: newTribeRef.id, 
                 name: tribeName, 
-                icon: data.icon,
+                icon: data.emblem,
+                totemIcon: data.totemIcon,
                 roles: { [data.chiefUid]: 'leader' }
             }
         });
@@ -158,6 +164,7 @@ export const joinTribe = async (userId: string, tribeId: string) => {
                 id: tribeId,
                 name: tribeData.name,
                 icon: tribeData.icon,
+                totemIcon: tribeData.totemIcon,
                 roles: tribeData.roles
             }
         });

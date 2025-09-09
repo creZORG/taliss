@@ -113,11 +113,13 @@ export interface TribeMember {
 export interface Tribe {
     id: string;
     name: string;
+    motto?: string;
     description: string;
     category: string;
-    icon: string;
+    icon: string; // Emblem
     totemIcon?: string;
-    privacy: 'public' | 'private';
+    privacy: 'public' | 'private' | 'premium';
+    rules?: string;
     chiefUid: string;
     chief: UserProfile | null;
     leaders?: UserProfile[];
@@ -187,5 +189,3 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
-
-    

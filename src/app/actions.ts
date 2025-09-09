@@ -492,12 +492,13 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
 const createTribeSchema = z.object({
     uid: z.string().min(1, 'User ID is missing.'),
     name: z.string().min(3, 'Tribe name must be at least 3 characters.'),
-    icon: z.string().min(1, 'Please select an icon.'),
+    emblem: z.string().min(1, 'Please select an emblem.'),
     privacy: z.enum(['public', 'private']),
-    description: z.string().min(10, 'Description must be at least 10 characters.').max(200),
+    motto: z.string().min(10, 'Motto must be at least 10 characters.').max(200),
+    rules: z.string().min(10, 'Rules must be at least 10 characters.'),
     category: z.string().min(1, 'Please select a category.'),
     bannerUrl: z.string().url().optional().or(z.literal('')),
-    backgroundUrl: z.string().url().optional().or(z.literal('')),
+    totemIcon: z.string().min(1, 'Please select a totem.'),
 });
 
 type CreateTribeFormState = {
@@ -523,16 +524,17 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
         await createTribe({
             chiefUid: uid,
             name: validatedFields.data.name,
-            icon: validatedFields.data.icon,
+            emblem: validatedFields.data.emblem,
             privacy: validatedFields.data.privacy,
-            description: validatedFields.data.description,
+            motto: validatedFields.data.motto,
+            rules: validatedFields.data.rules,
             category: validatedFields.data.category,
             bannerUrl: validatedFields.data.bannerUrl,
-            backgroundUrl: validatedFields.data.backgroundUrl,
+            totemIcon: validatedFields.data.totemIcon
         });
         
         revalidatePath('/discover');
-        revalidatePath('/tribes/create'); // Revalidate to clear form potentially
+        revalidatePath('/tribes/create');
         return { message: `Tribe '${validatedFields.data.name}' created successfully!`, error: null };
 
     } catch (error: any) {
