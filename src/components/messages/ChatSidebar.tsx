@@ -10,6 +10,7 @@ import { PlusCircle, MessageSquarePlus, Search, Users, Dices, MessageSquare } fr
 import CreateDMDialog from './CreateDMDialog';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import CreateClanDialog from './CreateClanDialog';
 
 interface ChatSidebarProps {
   conversations: ChatConversation[];
@@ -38,6 +39,8 @@ export default function ChatSidebar({
 }: ChatSidebarProps) {
   const { user } = useUser();
   const router = useRouter();
+  const [isCreateClanOpen, setIsCreateClanOpen] = useState(false);
+
 
   const renderContent = () => {
     if (isLoading) {
@@ -93,20 +96,30 @@ export default function ChatSidebar({
     }
     
      if (view === 'clans') {
-        return clanConversations.length === 0 ? (
-             <div className="p-4 text-center text-sm text-muted-foreground h-full flex items-center justify-center">
-                You are not a member of any clans yet.
-            </div>
-        ) : (
-             clanConversations.map((clan) => (
-                 <ChatItem
-                    key={clan.id}
-                    conversation={clan}
-                    isSelected={clan.id === selectedConversationId}
-                    onSelect={() => onSelectConversation(clan)}
-                    currentUserId={user!.uid}
-                 />
-             ))
+        return (
+            <>
+                <div className="p-2">
+                    <Button variant="outline" className="w-full" onClick={() => setIsCreateClanOpen(true)}>
+                        <PlusCircle className="mr-2"/>
+                        Create Clan
+                    </Button>
+                </div>
+                {clanConversations.length === 0 ? (
+                    <div className="p-4 text-center text-sm text-muted-foreground h-full flex items-center justify-center">
+                        You are not a member of any clans yet.
+                    </div>
+                ) : (
+                    clanConversations.map((clan) => (
+                        <ChatItem
+                            key={clan.id}
+                            conversation={clan}
+                            isSelected={clan.id === selectedConversationId}
+                            onSelect={() => onSelectConversation(clan)}
+                            currentUserId={user!.uid}
+                        />
+                    ))
+                )}
+            </>
         )
     }
   }
@@ -144,6 +157,7 @@ export default function ChatSidebar({
                 <MessageSquarePlus className="mr-2" /> New Chat
             </Button>
        </div>
+       <CreateClanDialog isOpen={isCreateClanOpen} onOpenChange={setIsCreateClanOpen} />
     </>
   );
 }

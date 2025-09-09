@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { useUser } from '@/hooks/use-user';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { UserProfile, getFollowers, getFollowing } from '@/lib/user-service';
+import { UserProfile, getFollowers, getFollowing, getUserProfileOnce } from '@/lib/user-service';
 import { Loader2, Plus, Users, Search } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Checkbox } from '../ui/checkbox';
@@ -48,8 +48,8 @@ export default function CreateClanDialog({ isOpen, onOpenChange }: CreateClanDia
         const following = await getFollowing(user.uid);
         const followers = await getFollowers(user.uid);
         const friendUids = following.filter(uid => followers.includes(uid));
-        const friendProfiles = await Promise.all(friendUids.map(uid => getFollowers(uid)));
-        setFriends(friendProfiles.flat());
+        const friendProfiles = await Promise.all(friendUids.map(uid => getUserProfileOnce(uid)));
+        setFriends(friendProfiles.filter((p): p is UserProfile => p !== null));
       } catch (error) {
         console.error("Error fetching friends:", error);
         toast({ title: "Error", description: "Could not load your friends list.", variant: 'destructive' });
@@ -57,8 +57,10 @@ export default function CreateClanDialog({ isOpen, onOpenChange }: CreateClanDia
         setLoadingFriends(false);
       }
     };
-    fetchFriends();
-  }, [user, toast]);
+    if (isOpen) {
+        fetchFriends();
+    }
+  }, [user, toast, isOpen]);
 
   const handleSelectFriend = (uid: string) => {
     setSelectedFriends(prev => 
