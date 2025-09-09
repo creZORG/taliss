@@ -15,12 +15,13 @@ import { useUser } from '@/hooks/use-user';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import type { PostType } from '@/lib/types';
+import type { PostType, Tribe } from '@/lib/types';
 import PremiumSubscribeDialog from '@/components/premium/PremiumSubscribeDialog';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '../ui/card';
 import { Switch } from '../ui/switch';
 import { ScrollArea } from '../ui/scroll-area';
+import { getTribeById } from '@/lib/tribe-service';
 
 
 const initialState = {
@@ -121,12 +122,30 @@ export default function CreatePostDialog({ isOpen, onOpenChange }: CreatePostDia
   const [threadPreview, setThreadPreview] = useState<string[] | null>(null);
   const [threadMediaUrl, setThreadMediaUrl] = useState('');
 
+  const [isTribeLeader, setIsTribeLeader] = useState(false);
+  
+  useEffect(() => {
+    async function checkLeadership() {
+        if (!profile?.tribe?.id || !user) {
+            setIsTribeLeader(false);
+            return;
+        }
+        const tribe = await getTribeById(profile.tribe.id);
+        if (tribe) {
+            const userRole = tribe.roles[user.uid];
+            setIsTribeLeader(userRole === 'leader' || userRole === 'elder');
+        } else {
+            setIsTribeLeader(false);
+        }
+    }
+    checkLeadership();
+  }, [profile?.tribe?.id, user]);
+
 
   const characterLimit = useMemo(() => profile?.isPremium ? 3000 : 300, [profile]);
   const isOverLimit = !profile?.isPremium && characterCount > characterLimit;
   const isPostEmpty = characterCount === 0;
   const canPostToTribe = !!profile?.tribe;
-  const isTribeLeader = canPostToTribe && (profile?.tribe?.roles[user?.uid ?? ''] === 'leader' || profile?.tribe?.roles[user?.uid ?? ''] === 'elder');
 
 
   const handleSuccessfulSubmit = (message: string | null) => {

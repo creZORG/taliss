@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType, Tribe } from './types';
+import { getTribeById } from './tribe-service';
 
 
 // Helper to fetch author info for a post
@@ -66,7 +67,13 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         const newPostRef = doc(postsCollectionRef);
         let memberDoc;
         let memberRef;
+        let tribe: Tribe | null = null;
+        
         if (data.tribeId) {
+            tribe = await getTribeById(data.tribeId);
+            if (!tribe) {
+                throw new Error("Tribe not found.");
+            }
             memberRef = doc(db, 'tribes', data.tribeId, 'members', authorUid);
             memberDoc = await transaction.get(memberRef);
         }
@@ -80,6 +87,15 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
         const urlRegex = /(https?:\/\/[^\s]+)/g;
         const links = data.content.match(urlRegex);
         const linkUrl = data.linkUrl || (links ? links[0] : undefined);
+
+        let isAnnouncement = false;
+        if (data.isAnnouncement && tribe) {
+            const userRole = tribe.roles[authorUid];
+            if (userRole !== 'leader' && userRole !== 'elder') {
+                throw new Error("You do not have permission to make an announcement in this tribe.");
+            }
+            isAnnouncement = true;
+        }
         
         const postData: any = {
             authorUid,
@@ -95,7 +111,7 @@ export const createPost = async (authorUid: string, data: CreatePostData) => {
             likes: [],
             tribeId: data.tribeId || null,
             isArchived: false,
-            isAnnouncement: data.isAnnouncement || false,
+            isAnnouncement: isAnnouncement,
             threadId: data.threadId || null,
         };
 
