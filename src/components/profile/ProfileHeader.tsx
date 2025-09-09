@@ -76,7 +76,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   const activeMovement = user.activeMovement;
   const tribeInfo = user.tribe;
 
-  const isTribeLeader = tribeInfo && tribeInfo.roles[user.uid] === 'leader';
+  const isTribeLeader = tribeInfo && tribeInfo.roles && tribeInfo.roles[user.uid] === 'leader';
   
   // Determine follow state
   const isFollowing = loggedInUserProfile?.following?.includes(user.uid) ?? false;
