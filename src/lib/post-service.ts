@@ -19,7 +19,8 @@ import {
     where,
     onSnapshot,
     updateDoc,
-    writeBatch
+    writeBatch,
+    collectionGroup
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType, Tribe } from './types';
@@ -365,6 +366,26 @@ export const getPostById = async (postId: string, currentUserId?: string): Promi
     } as Post;
 };
 
+// Get multiple posts by their IDs
+export const getPostsByIds = async (postIds: string[]): Promise<Post[]> => {
+    if (postIds.length === 0) return [];
+    
+    // Firestore 'in' queries are limited to 30 items. We need to chunk the requests.
+    const chunks = [];
+    for (let i = 0; i < postIds.length; i += 30) {
+        chunks.push(postIds.slice(i, i + 30));
+    }
+
+    const postPromises = chunks.map(chunk => {
+        const postsRef = collection(db, 'posts');
+        const q = query(postsRef, where('__name__', 'in', chunk));
+        return fetchPosts(q);
+    });
+
+    const results = await Promise.all(postPromises);
+    return results.flat();
+};
+
 // Get all posts in a thread
 export const getThreadByPostId = async (postId: string): Promise<Post[]> => {
     const post = await getPostById(postId);
@@ -569,4 +590,34 @@ export const toggleAnnouncement = async (postId: string, makeAnnouncement: boole
     });
 };
 
+// --- Vault Service Logic ---
+
+// Save a post to a user's vault
+export const savePostToVault = async (userId: string, postId: string) => {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        vault: arrayUnion(postId)
+    });
+};
+
+// Remove a post from a user's vault
+export const removePostFromVault = async (userId: string, postId: string) => {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+        vault: arrayRemove(postId)
+    });
+};
+
+// Get a user's saved posts (list of IDs) with real-time updates
+export const getSavedPosts = (userId: string, onUpdate: (postIds: string[]) => void): (() => void) => {
+    const userRef = doc(db, 'users', userId);
+    return onSnapshot(userRef, (docSnap) => {
+        if (docSnap.exists()) {
+            const data = docSnap.data() as UserProfile;
+            onUpdate(data.vault || []);
+        } else {
+            onUpdate([]);
+        }
+    });
+};
     

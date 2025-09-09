@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, savePostToVault, removePostFromVault } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 import { joinRandomChatQueue, leaveRandomChatQueue } from '@/lib/random-chat-service';
@@ -232,6 +232,44 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
         return { error: 'Failed to toggle like.' };
     }
 }
+
+// --- SAVE TO VAULT ACTION ---
+const toggleSaveSchema = z.object({
+  postId: z.string(),
+  userId: z.string().min(1),
+  isSaved: z.enum(['true', 'false']),
+});
+
+type SaveFormState = {
+    error: string | null;
+    message?: string;
+}
+
+export async function handleToggleSave(prevState: SaveFormState, formData: FormData): Promise<SaveFormState> {
+    const validatedFields = toggleSaveSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        console.error(validatedFields.error.flatten().fieldErrors);
+        return { error: 'Invalid data.' };
+    }
+
+    try {
+        const { postId, userId, isSaved } = validatedFields.data;
+        if (isSaved === 'true') {
+            await removePostFromVault(userId, postId);
+            revalidatePath('/vault');
+            return { error: null, message: 'Removed from Vault.' };
+        } else {
+            await savePostToVault(userId, postId);
+            revalidatePath('/vault');
+            return { error: null, message: 'Saved to Vault.' };
+        }
+    } catch (error) {
+        console.error("Error toggling save:", error);
+        return { error: 'Failed to update Vault.' };
+    }
+}
+
 
 // --- COMMENT CREATION ---
 const addCommentSchema = z.object({

@@ -13,7 +13,7 @@ import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
 import { useUser } from '@/hooks/use-user';
 import { useActionState, useEffect, useState, useTransition } from 'react';
-import { handleArchivePost, handleToggleLike } from '@/app/actions';
+import { handleArchivePost, handleToggleLike, handleToggleSave } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -37,6 +37,16 @@ function LikeButton({ initialLikeCount, isLiked, pending }: { initialLikeCount: 
         <Button variant="ghost" size="sm" type="submit" disabled={pending} className={cn("flex items-center space-x-2 text-muted-foreground hover:text-destructive transition duration-200", isLiked && "text-destructive")}>
             {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isLiked && "fill-current")} />}
             <span>{initialLikeCount}</span>
+        </Button>
+    )
+}
+
+function SaveButton({ isSaved }: { isSaved: boolean }) {
+    const { pending } = useFormStatus();
+
+    return (
+        <Button variant="ghost" size="icon" type="submit" disabled={pending} className={cn("text-muted-foreground hover:text-primary h-auto p-1", isSaved && "text-primary")}>
+            {pending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Bookmark className={cn("w-5 h-5", isSaved && "fill-current")} />}
         </Button>
     )
 }
@@ -116,60 +126,84 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const router = useRouter();
     const { toast } = useToast();
     const { user, profile } = useUser();
+    
+    // States for actions
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
     const [archiveState, archiveAction] = useActionState(handleArchivePost, { message: null, error: null });
-    const [isPending, startTransition] = useTransition();
+    const [saveState, saveAction] = useActionState(handleToggleSave, { error: null, message: undefined });
+
+    const [isLikingPending, startLikeTransition] = useTransition();
+    const [isSavingPending, startSaveTransition] = useTransition();
 
     if (!post || !post.author) {
         return null;
     }
 
-    // --- Optimistic Like State ---
+    // --- Optimistic UI States ---
     const [optimisticLiked, setOptimisticLiked] = useState(post.likes?.includes(user?.uid || '') || false);
     const [optimisticLikeCount, setOptimisticLikeCount] = useState(post.likeCount || 0);
+    const [optimisticSaved, setOptimisticSaved] = useState(profile?.vault?.includes(post.id) || false);
+
 
     // Re-sync with post props if they change
     useEffect(() => {
         setOptimisticLiked(post.likes?.includes(user?.uid || '') || false);
         setOptimisticLikeCount(post.likeCount || 0);
-    }, [post.likes, post.likeCount, user?.uid]);
+        setOptimisticSaved(profile?.vault?.includes(post.id) || false);
+    }, [post.likes, post.likeCount, user?.uid, profile?.vault, post.id]);
     
+    // --- Like Action Effects ---
     useEffect(() => {
         if (likeState.error) {
             toast({ title: "Error", description: "Failed to update like.", variant: 'destructive' });
-            // Revert optimistic state
             setOptimisticLiked(prev => !prev);
             setOptimisticLikeCount(prev => optimisticLiked ? prev + 1 : prev - 1);
         }
     }, [likeState.error, toast, optimisticLiked]);
 
+    // --- Archive Action Effects ---
      useEffect(() => {
-        if (archiveState.message) {
-            toast({ title: 'Success', description: archiveState.message });
-        }
-        if (archiveState.error) {
-            toast({ title: 'Error', description: archiveState.error, variant: 'destructive' });
-        }
+        if (archiveState.message) toast({ title: 'Success', description: archiveState.message });
+        if (archiveState.error) toast({ title: 'Error', description: archiveState.error, variant: 'destructive' });
     }, [archiveState, toast]);
 
+    // --- Save Action Effects ---
+    useEffect(() => {
+        if (saveState.message) toast({ description: saveState.message });
+        if (saveState.error) {
+            toast({ title: 'Error', description: saveState.error, variant: 'destructive' });
+            setOptimisticSaved(prev => !prev);
+        }
+    }, [saveState, toast]);
+
+    // --- Form Submit Handlers ---
     const handleLikeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!user) {
             toast({title: "Login Required", description: "You must be logged in to like a post.", variant: "destructive"});
             return;
         }
-
-        startTransition(() => {
-            // Optimistic update
+        startLikeTransition(() => {
             setOptimisticLiked(prev => !prev);
-            setOptimisticLikeCount(prev => optimisticLiked ? prev - 1 : prev - 1);
-
+            setOptimisticLikeCount(prev => optimisticLiked ? prev - 1 : prev + 1);
             const formData = new FormData(e.currentTarget);
             likeAction(formData);
         });
     };
+
+     const handleSaveSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!user) {
+            toast({title: "Login Required", description: "You must be logged in to save a post.", variant: "destructive"});
+            return;
+        }
+        startSaveTransition(() => {
+            setOptimisticSaved(prev => !prev);
+            const formData = new FormData(e.currentTarget);
+            saveAction(formData);
+        });
+    };
   
-    // Convert Firestore Timestamp to Date if necessary
     const createdAtDate = post.createdAt && 'seconds' in post.createdAt 
         ? new Date(post.createdAt.seconds * 1000) 
         : new Date();
@@ -179,7 +213,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const isPremium = post.author.isPremium;
 
     const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
-        // Prevent navigation if a button or link inside the card was clicked
         if ((e.target as HTMLElement).closest('button, a, input, label, [data-ignore-card-click]')) {
         return;
         }
@@ -272,7 +305,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
   const LinkContent = () => {
     if (!post.linkUrl) return null;
     
-    // Basic domain extraction
     let domain = 'link';
     try {
         domain = new URL(post.linkUrl).hostname;
@@ -399,7 +431,15 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             isClickable && "cursor-pointer hover:bg-accent/20 duration-300"
         )}
     >
-      <TotemBadge />
+      <div className="absolute top-2 right-2 flex items-center gap-2 z-10" data-ignore-card-click>
+        <form onSubmit={handleSaveSubmit}>
+            <input type="hidden" name="postId" value={post.id} />
+            <input type="hidden" name="userId" value={user?.uid || ''} />
+            <input type="hidden" name="isSaved" value={String(optimisticSaved)} />
+            <SaveButton isSaved={optimisticSaved} />
+        </form>
+        <TotemBadge />
+      </div>
       <AuthorInfo />
       
       <AnnouncementBadge />
@@ -414,7 +454,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
           <form onSubmit={handleLikeSubmit}>
               <input type="hidden" name="postId" value={post.id} />
               <input type="hidden" name="userId" value={user?.uid || ''} />
-              <LikeButton initialLikeCount={optimisticLikeCount} isLiked={optimisticLiked} pending={isPending}/>
+              <LikeButton initialLikeCount={optimisticLikeCount} isLiked={optimisticLiked} pending={isLikingPending}/>
           </form>
            <Button variant="ghost" size="sm" onClick={handleCommentClick} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
               <MessageCircle className="w-5 h-5" />

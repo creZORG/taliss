@@ -42,6 +42,7 @@ export interface UserProfile {
     dob?: Date;
     interests?: string[];
     initialTribeId?: string | null;
+    vault?: string[]; // Array of Post IDs
 }
 
 // Function to create a user profile document in Firestore
@@ -112,6 +113,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 updatedAt: now,
                 interests: data.interests || [],
                 initialTribeId: data.initialTribeId || null,
+                vault: [],
             };
 
             const finalData: any = {

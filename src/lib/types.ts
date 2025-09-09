@@ -199,15 +199,15 @@ export interface ChatConversation {
     unreadCount: { [key: string]: number };
 }
 
-// Represents a "Fire" or story
-export interface Fire {
-    id: string;
-    author: UserProfile;
-    mediaUrl: string;
-    createdAt: Timestamp;
-}
-
 // For random chat queue
 export interface QueueMember extends AnonymousParticipantData {
     queuedAt: Timestamp;
+}
+
+export interface VaultItem {
+    postId: string;
+    savedAt: Timestamp;
+    type: 'image' | 'video' | 'sound' | 'text';
+    // a small image to show in the vault grid
+    thumbnailUrl?: string; 
 }

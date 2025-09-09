@@ -9,6 +9,7 @@ import {
     Compass,
     Award,
     Sparkles,
+    Bookmark,
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import Link from 'next/link';
@@ -23,7 +24,7 @@ const actions = [
     { icon: Compass, label: "Discover", href: "/discover" },
     { icon: Wallet, label: "Wallet", href: "/wallet" },
     { icon: Award, label: "Quests", href: "/quests" },
-    { icon: Sparkles, label: "Badges", href: "/badges" },
+    { icon: Bookmark, label: "Vault", href: "/vault" },
     { icon: Settings, label: "Settings", href: "/profile?tab=settings" },
 ];
 
