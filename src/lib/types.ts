@@ -208,6 +208,8 @@ export interface VaultItem {
     id: string;
     mediaUrl: string;
     type: 'image' | 'video' | 'sound';
+    category?: string; // Custom user-defined category
+    tags?: string[]; // AI-generated tags
     savedAt: Timestamp;
     // a small image to show in the vault grid
     thumbnailUrl?: string; 

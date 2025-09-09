@@ -593,11 +593,12 @@ export const toggleAnnouncement = async (postId: string, makeAnnouncement: boole
 // --- Vault Service Logic ---
 
 // Save media to a user's vault
-export const saveMediaToVault = async (userId: string, mediaUrl: string, mediaType: 'image' | 'video') => {
+export const saveMediaToVault = async (userId: string, mediaUrl: string, mediaType: 'image' | 'video', category?: string) => {
     const vaultRef = collection(db, 'users', userId, 'vault');
     const vaultItem: Omit<VaultItem, 'id'> = {
         mediaUrl,
         type: mediaType,
+        category: category || 'Uncategorized',
         savedAt: serverTimestamp() as Timestamp,
     };
     await addDoc(vaultRef, vaultItem);
@@ -620,4 +621,3 @@ export const getVaultItems = (userId: string, onUpdate: (items: VaultItem[]) => 
     });
 };
     
-

@@ -1,9 +1,8 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import Header from '@/components/layout/Header';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUser } from '@/hooks/use-user';
 import { getPostsByIds } from '@/lib/post-service';
 import type { Post } from '@/lib/types';
@@ -24,26 +23,38 @@ const EmptyState = () => (
 export default function BookmarksPage() {
     const { user, profile, loading: userLoading } = useUser();
     const [bookmarkedPosts, setBookmarkedPosts] = useState<Post[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [postsLoading, setPostsLoading] = useState(true);
     const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<Post | null>(null);
     const { toast } = useToast();
 
+    // Memoize the bookmarks array to prevent unnecessary re-fetches
+    const bookmarks = useMemo(() => profile?.bookmarks || [], [profile?.bookmarks]);
+
     useEffect(() => {
-        if (profile?.bookmarks && profile.bookmarks.length > 0) {
-            setLoading(true);
-            getPostsByIds(profile.bookmarks)
-                .then(setBookmarkedPosts)
+        if (userLoading) {
+            setPostsLoading(true);
+            return;
+        }
+
+        if (bookmarks.length > 0) {
+            setPostsLoading(true);
+            getPostsByIds(bookmarks)
+                .then(posts => {
+                    // Sort posts by creation date, descending
+                    const sortedPosts = posts.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
+                    setBookmarkedPosts(sortedPosts);
+                })
                 .catch(err => {
                     console.error("Failed to fetch bookmarked posts:", err);
                     toast({ title: "Error", description: "Could not load your bookmarks.", variant: "destructive" });
                 })
-                .finally(() => setLoading(false));
+                .finally(() => setPostsLoading(false));
         } else {
-            setLoading(false);
             setBookmarkedPosts([]);
+            setPostsLoading(false);
         }
-    }, [profile?.bookmarks, toast]);
+    }, [bookmarks, userLoading, toast]);
     
     const handleOpenGiftDialog = (post: Post) => {
         if (!user) {
@@ -58,7 +69,7 @@ export default function BookmarksPage() {
         setIsGiftDialogOpen(true);
     };
 
-    const isLoading = userLoading || loading;
+    const isLoading = userLoading || postsLoading;
 
     return (
         <>
@@ -66,17 +77,13 @@ export default function BookmarksPage() {
             <Header />
             <main className="flex-1 px-4 py-8 md:px-8">
                 <div className="mx-auto w-full max-w-xl space-y-8">
-                     <Card className="text-center bg-card/50 border-primary/20">
-                        <CardHeader>
-                            <CardTitle className="flex items-center justify-center gap-3 text-3xl font-bold text-primary">
-                                <Bookmark className="h-8 w-8" />
-                                My Bookmarks
-                            </CardTitle>
-                            <CardDescription className="text-lg">
-                                All the posts you've saved for later.
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
+                     <div className="text-center space-y-2">
+                        <Bookmark className="h-10 w-10 mx-auto text-primary" />
+                        <h1 className="text-4xl font-bold font-headline">My Bookmarks</h1>
+                        <p className="text-lg text-muted-foreground">
+                            All the posts you've saved for later.
+                        </p>
+                    </div>
 
                     {isLoading ? (
                         <PostFeedSkeleton />
@@ -98,4 +105,3 @@ export default function BookmarksPage() {
         </>
     );
 }
-

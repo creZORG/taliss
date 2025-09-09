@@ -259,6 +259,7 @@ export async function handleToggleBookmark(prevState: BookmarkFormState, formDat
         revalidatePath('/'); // Revalidate relevant paths
         revalidatePath(`/post/${postId}`);
         revalidatePath(`/profile`);
+        revalidatePath(`/bookmarks`);
 
         return { error: null, message: wasBookmarked ? 'Bookmarked!' : 'Removed from Bookmarks.' };
     } catch (error) {
@@ -273,6 +274,7 @@ const saveToVaultSchema = z.object({
   userId: z.string().min(1),
   mediaUrl: z.string().url(),
   mediaType: z.enum(['image', 'video']),
+  category: z.string().optional(),
 });
 
 type VaultFormState = {
@@ -289,8 +291,8 @@ export async function handleSaveToVault(prevState: VaultFormState, formData: For
     }
 
     try {
-        const { userId, mediaUrl, mediaType } = validatedFields.data;
-        await saveMediaToVault(userId, mediaUrl, mediaType);
+        const { userId, mediaUrl, mediaType, category } = validatedFields.data;
+        await saveMediaToVault(userId, mediaUrl, mediaType, category);
         revalidatePath('/vault');
         return { error: null, message: 'Saved to Vault.' };
     } catch (error) {

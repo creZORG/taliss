@@ -13,7 +13,7 @@ import { Progress } from '../ui/progress';
 import { Label } from '../ui/label';
 import { useUser } from '@/hooks/use-user';
 import { useActionState, useEffect, useState, useTransition } from 'react';
-import { handleArchivePost, handleToggleLike, handleToggleBookmark, handleSaveToVault } from '@/app/actions';
+import { handleArchivePost, handleToggleLike, handleToggleBookmark } from '@/app/actions';
 import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ICONS } from '@/lib/tribe-service';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import SaveToVaultDialog from '../vault/SaveToVaultDialog';
 
 
 interface PostCardProps {
@@ -52,10 +53,10 @@ function BookmarkButton({ isBookmarked }: { isBookmarked: boolean }) {
     )
 }
 
-function SaveToVaultButton({ isSaved }: { isSaved: boolean }) {
+function SaveToVaultButton({ isSaved, onClick }: { isSaved: boolean, onClick: () => void }) {
     const { pending } = useFormStatus();
      return (
-        <Button variant="ghost" size="icon" type="submit" disabled={pending} className="absolute top-2 right-2 bg-black/50 text-white hover:bg-black/70 hover:text-primary z-10 h-8 w-8">
+        <Button variant="ghost" size="icon" type="button" onClick={onClick} disabled={pending} className="absolute top-2 right-2 bg-black/50 text-white hover:bg-black/70 hover:text-primary z-10 h-8 w-8">
             {pending ? <Loader2 className="animate-spin" /> : (isSaved ? <BookmarkPlus className="text-primary fill-primary" /> : <BookmarkPlus />)}
             <span className="sr-only">Save to Vault</span>
         </Button>
@@ -143,10 +144,12 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
     const [likeState, likeAction] = useActionState(handleToggleLike, { error: null });
     const [archiveState, archiveAction] = useActionState(handleArchivePost, { message: null, error: null });
     const [bookmarkState, bookmarkAction] = useActionState(handleToggleBookmark, { error: null, message: undefined });
-    const [vaultState, vaultAction] = useActionState(handleSaveToVault, { error: null, message: undefined });
 
     const [isLikingPending, startLikeTransition] = useTransition();
     const [isBookmarkingPending, startBookmarkTransition] = useTransition();
+    
+    const [isVaultOpen, setIsVaultOpen] = useState(false);
+    const [vaultMedia, setVaultMedia] = useState<{ url: string, type: 'image' | 'video' } | null>(null);
 
     if (!post || !post.author) {
         return null;
@@ -188,14 +191,6 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
             setOptimisticBookmarked(prev => !prev);
         }
     }, [bookmarkState, toast]);
-
-    // --- Vault Action Effects ---
-    useEffect(() => {
-        if (vaultState.message) toast({ description: vaultState.message });
-        if (vaultState.error) {
-            toast({ title: 'Error', description: vaultState.error, variant: 'destructive' });
-        }
-    }, [vaultState, toast]);
 
     // --- Form Submit Handlers ---
     const handleLikeSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -249,6 +244,11 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
     const userRoleInTribe = post.tribeId ? profile?.tribe?.roles?.[user?.uid ?? ''] : undefined;
     const canModerate = userRoleInTribe === 'leader' || userRoleInTribe === 'elder';
+    
+    const openVaultDialog = (url: string, type: 'image' | 'video') => {
+        setVaultMedia({ url, type });
+        setIsVaultOpen(true);
+    };
 
   const TotemBadge = () => {
     if (!post.tribe || !post.tribe.icon) return null;
@@ -390,23 +390,13 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
               className="object-cover"
               data-ai-hint={post['data-ai-hint']}
             />
-             <form action={vaultAction}>
-                <input type="hidden" name="userId" value={user?.uid || ''} />
-                <input type="hidden" name="mediaUrl" value={post.mediaUrl} />
-                <input type="hidden" name="mediaType" value="image" />
-                <SaveToVaultButton isSaved={false} />
-            </form>
+             <SaveToVaultButton isSaved={false} onClick={() => openVaultDialog(post.mediaUrl!, 'image')} />
           </div>
         )}
         {post.type === 'video' && post.mediaUrl && (
           <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border mt-3">
             <video src={post.mediaUrl} controls className="w-full h-full object-cover" />
-             <form action={vaultAction}>
-                <input type="hidden" name="userId" value={user?.uid || ''} />
-                <input type="hidden" name="mediaUrl" value={post.mediaUrl} />
-                <input type="hidden" name="mediaType" value="video" />
-                <SaveToVaultButton isSaved={false} />
-            </form>
+             <SaveToVaultButton isSaved={false} onClick={() => openVaultDialog(post.mediaUrl!, 'video')} />
           </div>
         )}
       </>
@@ -456,6 +446,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
 
 
   return (
+    <>
     <div 
         onClick={handleCardClick}
         className={cn(
@@ -506,5 +497,14 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
           </Button>
       </div>
     </div>
+     {vaultMedia && (
+        <SaveToVaultDialog
+            isOpen={isVaultOpen}
+            onOpenChange={setIsVaultOpen}
+            mediaUrl={vaultMedia.url}
+            mediaType={vaultMedia.type}
+        />
+     )}
+    </>
   );
 }
