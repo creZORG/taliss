@@ -177,7 +177,7 @@ export default function Home() {
             <main className="flex-1 flex items-center justify-center">
                 <Card className="max-w-lg">
                     <CardHeader>
-                        <CardTitle className="text-3xl font-bold text-primary">Welcome to GiftChain</CardTitle>
+                        <CardTitle className="text-3xl font-bold text-primary">Welcome to Mnyama</CardTitle>
                         <CardDescription>The social gifting platform for creators.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">

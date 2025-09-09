@@ -64,7 +64,7 @@ export default function BadgesPage() {
                                 Badge Centre
                             </CardTitle>
                             <CardDescription className="text-lg">
-                                Showcase your achievements and milestones within the GiftChain community.
+                                Showcase your achievements and milestones within the Mnyama community.
                             </CardDescription>
                         </CardHeader>
                     </Card>

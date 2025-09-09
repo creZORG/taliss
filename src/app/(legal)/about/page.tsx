@@ -13,15 +13,15 @@ export default function AboutPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-3 text-3xl font-bold">
                 <Flame className="text-primary" />
-                About GiftChain
+                About Mnyama
               </CardTitle>
             </CardHeader>
             <CardContent className="prose dark:prose-invert max-w-none">
               <p>
-                Welcome to GiftChain, the social gifting platform where creativity meets community. Our mission is to empower creators and foster meaningful connections through the spirit of generosity.
+                Welcome to Mnyama, the social gifting platform where creativity meets community. Our mission is to empower creators and foster meaningful connections through the spirit of generosity.
               </p>
               <p>
-                GiftChain represents the vibrant, untamed energy of creation. We believe that every individual has a unique gift to share with the world, whether it's art, music, writing, or simply a powerful idea. Our platform is designed to help you share that gift and be rewarded for it.
+                Mnyama represents the vibrant, untamed energy of creation. We believe that every individual has a unique gift to share with the world, whether it's art, music, writing, or simply a powerful idea. Our platform is designed to help you share that gift and be rewarded for it.
               </p>
               <h3>Our Vision</h3>
               <p>

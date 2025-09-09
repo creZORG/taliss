@@ -215,4 +215,55 @@ export const createOrGetDirectConversation = async (user1: UserProfile, user2: U
     return newConversationDoc.id;
 };
 
+
+// Creates a new group conversation
+export const createGroupConversation = async (
+    creator: UserProfile,
+    memberUids: string[],
+    groupName: string,
+    groupAvatar?: string
+): Promise<string> => {
+    const allParticipantUids = [creator.uid, ...memberUids];
+    const uniqueParticipantUids = [...new Set(allParticipantUids)];
+
+    if (uniqueParticipantUids.length < 2) {
+        throw new Error("A clan must have at least two members.");
+    }
+
+    const participantProfiles = await Promise.all(
+        uniqueParticipantUids.map(uid => getUserProfileOnce(uid))
+    );
+
+    const participants: Participant[] = participantProfiles
+        .filter((p): p is UserProfile => p !== null)
+        .map(p => ({
+            uid: p.uid,
+            displayName: p.displayName || p.username || 'User',
+            photoURL: p.photoURL || `https://placehold.co/100x100/374151/FFFFFF?text=${(p.displayName || 'U').charAt(0)}`
+        }));
     
+    if (participants.length !== uniqueParticipantUids.length) {
+        throw new Error("One or more invited members could not be found.");
+    }
+
+    const unreadCount = uniqueParticipantUids.reduce((acc, uid) => {
+        acc[uid] = 0;
+        return acc;
+    }, {} as { [key: string]: number });
+    
+    const newConversationData = {
+        type: 'group',
+        participantUids: uniqueParticipantUids,
+        participants: participants,
+        groupName: groupName.trim(),
+        groupAvatar: groupAvatar || null,
+        createdBy: creator.uid,
+        admins: [creator.uid],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        unreadCount: unreadCount,
+    };
+
+    const newConversationDoc = await addDoc(collection(db, 'conversations'), newConversationData);
+    return newConversationDoc.id;
+}
