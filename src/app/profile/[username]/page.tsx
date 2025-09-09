@@ -242,5 +242,3 @@ const ProfileSkeleton = () => (
         </main>
     </div>
 )
-
-    
