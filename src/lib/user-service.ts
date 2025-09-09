@@ -185,21 +185,19 @@ export const getUserProfileOnce = async (uid: string): Promise<UserProfile | nul
 
 // Function to get a single user profile by their username
 export const getUserProfileByUsername = async (username: string): Promise<UserProfile | null> => {
-    const usersRef = collection(db, "users");
-    const q = query(usersRef, where("username", "==", username), limit(1));
-    const querySnapshot = await getDocs(q);
+    const usernameDocRef = doc(db, 'usernames', username.toLowerCase());
+    const usernameDoc = await getDoc(usernameDocRef);
 
-    if (querySnapshot.empty) {
+    if (!usernameDoc.exists()) {
+        return null; // Username doesn't exist
+    }
+
+    const { uid } = usernameDoc.data();
+    if (!uid) {
         return null;
     }
 
-    const userDoc = querySnapshot.docs[0];
-    const data = userDoc.data();
-    return { 
-        uid: userDoc.id, 
-        ...data,
-        dob: (data.dob as Timestamp)?.toDate()
-    } as UserProfile;
+    return await getUserProfileOnce(uid);
 }
 
 // Get multiple user profiles from an array of UIDs
