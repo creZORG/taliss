@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -18,11 +18,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, User, Building } from 'lucide-react';
+import { Loader2, User, Building, ArrowLeft, Info, FileText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createUserProfile, getUserProfileOnce } from '@/lib/user-service';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
+import { Separator } from '../ui/separator';
+import { Card, CardDescription, CardHeader, CardTitle } from '../ui/card';
 
 
 const loginSchema = z.object({
@@ -36,10 +38,13 @@ const registerSchema = z.object({
   password: z.string().min(6, { message: 'Password must be at least 6 characters' }),
   confirmPassword: z.string(),
   displayName: z.string().min(3, { message: 'Display name must be at least 3 characters' }),
-  username: z.string().min(1, { message: 'Username is required' }).optional(),
+  username: z.string().min(1, { message: 'Username is required' }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
+}).refine((data) => /^[a-zA-Z0-9_]{3,15}$/.test(data.username), {
+    message: "Username must be 3-15 characters long and can only contain letters, numbers, and underscores.",
+    path: ['username'],
 });
 
 
@@ -48,11 +53,14 @@ type RegisterFormInputs = z.infer<typeof registerSchema>;
 
 export default function AuthForm() {
   const { toast } = useToast();
-  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('login');
-  const [accountType, setAccountType] = useState<'personal' | 'brand'>('personal');
+  
+  // New state for multi-step registration
+  const [step, setStep] = useState(0);
+  const [isPending, startTransition] = useTransition();
+
 
   const {
     register: registerLogin,
@@ -65,10 +73,13 @@ export default function AuthForm() {
   const {
     register: registerRegister,
     handleSubmit: handleRegisterSubmit,
+    trigger,
+    getValues,
     setError: setRegisterError,
     formState: { errors: registerErrors },
   } = useForm<RegisterFormInputs>({
     resolver: zodResolver(registerSchema),
+    mode: 'onTouched'
   });
 
   const onLogin: SubmitHandler<LoginFormInputs> = async (data) => {
@@ -92,56 +103,55 @@ export default function AuthForm() {
   };
 
   const onRegister: SubmitHandler<RegisterFormInputs> = async (data) => {
-    setIsLoading(true);
+    startTransition(async () => {
+        try {
+        const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+        const user = userCredential.user;
 
-    if (data.accountType === 'personal' && data.username && data.username.length <= 4) {
-        setRegisterError("username", {
-            type: "manual",
-            message: "Usernames with 4 characters or less are reserved for brands. If you are a brand, please contact us with your verified social media handle.",
+        const profileData = {
+            email: data.email,
+            displayName: data.displayName,
+            username: data.username,
+            accountType: data.accountType,
+        };
+
+        await createUserProfile(user.uid, profileData);
+
+        toast({
+            title: 'Registration Successful',
+            description: 'Your account has been created.',
         });
-        setIsLoading(false);
-        return;
-    }
+        // No immediate redirect, useUser hook will handle it
+        } catch (error: any) {
+            if (error.message.includes("already taken")) {
+                 setRegisterError("username", {
+                    type: "manual",
+                    message: error.message,
+                });
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Registration Failed',
+                    description: error.message,
+                });
+            }
+        }
+    });
+  };
+
+  const nextStep = async () => {
+    const fieldsToValidate: (keyof RegisterFormInputs)[] = 
+      step === 1 ? ['email', 'password', 'confirmPassword'] : ['displayName', 'username'];
     
-    if (data.accountType === 'brand' && !data.email.endsWith('.com') && !data.email.endsWith('.org')) {
-        setRegisterError("email", {
-            type: "manual",
-            message: "Brand accounts require a .com or .org email for verification.",
-        });
-        setIsLoading(false);
-        return;
-    }
-
-
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      const user = userCredential.user;
-
-      const profileData = {
-        email: data.email,
-        displayName: data.displayName,
-        username: data.accountType === 'personal' ? data.username : '', // Brand accounts don't have a username handle
-        accountType: data.accountType,
-      };
-
-      // Create user profile in Firestore and wait for it to complete
-      await createUserProfile(user.uid, profileData);
-
-      toast({
-        title: 'Registration Successful',
-        description: 'Your account has been created.',
-      });
-      // No immediate redirect, useUser hook will handle it
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Registration Failed',
-        description: error.message,
-      });
-    } finally {
-      setIsLoading(false);
+    const isValid = await trigger(fieldsToValidate);
+    if (isValid) {
+      setStep(s => s + 1);
     }
   };
+
+  const prevStep = () => {
+    setStep(s => s - 1);
+  }
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
@@ -150,7 +160,6 @@ export default function AuthForm() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      // Check if profile exists, if not, create it and wait
       const existingProfile = await getUserProfileOnce(user.uid);
       if (!existingProfile) {
         await createUserProfile(user.uid, {
@@ -164,7 +173,6 @@ export default function AuthForm() {
         title: 'Login Successful',
         description: 'Welcome!',
       });
-      // No immediate redirect, useUser hook handles it.
     } catch (error: any) {
        toast({
         variant: 'destructive',
@@ -188,6 +196,77 @@ export default function AuthForm() {
         Sign in with Google
     </Button>
   )
+
+  const renderRegisterStep = () => {
+    switch(step) {
+      case 0:
+        return (
+           <div className="space-y-4 text-center">
+              <CardHeader className="p-0">
+                <CardTitle className="text-2xl">Join the Mnyama World</CardTitle>
+                <CardDescription>First, choose your account type.</CardDescription>
+              </CardHeader>
+              <RadioGroup defaultValue="personal" {...registerRegister('accountType')} className="grid grid-cols-2 gap-4 pt-4">
+                  <RadioGroupItem value="personal" id="personal" className="sr-only" />
+                  <Label htmlFor="personal" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
+                      <User className="mb-3 h-6 w-6" />
+                      <span className="font-bold">Personal</span>
+                      <span className="text-xs text-muted-foreground mt-1">For creators, enthusiasts, and individuals.</span>
+                  </Label>
+                  <RadioGroupItem value="brand" id="brand" className="sr-only" />
+                  <Label htmlFor="brand" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
+                      <Building className="mb-3 h-6 w-6" />
+                       <span className="font-bold">Brand/Org</span>
+                       <span className="text-xs text-muted-foreground mt-1">For businesses, organizations, and public figures.</span>
+                  </Label>
+              </RadioGroup>
+               <Button onClick={() => setStep(1)} className="w-full">Continue</Button>
+            </div>
+        )
+      case 1:
+        return (
+          <div className="space-y-4">
+             <div className="space-y-2">
+                <Label htmlFor="register-email">Email</Label>
+                <Input id="register-email" type="email" placeholder="contact@example.com" {...registerRegister('email')} />
+                {registerErrors.email && <p className="text-xs text-destructive">{registerErrors.email.message}</p>}
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="register-password">Password</Label>
+                <Input id="register-password" type="password" {...registerRegister('password')} />
+                {registerErrors.password && <p className="text-xs text-destructive">{registerErrors.password.message}</p>}
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input id="confirmPassword" type="password" {...registerRegister('confirmPassword')} />
+                {registerErrors.confirmPassword && <p className="text-xs text-destructive">{registerErrors.confirmPassword.message}</p>}
+            </div>
+          </div>
+        )
+      case 2:
+        return (
+            <div className="space-y-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="displayName">{getValues('accountType') === 'brand' ? 'Brand Name' : 'Display Name'}</Label>
+                    <Input id="displayName" placeholder={getValues('accountType') === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...registerRegister('displayName')} />
+                    {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
+                    {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
+                     <div className="flex items-start gap-2 p-2 mt-1 bg-secondary rounded-md text-xs text-muted-foreground">
+                        <Info className="h-5 w-5 shrink-0 mt-0.5" />
+                        { getValues('accountType') === 'brand' 
+                            ? "Your username will be your official handle. It must match your social media presence. You'll be able to link your accounts after verification."
+                            : "This is your unique handle. It can only contain letters, numbers, and underscores."
+                        }
+                    </div>
+                </div>
+            </div>
+        )
+    }
+  }
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -224,53 +303,29 @@ export default function AuthForm() {
       </TabsContent>
       <TabsContent value="register">
         <form onSubmit={handleRegisterSubmit(onRegister)} className="space-y-4 mt-4">
-            <div className="space-y-3">
-                <Label>Account Type</Label>
-                 <input type="hidden" value={accountType} {...registerRegister('accountType')} />
-                <RadioGroup value={accountType} onValueChange={(v) => setAccountType(v as 'personal' | 'brand')} className="grid grid-cols-2 gap-4">
-                    <RadioGroupItem value="personal" id="personal" className="sr-only" />
-                    <Label htmlFor="personal" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer", accountType === 'personal' && 'border-primary')}>
-                        <User className="mb-3 h-6 w-6" />
-                        Personal
-                    </Label>
-                    <RadioGroupItem value="brand" id="brand" className="sr-only" />
-                    <Label htmlFor="brand" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer", accountType === 'brand' && 'border-primary')}>
-                        <Building className="mb-3 h-6 w-6" />
-                        Brand/Org
-                    </Label>
-                </RadioGroup>
-            </div>
-           <div className="space-y-2">
-            <Label htmlFor="displayName">{accountType === 'brand' ? 'Brand Name' : 'Display Name'}</Label>
-            <Input id="displayName" placeholder={accountType === 'brand' ? 'Ministry of Gifting' : 'Alex'} {...registerRegister('displayName')} />
-             {registerErrors.displayName && <p className="text-xs text-destructive">{registerErrors.displayName.message}</p>}
-          </div>
-          {accountType === 'personal' && (
-            <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input id="username" placeholder="alex_codes" {...registerRegister('username')} />
-                {registerErrors.username && <p className="text-xs text-destructive">{registerErrors.username.message}</p>}
-            </div>
+           
+           <div className="min-h-[220px]">
+             {renderRegisterStep()}
+           </div>
+
+           {step > 0 && (
+             <>
+              <Separator />
+               <div className="flex justify-between items-center">
+                  <Button variant="ghost" onClick={prevStep} type="button">
+                      <ArrowLeft className="mr-2" /> Back
+                  </Button>
+                  {step < 2 ? (
+                      <Button onClick={nextStep} type="button">Continue</Button>
+                  ) : (
+                      <Button type="submit" disabled={isPending}>
+                          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Create Account
+                      </Button>
+                  )}
+               </div>
+             </>
            )}
-          <div className="space-y-2">
-            <Label htmlFor="register-email">Email</Label>
-            <Input id="register-email" type="email" placeholder="contact@example.com" {...registerRegister('email')} />
-             {registerErrors.email && <p className="text-xs text-destructive">{registerErrors.email.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="register-password">Password</Label>
-            <Input id="register-password" type="password" {...registerRegister('password')} />
-            {registerErrors.password && <p className="text-xs text-destructive">{registerErrors.password.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirm Password</Label>
-            <Input id="confirmPassword" type="password" {...registerRegister('confirmPassword')} />
-            {registerErrors.confirmPassword && <p className="text-xs text-destructive">{registerErrors.confirmPassword.message}</p>}
-          </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create Account
-          </Button>
         </form>
          <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
@@ -285,3 +340,5 @@ export default function AuthForm() {
     </Tabs>
   );
 }
+
+    

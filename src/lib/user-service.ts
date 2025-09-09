@@ -43,18 +43,16 @@ export interface UserProfile {
 // Function to create a user profile document in Firestore
 export const createUserProfile = async (uid: string, data: Partial<Omit<UserProfile, 'uid'>>): Promise<void> => {
     
-    // For Google Sign-In, username might be undefined. Let's create a default one.
-    const providedUsername = data.username?.toLowerCase();
-
-    if (data.accountType === 'personal' && providedUsername && providedUsername.length <= 4) {
-      throw new Error("Usernames with 4 characters or less are reserved for brands.");
+    const providedUsername = data.username?.toLowerCase().trim();
+    if (!providedUsername) {
+        throw new Error("Username is required.");
     }
-    
+
     if (data.accountType === 'brand' && !data.email?.endsWith('.com') && !data.email?.endsWith('.org')) {
         throw new Error("Brand accounts must register with a .com or .org email address.");
     }
 
-    const username = providedUsername || data.email?.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || `user_${Date.now()}`;
+    const username = providedUsername;
     
     const userDocRef = doc(db, 'users', uid);
     const usernameDocRef = doc(db, 'usernames', username);
@@ -62,7 +60,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     try {
         await runTransaction(db, async (transaction) => {
             const usernameDoc = await transaction.get(usernameDocRef);
-            if (usernameDoc.exists() && data.accountType !== 'brand') {
+            if (usernameDoc.exists()) {
                 throw new Error(`Username @${username} is already taken.`);
             }
 
@@ -73,17 +71,14 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 console.log("User document already exists, updating it.");
             }
             
-            // Set the username claim for personal accounts
-            if (data.accountType !== 'brand') {
-                transaction.set(usernameDocRef, { uid });
-            }
+            transaction.set(usernameDocRef, { uid });
 
             // Set the user profile document
             const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
             const now = serverTimestamp();
             const defaults: Partial<UserProfile> = {
                 displayName: displayName,
-                username: data.accountType === 'brand' ? '' : username, // Brand accounts don't have a username handle
+                username: username,
                 accountType: data.accountType || 'personal',
                 usernameLastUpdatedAt: now,
                 theme: 'system',
@@ -363,3 +358,5 @@ export const getReservedCountryAccounts = async (): Promise<UserProfile[]> => {
     const querySnapshot = await getDocs(q);
     return querySnapshot.docs.map(doc => ({ uid: doc.id, ...doc.data() } as UserProfile));
 }
+
+    
