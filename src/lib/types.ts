@@ -128,6 +128,8 @@ export interface Tribe {
     treasury?: {
       points: number;
     }
+    bannerUrl?: string | null;
+    backgroundUrl?: string | null;
 }
 
 
@@ -185,3 +187,5 @@ export interface ChatConversation {
     // Tracks unread messages for each participant
     unreadCount: { [key: string]: number };
 }
+
+    

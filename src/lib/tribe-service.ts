@@ -1,4 +1,5 @@
 
+
 import { db } from './firebase';
 import {
     collection,
@@ -40,6 +41,8 @@ interface CreateTribeData {
     category: string;
     icon: string;
     privacy: 'public' | 'private';
+    bannerUrl?: string;
+    backgroundUrl?: string;
 }
 
 export const createTribe = async (data: CreateTribeData): Promise<string> => {
@@ -80,6 +83,8 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
             createdAt: serverTimestamp() as Timestamp,
             members: [data.chiefUid],
             roles: { [data.chiefUid]: 'leader' },
+            bannerUrl: data.bannerUrl || null,
+            backgroundUrl: data.backgroundUrl || null,
         };
         transaction.set(newTribeRef, newTribeData);
 

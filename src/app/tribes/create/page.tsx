@@ -109,6 +109,17 @@ export default function CreateTribePage() {
                   <Textarea id="description" name="description" placeholder="A short, catchy description of what your tribe is all about." required maxLength={200} />
                   <p className="text-xs text-muted-foreground flex items-center gap-1"><Info className="h-3 w-3"/> A brief summary of your community's purpose (max 200 characters).</p>
                 </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="bannerUrl">Tribe Banner Image URL</Label>
+                        <Input id="bannerUrl" name="bannerUrl" placeholder="https://example.com/banner.png" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="backgroundUrl">Tribe Background Image URL</Label>
+                        <Input id="backgroundUrl" name="backgroundUrl" placeholder="https://example.com/background.jpg" />
+                    </div>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div className="space-y-2">

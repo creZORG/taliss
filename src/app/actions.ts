@@ -92,7 +92,7 @@ type PostFormState = {
 
 const createPostSchema = z.object({
   uid: z.string().min(1, 'User ID is missing.'),
-  type: z.enum(['text', 'statement', 'blog']),
+  type: z.enum(['text', 'statement', 'blog', 'poll', 'video']),
   content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
@@ -139,7 +139,7 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
 
 const createThreadSchema = z.object({
   uid: z.string().min(1, 'User ID is missing.'),
-  type: z.enum(['text', 'statement', 'blog']),
+  type: z.enum(['text', 'statement', 'blog', 'poll', 'video']),
   content: z.string().min(1, 'Post content cannot be empty.'),
   title: z.string().optional(),
   mediaUrl: z.string().optional(),
@@ -496,6 +496,8 @@ const createTribeSchema = z.object({
     privacy: z.enum(['public', 'private']),
     description: z.string().min(10, 'Description must be at least 10 characters.').max(200),
     category: z.string().min(1, 'Please select a category.'),
+    bannerUrl: z.string().url().optional().or(z.literal('')),
+    backgroundUrl: z.string().url().optional().or(z.literal('')),
 });
 
 type CreateTribeFormState = {
@@ -525,6 +527,8 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
             privacy: validatedFields.data.privacy,
             description: validatedFields.data.description,
             category: validatedFields.data.category,
+            bannerUrl: validatedFields.data.bannerUrl,
+            backgroundUrl: validatedFields.data.backgroundUrl,
         });
         
         revalidatePath('/discover');
@@ -627,7 +631,7 @@ export async function handleArchivePost(prevState: TribeActionState, formData: F
 const toggleAnnouncementSchema = z.object({
     postId: z.string().min(1),
     tribeId: z.string().min(1),
-    isCurrentlyAnnouncement: z.string(), // Will be 'true' or 'false'
+    isCurrentlyAnnouncement: z.string(), // 'true' or 'false'
 });
 
 export async function handleToggleAnnouncement(prevState: TribeActionState, formData: FormData): Promise<TribeActionState> {
@@ -637,22 +641,24 @@ export async function handleToggleAnnouncement(prevState: TribeActionState, form
     }
 
     try {
-        const { postId, tribeId } = validatedFields.data;
-        const makeAnnouncement = validatedFields.data.isCurrentlyAnnouncement === 'false';
-        
+        const { postId, tribeId, isCurrentlyAnnouncement } = validatedFields.data;
+        const makeAnnouncement = isCurrentlyAnnouncement !== 'true'; // Toggle the state
         await toggleAnnouncement(postId, makeAnnouncement);
 
         revalidatePath(`/tribes/${tribeId}/admin`);
         revalidatePath(`/tribes/${tribeId}`);
-        
-        const message = makeAnnouncement ? 'Post promoted to announcement.' : 'Post demoted from announcements.';
-        return { message, error: null };
+
+        return { message: `Post ${makeAnnouncement ? 'promoted' : 'demoted'} successfully!`, error: null };
     } catch (e: any) {
         console.error("Error toggling announcement:", e);
-        return { message: null, error: e.message || 'Failed to toggle announcement status.' };
+        return { message: null, error: e.message || 'Failed to toggle announcement.' };
     }
 }
     
 
     
 
+
+
+
+    

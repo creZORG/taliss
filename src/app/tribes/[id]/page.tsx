@@ -32,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import TribeLeaderboard from '@/components/tribes/TribeLeaderboard';
 import { format } from 'date-fns';
+import Image from 'next/image';
 
 
 function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: boolean }) {
@@ -53,11 +54,23 @@ function TribeHeader({ tribe, isChiefOrElder }: { tribe: Tribe, isChiefOrElder: 
     const foundedDate = tribe.createdAt ? format(tribe.createdAt.toDate(), 'MMMM d, yyyy') : 'N/A';
 
     return (
-        <div className="bg-card pt-12 pb-8">
-            <div className="mx-auto max-w-4xl px-4">
+        <div className="relative pt-12 pb-8 bg-card text-card-foreground">
+            {tribe.backgroundUrl && (
+                <Image
+                    src={tribe.backgroundUrl}
+                    alt={`${tribe.name} background`}
+                    fill
+                    className="object-cover opacity-20"
+                />
+            )}
+            <div className="relative mx-auto max-w-4xl px-4">
                 <div className="flex flex-col items-center gap-4 text-center">
                     <div className="p-4 bg-primary/10 rounded-full border-4 border-primary/50 mb-2">
-                       <TribeIcon className="h-16 w-16 text-primary" />
+                       {tribe.bannerUrl ? (
+                         <Image src={tribe.bannerUrl} alt={`${tribe.name} banner`} width={64} height={64} className="rounded-full" />
+                       ) : (
+                         <TribeIcon className="h-16 w-16 text-primary" />
+                       )}
                     </div>
                     <h1 className="text-4xl font-bold">{tribe.name}</h1>
                     <p className="text-lg text-muted-foreground max-w-2xl">{tribe.description}</p>
