@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useActionState } from 'react';
+import * as React from 'react';
 import Header from '@/components/layout/Header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dices, Loader2, UserX } from 'lucide-react';
@@ -12,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { listenForMatch, leaveRandomChat } from '@/lib/random-chat-service';
 import { useRouter }from 'next/navigation';
 import { UserProfile } from '@/lib/user-service';
+import { useFormStatus } from 'react-dom';
 
 const initialState = {
     message: null,
@@ -148,4 +150,3 @@ export default function ExplorePage() {
     </div>
   );
 }
-
