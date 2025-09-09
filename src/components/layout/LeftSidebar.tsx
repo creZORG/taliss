@@ -10,6 +10,7 @@ import Link from 'next/link';
 import {
   Sidebar,
   SidebarContent,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -38,6 +39,8 @@ export default function LeftSidebar() {
     return (
         <Sidebar>
             <SidebarContent>
+                 {/* This header acts as a spacer to push content below the main app header */}
+                <SidebarHeader className="h-16" />
                 <SidebarMenu>
                     {navItems.map((item) => (
                         <SidebarMenuItem key={item.label}>
