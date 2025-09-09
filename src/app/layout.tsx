@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider';
 import { UserProvider } from '@/hooks/use-user.tsx';
 import { Playfair_Display, PT_Sans } from 'next/font/google';
 import CreatePostButton from '@/components/post/CreatePostButton';
+import Footer from '@/components/layout/Footer';
 
 export const metadata: Metadata = {
   title: 'Mnyama',
@@ -31,12 +32,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
       <head/>
-      <body className="antialiased">
+      <body className="antialiased flex flex-col min-h-screen">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
             <UserProvider>
-                {children}
+                <div className="flex-grow">
+                  {children}
+                </div>
                 <Toaster />
                 <CreatePostButton />
+                <Footer />
             </UserProvider>
         </ThemeProvider>
       </body>

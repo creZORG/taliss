@@ -22,6 +22,7 @@ import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import { UserProfile } from '@/lib/user-service';
 import FiresReel from '@/components/fires/FiresReel';
+import Footer from '@/components/layout/Footer';
 
 export default function Home() {
   const [isGiftDialogOpen, setIsGiftDialogOpen] = useState(false);
@@ -345,7 +346,7 @@ export default function Home() {
           post={selectedPost}
         />
       )}
-      <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background p-2 lg:hidden z-10">
+      <footer className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-sm p-2 lg:hidden z-20">
           <div className="flex justify-around">
             <Button variant="ghost" size="icon"><HomeIcon /></Button>
             <Link href="/discover">
