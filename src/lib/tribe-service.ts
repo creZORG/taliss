@@ -99,7 +99,8 @@ export const createTribe = async (data: CreateTribeData): Promise<string> => {
             tribe: { 
                 id: newTribeRef.id, 
                 name: tribeName, 
-                icon: data.icon 
+                icon: data.icon,
+                roles: { [data.chiefUid]: 'leader' }
             }
         });
         
@@ -151,7 +152,8 @@ export const joinTribe = async (userId: string, tribeId: string) => {
             tribe: {
                 id: tribeId,
                 name: tribeData.name,
-                icon: tribeData.icon
+                icon: tribeData.icon,
+                roles: tribeData.roles
             }
         });
     });
