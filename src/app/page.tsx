@@ -6,7 +6,6 @@ import type { Post as PostType } from '@/lib/types';
 import Header from '@/components/layout/Header';
 import PostFeed from '@/components/feed/PostFeed';
 import SendGiftDialog from '@/components/gifting/SendGiftDialog';
-import { mockUsers } from '@/lib/mock-data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -20,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
-import { UserProfile } from '@/lib/user-service';
 import FiresReel from '@/components/fires/FiresReel';
 import RightSidebar from '@/components/layout/RightSidebar';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -131,14 +129,6 @@ export default function Home() {
     setIsGiftDialogOpen(true);
   };
 
-  const handleJoinMovement = () => {
-    toast({
-        title: "Backend Required",
-        description: "Joining a movement requires backend integration.",
-        variant: "destructive",
-    });
-  }
-
   const renderWelcomeOrLoading = () => {
     if (userLoading) {
       return (
@@ -146,10 +136,10 @@ export default function Home() {
           <Header />
            <div className="flex flex-1">
             <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-              <nav className="flex flex-col gap-2">
-                  <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                  <Button variant="ghost" className="justify-start gap-2"><Compass /> Discover</Button>
-                  <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
+               <nav className="flex flex-col gap-2">
+                  <Link href="/"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><HomeIcon /> Home</button></Link>
+                  <Link href="/discover"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><Compass /> Discover</button></Link>
+                  <Link href="/messages"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><MessageSquare /> Messages</button></Link>
               </nav>
             </aside>
             <main className="flex-1 px-4 py-8 md:px-8">
@@ -234,7 +224,7 @@ export default function Home() {
       <SubHeader />
       <div className="flex flex-1">
         <LeftSidebar />
-        <main className="flex-1 px-4 py-8 md:px-8">
+        <main className="flex-1 px-4 py-8 md:px-8 md:pr-56">
             <FiresReel />
             <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>

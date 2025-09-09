@@ -4,44 +4,20 @@
 import { 
     User, 
     Wallet, 
-    Bookmark, 
-    LifeBuoy, 
-    MessageSquareDashed, 
     Settings,
     Plus,
     Compass,
     Award,
     Sparkles,
-    Shield,
-    Users,
-    Swords,
-    Gem,
-    Leaf,
-    Rocket
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import Link from 'next/link';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar"
 import { useUser } from '@/hooks/use-user';
 import ProfilePreviewDialog from '../profile/ProfilePreviewDialog';
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import CreatePostDialog from '../post/CreatePostDialog';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
-import { Separator } from '../ui/separator';
 
 const actions = [
     { icon: Compass, label: "Discover", href: "/discover" },
@@ -54,8 +30,8 @@ const actions = [
 export default function RightSidebar() {
     const { profile } = useUser();
     const [isCreatePostOpen, setCreatePostOpen] = useState(false);
+    const [isPreviewOpen, setPreviewOpen] = useState(false);
     const { toast } = useToast();
-    const { state } = useSidebar();
 
     if (!profile) return null;
 
@@ -71,44 +47,42 @@ export default function RightSidebar() {
 
     return (
         <>
-            <Sidebar side="right" variant="floating" collapsible="icon">
-                 <SidebarContent className="flex flex-col justify-center">
-                    <SidebarMenu className="flex-1 flex flex-col justify-center gap-4">
-                         <SidebarMenuItem>
-                             <Link href="/profile">
-                                <SidebarMenuButton tooltip={{children: "Your Profile", side: "left"}} size="lg">
-                                     <Avatar className="size-8">
-                                        <AvatarImage src={profile.photoURL} alt={profile.displayName} />
-                                        <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="flex flex-col items-start">
-                                        <span className="font-semibold">{profile.displayName}</span>
-                                        <span className="text-xs text-muted-foreground">@{profile.username}</span>
-                                    </div>
-                                </SidebarMenuButton>
-                            </Link>
-                        </SidebarMenuItem>
-                        
-                        {actions.map((item) => (
-                            <SidebarMenuItem key={item.label}>
-                                <Link href={item.href} onClick={(e) => handleActionClick(e, item.href)}>
-                                    <SidebarMenuButton tooltip={{children: item.label, side: "left"}}>
-                                        <item.icon />
-                                        <span>{item.label}</span>
-                                    </SidebarMenuButton>
-                                </Link>
-                            </SidebarMenuItem>
-                        ))}
-                         <SidebarMenuItem>
-                            <SidebarMenuButton onClick={() => setCreatePostOpen(true)} tooltip={{children: "Create Post", side: "left"}}>
-                                <Plus />
-                                <span>Create Post</span>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-                 </SidebarContent>
-            </Sidebar>
+            <div className="hidden md:flex fixed right-4 top-0 h-screen items-center z-20">
+                 <div className="flex flex-col items-center justify-center gap-4 bg-card/80 backdrop-blur-sm border border-primary rounded-full w-40 h-[80vh] py-6 shadow-lg">
+                    {/* Profile Section */}
+                     <div className="flex flex-col items-center text-center">
+                        <button onClick={() => setPreviewOpen(true)}>
+                             <Avatar className="h-16 w-16 mb-2 border-2 border-primary">
+                                <AvatarImage src={profile.photoURL} alt={profile.displayName} />
+                                <AvatarFallback>{profile.displayName?.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                        </button>
+                        <h3 className="font-semibold text-sm truncate w-full px-2">{profile.displayName}</h3>
+                        <p className="text-xs text-muted-foreground">@{profile.username}</p>
+                    </div>
 
+                    {/* Actions Section */}
+                    <div className="flex flex-col gap-2 w-full px-4">
+                         <Button variant="default" className="w-full rounded-full" onClick={() => setCreatePostOpen(true)}>
+                            <Plus className="mr-2" /> Post
+                        </Button>
+                        {actions.map((item) => (
+                            <Link href={item.href} key={item.label} onClick={(e) => handleActionClick(e, item.href)}>
+                                <Button variant="ghost" className="w-full justify-start rounded-full">
+                                    <item.icon className="mr-2" />
+                                    {item.label}
+                                </Button>
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <ProfilePreviewDialog
+                isOpen={isPreviewOpen}
+                onOpenChange={setPreviewOpen}
+                user={profile}
+            />
             <CreatePostDialog
                 isOpen={isCreatePostOpen}
                 onOpenChange={setCreatePostOpen}

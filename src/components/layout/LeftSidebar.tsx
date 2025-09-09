@@ -2,26 +2,10 @@
 'use client';
 
 import { 
-    User, 
-    Wallet, 
-    Bookmark, 
-    LifeBuoy, 
-    MessageSquareDashed, 
-    Settings,
-    Plus,
-    Compass,
-    Award,
-    Sparkles,
-    Shield,
-    Users,
-    Swords,
-    Gem,
-    Leaf,
-    Rocket,
     Home,
+    Compass,
     MessageSquare,
 } from 'lucide-react';
-import { Button } from '../ui/button';
 import Link from 'next/link';
 import {
   Sidebar,
@@ -30,37 +14,29 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { useUser } from '@/hooks/use-user';
-import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
-import { Separator } from '../ui/separator';
 
 const navItems = [
     { icon: Home, label: "Home", href: "/" },
     { icon: Compass, label: "Discover", href: "/discover" },
     { icon: MessageSquare, label: "Messages", href: "/messages" },
-    { icon: Wallet, label: "Wallet", href: "/wallet" },
-    { icon: Award, label: "Quests", href: "/quests" },
-    { icon: Sparkles, label: "Badges", href: "/badges" },
 ];
 
 export default function LeftSidebar() {
     const { profile } = useUser();
-    const { toast } = useToast();
     const { state } = useSidebar();
 
 
     if (!profile) return (
          <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
               <nav className="flex flex-col gap-2">
-                  <Button variant="ghost" className="justify-start gap-2"><Home /> Home</Button>
-                  <Button variant="ghost" className="justify-start gap-2"><Compass /> Discover</Button>
-                  <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
+                  <Link href="/"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><Home /> Home</button></Link>
+                  <Link href="/discover"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><Compass /> Discover</button></Link>
+                  <Link href="/messages"><button className="flex items-center gap-2 p-2 rounded-md hover:bg-secondary w-full text-left"><MessageSquare /> Messages</button></Link>
               </nav>
         </aside>
     );
