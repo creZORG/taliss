@@ -37,10 +37,6 @@ const nextConfig: NextConfig = {
       allowedForwardedHosts: ['localhost'],
     },
   },
-  i18n: {
-    locales: ['en', 'sw', 'es', 'fr', 'de'],
-    defaultLocale: 'en',
-  }
 };
 
 export default nextConfig;

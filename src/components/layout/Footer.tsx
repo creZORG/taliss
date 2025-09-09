@@ -13,7 +13,7 @@ import { Globe, Twitter, Instagram, Linkedin } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de' }) {
+export default function Footer() {
   const router = useRouter();
 
   const navigation = {
@@ -33,11 +33,6 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
       { name: 'Terms of Service', href: '/terms-of-service' },
       { name: 'Cookie Policy', href: '/cookie-policy' },
     ],
-  }
-
-  const handleLangChange = (newLang: string) => {
-    // Simplified logic to prevent edge runtime issues
-    router.push(`/${newLang}`);
   }
 
   return (
@@ -117,23 +112,6 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
           </div>
         </div>
         <div className="mt-16 border-t border-border pt-8 sm:mt-20 lg:mt-24 flex flex-col sm:flex-row-reverse justify-between items-center gap-4">
-           <div className="flex items-center justify-center space-x-2">
-                <Globe className="h-5 w-5 text-muted-foreground" />
-                <Select defaultValue={lang} onValueChange={handleLangChange}>
-                <SelectTrigger className="w-[120px] h-8 text-xs">
-                    <SelectValue placeholder="Language" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="en">English</SelectItem>
-                    <SelectItem value="sw">Kiswahili</SelectItem>
-                    <SelectItem value="es">Español</SelectItem>
-                    <SelectItem value="fr">Français</SelectItem>
-                    <SelectItem value="de">Deutsch</SelectItem>
-                    <SelectItem value="yo" disabled>Yoruba</SelectItem>
-                    <SelectItem value="ha" disabled>Hausa</SelectItem>
-                </SelectContent>
-                </Select>
-            </div>
           <p className="text-xs leading-5 text-muted-foreground text-center sm:text-left">
             &copy; {new Date().getFullYear()} Mnyama. All rights reserved.
           </p>
