@@ -227,113 +227,111 @@ export default function Home() {
 
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
-        <Header />
-        <SubHeader />
-        <div className="flex flex-1">
-          <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
-              <nav className="flex flex-col gap-2">
-                  <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
-                  <Link href="/discover">
-                      <Button variant="ghost" className="justify-start gap-2 w-full"><Compass /> Discover</Button>
-                  </Link>
-                  <Link href="/messages" className="relative">
-                      <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
-                      <UnreadBadge count={unreadConversationsCount} />
-                  </Link>
-              </nav>
-          </aside>
-          <main className="flex-1 px-4 py-8 md:px-8">
-              <FiresReel />
-              <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
-                  <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
-                      <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>
-                      <TabsTrigger value="following"><Rss className="mr-2"/> Following</TabsTrigger>
-                      <TabsTrigger value="friends"><HeartHandshake className="mr-2"/> Friends</TabsTrigger>
-                      {profile.tribe && <TabsTrigger value="tribe"><Shield className="mr-2"/> My Tribe</TabsTrigger>}
-                  </TabsList>
-                  
-                  <div className="mt-6">
-                      <TabsContent value="foryou">
-                          {postsLoading ? <PostFeedSkeleton/> : (
-                              posts.length > 0 ? (
-                                  <PostFeed posts={posts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
-                              ) : (
-                                  <div className="text-center py-16 text-muted-foreground">
-                                      <h3 className="text-xl font-semibold">The feed is quiet...</h3>
-                                      <p>Be the first to post something or follow other users to see their posts here.</p>
-                                  </div>
-                              )
-                          )}
-                      </TabsContent>
-                      <TabsContent value="following">
-                          {followingPostsLoading ? <PostFeedSkeleton/> : (
-                              followingPosts.length > 0 ? (
-                                  <PostFeed posts={followingPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
-                              ) : (
-                                  <div className="text-center py-16 text-muted-foreground">
-                                      <h3 className="text-xl font-semibold">Nothing new...</h3>
-                                      <p>Follow people to see their posts here.</p>
-                                  </div>
-                              )
-                          )}
-                      </TabsContent>
-                      <TabsContent value="friends">
-                          {friendsPostsLoading ? <PostFeedSkeleton/> : (
-                              friendsPosts.length > 0 ? (
-                                  <PostFeed posts={friendsPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
-                              ) : (
-                                  <div className="text-center py-16 text-muted-foreground">
-                                      <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
-                                      <p>When you and another user follow each other, you'll see their posts here.</p>
-                                  </div>
-                              )
-                          )}
-                      </TabsContent>
-                      {profile.tribe && (
-                          <TabsContent value="tribe">
-                              {tribePostsLoading ? <PostFeedSkeleton/> : (
-                                  tribePosts.length > 0 ? (
-                                      <PostFeed posts={tribePosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
-                                  ) : (
-                                      <div className="text-center py-16 text-muted-foreground">
-                                          <h3 className="text-xl font-semibold">Your tribe is quiet...</h3>
-                                          <p>Be the first in your tribe to post something!</p>
-                                      </div>
-                                  )
-                              )}
-                          </TabsContent>
-                      )}
-                  </div>
-              </Tabs>
-          </main>
-          <RightSidebar />
-        </div>
-        {selectedPost && (
-          <SendGiftDialog
-            isOpen={isGiftDialogOpen}
-            onOpenChange={setIsGiftDialogOpen}
-            post={selectedPost}
-          />
-        )}
-        <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-sm p-2 lg:hidden z-20">
-            <div className="flex justify-around">
-              <Button variant="ghost" size="icon"><HomeIcon /></Button>
-              <Link href="/discover">
-                  <Button variant="ghost" size="icon"><Compass /></Button>
-              </Link>
-              <div className="w-12 h-12"></div>
-              <Link href="/messages" className="relative">
-                  <Button variant="ghost" size="icon"><MessageSquare /></Button>
-                  <UnreadBadge count={unreadConversationsCount} />
-              </Link>
-              <Link href="/profile">
-                  <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={profile.photoURL!} /></Avatar></Button>
-              </Link>
-            </div>
-        </div>
+    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+      <Header />
+      <SubHeader />
+      <div className="flex flex-1">
+        <aside className="hidden w-64 flex-col border-r border-border p-4 lg:flex">
+            <nav className="flex flex-col gap-2">
+                <Button variant="ghost" className="justify-start gap-2"><HomeIcon /> Home</Button>
+                <Link href="/discover">
+                    <Button variant="ghost" className="justify-start gap-2 w-full"><Compass /> Discover</Button>
+                </Link>
+                <Link href="/messages" className="relative">
+                    <Button variant="ghost" className="justify-start gap-2 w-full"><MessageSquare /> Messages</Button>
+                    <UnreadBadge count={unreadConversationsCount} />
+                </Link>
+            </nav>
+        </aside>
+        <main className="flex-1 px-4 py-8 md:px-8 md:pr-40">
+            <FiresReel />
+            <Tabs defaultValue="foryou" className="w-full" onValueChange={handleTabChange}>
+                <TabsList className={cn("grid w-full max-w-xl mx-auto", profile.tribe ? "grid-cols-4" : "grid-cols-3")}>
+                    <TabsTrigger value="foryou"><Flame className="mr-2"/> For You</TabsTrigger>
+                    <TabsTrigger value="following"><Rss className="mr-2"/> Following</TabsTrigger>
+                    <TabsTrigger value="friends"><HeartHandshake className="mr-2"/> Friends</TabsTrigger>
+                    {profile.tribe && <TabsTrigger value="tribe"><Shield className="mr-2"/> My Tribe</TabsTrigger>}
+                </TabsList>
+                
+                <div className="mt-6">
+                    <TabsContent value="foryou">
+                        {postsLoading ? <PostFeedSkeleton/> : (
+                            posts.length > 0 ? (
+                                <PostFeed posts={posts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">The feed is quiet...</h3>
+                                    <p>Be the first to post something or follow other users to see their posts here.</p>
+                                </div>
+                            )
+                        )}
+                    </TabsContent>
+                    <TabsContent value="following">
+                        {followingPostsLoading ? <PostFeedSkeleton/> : (
+                            followingPosts.length > 0 ? (
+                                <PostFeed posts={followingPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">Nothing new...</h3>
+                                    <p>Follow people to see their posts here.</p>
+                                </div>
+                            )
+                        )}
+                    </TabsContent>
+                    <TabsContent value="friends">
+                        {friendsPostsLoading ? <PostFeedSkeleton/> : (
+                            friendsPosts.length > 0 ? (
+                                <PostFeed posts={friendsPosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
+                            ) : (
+                                <div className="text-center py-16 text-muted-foreground">
+                                    <h3 className="text-xl font-semibold">No posts from friends yet.</h3>
+                                    <p>When you and another user follow each other, you'll see their posts here.</p>
+                                </div>
+                            )
+                        )}
+                    </TabsContent>
+                    {profile.tribe && (
+                        <TabsContent value="tribe">
+                            {tribePostsLoading ? <PostFeedSkeleton/> : (
+                                tribePosts.length > 0 ? (
+                                    <PostFeed posts={tribePosts} onGift={handleOpenGiftDialog} showAds={!profile.isPremium} />
+                                ) : (
+                                    <div className="text-center py-16 text-muted-foreground">
+                                        <h3 className="text-xl font-semibold">Your tribe is quiet...</h3>
+                                        <p>Be the first in your tribe to post something!</p>
+                                    </div>
+                                )
+                            )}
+                        </TabsContent>
+                    )}
+                </div>
+            </Tabs>
+        </main>
+        <RightSidebar />
       </div>
-    </SidebarProvider>
+      {selectedPost && (
+        <SendGiftDialog
+          isOpen={isGiftDialogOpen}
+          onOpenChange={setIsGiftDialogOpen}
+          post={selectedPost}
+        />
+      )}
+      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-sm p-2 lg:hidden z-20">
+          <div className="flex justify-around">
+            <Button variant="ghost" size="icon"><HomeIcon /></Button>
+            <Link href="/discover">
+                <Button variant="ghost" size="icon"><Compass /></Button>
+            </Link>
+            <div className="w-12 h-12"></div>
+            <Link href="/messages" className="relative">
+                <Button variant="ghost" size="icon"><MessageSquare /></Button>
+                <UnreadBadge count={unreadConversationsCount} />
+            </Link>
+            <Link href="/profile">
+                <Button variant="ghost" size="icon"><Avatar className="h-8 w-8"><AvatarImage src={profile.photoURL!} /></Avatar></Button>
+            </Link>
+          </div>
+      </div>
+    </div>
   );
 }

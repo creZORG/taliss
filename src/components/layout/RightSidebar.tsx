@@ -7,29 +7,23 @@ import {
     Bookmark, 
     LifeBuoy, 
     MessageSquareDashed, 
-    Settings,
-    LogOut
+    Settings
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { auth } from '@/lib/firebase';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { useUser } from '@/hooks/use-user';
 import ProfilePreviewDialog from '../profile/ProfilePreviewDialog';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 const actions = [
-    { icon: User, tooltip: "Profile", href: "/profile" },
-    { icon: Wallet, tooltip: "Wallet", href: "/wallet" },
-    { icon: Bookmark, tooltip: "Saved Vault", href: "#" },
-    { icon: MessageSquareDashed, tooltip: "Random Chat", href: "#" },
-    { icon: LifeBuoy, tooltip: "Support", href: "#" },
-    { icon: Settings, tooltip: "Settings", href: "/profile?tab=settings" },
+    { icon: User, label: "Profile", href: "/profile" },
+    { icon: Wallet, label: "Wallet", href: "/wallet" },
+    { icon: Bookmark, label: "Saved Vault", href: "#" },
+    { icon: MessageSquareDashed, label: "Random Chat", href: "#" },
+    { icon: LifeBuoy, label: "Support", href: "#" },
+    { icon: Settings, label: "Settings", href: "/profile?tab=settings" },
 ];
 
 export default function RightSidebar() {
@@ -47,34 +41,25 @@ export default function RightSidebar() {
 
     return (
         <>
-        <div className="hidden xl:flex flex-col justify-center fixed right-4 top-0 h-full z-20">
-            <div className="bg-card/60 backdrop-blur-md border border-border p-2 rounded-full shadow-lg h-auto max-h-[60vh]">
-                 <TooltipProvider>
-                    <div className="flex flex-col items-center gap-2">
-                        {actions.map((item) => (
-                            <Tooltip key={item.tooltip}>
-                                <TooltipTrigger asChild>
-                                    <Link href={item.href} onClick={(e) => handleProfileClick(e, item.href)}>
-                                        <Button variant="ghost" size="icon" className="rounded-full h-10 w-10">
-                                            <item.icon className="h-5 w-5" />
-                                        </Button>
-                                    </Link>
-                                </TooltipTrigger>
-                                <TooltipContent side="left">
-                                    <p>{item.tooltip}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        ))}
-                    </div>
-                </TooltipProvider>
+            {/* This is the floating pill for medium screens and up */}
+            <div className="hidden md:flex fixed right-4 top-1/2 -translate-y-1/2 h-[60vh] z-20">
+                <div className="bg-card/60 backdrop-blur-md border border-border p-3 rounded-full shadow-lg flex flex-col justify-center gap-2">
+                    {actions.map((item) => (
+                        <Link href={item.href} key={item.label} onClick={(e) => handleProfileClick(e, item.href)}>
+                            <Button variant="ghost" className="w-full justify-start gap-3 px-4 h-12 rounded-full text-base">
+                                <item.icon className="h-5 w-5" />
+                                <span>{item.label}</span>
+                            </Button>
+                        </Link>
+                    ))}
+                </div>
             </div>
-        </div>
-        <ProfilePreviewDialog 
-            isOpen={isPreviewOpen}
-            onOpenChange={setPreviewOpen}
-            user={profile}
-        />
+            
+            <ProfilePreviewDialog 
+                isOpen={isPreviewOpen}
+                onOpenChange={setPreviewOpen}
+                user={profile}
+            />
         </>
     );
 }
-

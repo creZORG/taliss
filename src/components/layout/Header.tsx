@@ -20,7 +20,6 @@ import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Skeleton } from '../ui/skeleton';
 import ThemeToggle from '../theme/ThemeToggle';
-import { SidebarTrigger } from '../ui/sidebar';
 
 
 export default function Header() {
@@ -102,9 +101,6 @@ export default function Header() {
         <ThemeToggle />
         {!loading && user && <Notifications />}
         {renderUserMenu()}
-        <div className="xl:hidden">
-            <SidebarTrigger />
-        </div>
       </div>
     </header>
   );
