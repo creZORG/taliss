@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState } from 'react';
@@ -119,7 +120,7 @@ export default function AuthForm() {
       const profileData = {
         email: data.email,
         displayName: data.displayName,
-        username: data.accountType === 'personal' ? data.username : data.displayName.toLowerCase().replace(/\s+/g, ''),
+        username: data.accountType === 'personal' ? data.username : '', // Brand accounts don't have a username handle
         accountType: data.accountType,
       };
 

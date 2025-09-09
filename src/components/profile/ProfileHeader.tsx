@@ -188,7 +188,7 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
             <div className="space-y-2">
                 <div className="flex items-center gap-3 justify-center">
                     <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{displayName}</h1>
-                    {isPremium && !isTribeLeader && (
+                    {isPremium && !isTribeLeader && !user.isVerified && (
                         <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
                             <Sparkles className="h-4 w-4" />
                             <span>Premium</span>
@@ -196,10 +196,10 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                     )}
                 </div>
                  <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                    <span>@{username}</span>
+                    {!user.isVerified && <span>@{username}</span>}
                       {isTribeLeader && tribeInfo && (
                         <>
-                            <span>&bull;</span>
+                            {!user.isVerified && <span>&bull;</span>}
                             <span className="font-semibold text-primary">Chief of {tribeInfo.name}</span>
                         </>
                     )}

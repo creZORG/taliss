@@ -62,7 +62,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     try {
         await runTransaction(db, async (transaction) => {
             const usernameDoc = await transaction.get(usernameDocRef);
-            if (usernameDoc.exists()) {
+            if (usernameDoc.exists() && data.accountType !== 'brand') {
                 throw new Error(`Username @${username} is already taken.`);
             }
 
@@ -73,15 +73,17 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 console.log("User document already exists, updating it.");
             }
             
-            // Set the username claim
-            transaction.set(usernameDocRef, { uid });
+            // Set the username claim for personal accounts
+            if (data.accountType !== 'brand') {
+                transaction.set(usernameDocRef, { uid });
+            }
 
             // Set the user profile document
             const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
             const now = serverTimestamp();
             const defaults: Partial<UserProfile> = {
                 displayName: displayName,
-                username: username,
+                username: data.accountType === 'brand' ? '' : username, // Brand accounts don't have a username handle
                 accountType: data.accountType || 'personal',
                 usernameLastUpdatedAt: now,
                 theme: 'system',
