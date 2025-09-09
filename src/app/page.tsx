@@ -16,7 +16,6 @@ import { useToast } from '@/hooks/use-toast';
 import PostFeedSkeleton from '@/components/feed/PostFeedSkeleton';
 import { getFollowingPosts, getPosts, getFriendsPosts, getPostsByTribe } from '@/lib/post-service';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import SubHeader from '@/components/layout/SubHeader';
 import { listenForUnreadConversations } from '@/lib/chat-service';
 import { cn } from '@/lib/utils';
 import FiresReel from '@/components/fires/FiresReel';
@@ -221,7 +220,6 @@ export default function Home() {
     <SidebarProvider>
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
-      <SubHeader />
       <div className="flex flex-1">
         <LeftSidebar />
         <main className="flex-1 px-4 py-8 md:px-8 md:pr-56">
