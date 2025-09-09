@@ -38,6 +38,7 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de
   const handleLangChange = (newLang: string) => {
     // The pathname from `usePathname` doesn't include the locale.
     // e.g. for /en/about, pathname is /about
+    // We construct the new path with the new locale.
     const newPath = `/${newLang}${pathname}`;
     router.push(newPath);
   }

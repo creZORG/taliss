@@ -14,24 +14,23 @@ const handleI18nRouting = (request: NextRequest) => {
 
     const { pathname } = request.nextUrl;
     
-    // Check if the pathname already has a locale
-    const pathnameHasLocale = i18n.locales.some(
-        (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
+    // Check if the pathname is missing a locale
+    const pathnameIsMissingLocale = i18n.locales.every(
+        (locale) => !pathname.startsWith(`/${locale}/`) && pathname !== `/${locale}`
     );
 
-    if (pathnameHasLocale) {
-         // If the path is just the locale (e.g., /fr), redirect to the localized homepage
-        if (i18n.locales.includes(pathname.substring(1))) {
-            return NextResponse.redirect(new URL(`${pathname}/`, request.url));
-        }
-        return;
+    // Redirect if there is no locale
+    if (pathnameIsMissingLocale) {
+        const locale = i18n.defaultLocale;
+        return NextResponse.redirect(
+            new URL(`/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}`, request.url)
+        );
     }
-        
 
-    // If not, redirect to the default locale
-    const locale = i18n.defaultLocale;
-    request.nextUrl.pathname = `/${locale}${pathname}`;
-    return NextResponse.redirect(request.nextUrl);
+    // If the path is just the locale (e.g., /fr), redirect to the localized homepage
+    if (i18n.locales.includes(pathname.substring(1))) {
+        return NextResponse.redirect(new URL(`${pathname}/`, request.url));
+    }
 }
 
 
