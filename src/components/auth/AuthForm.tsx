@@ -42,8 +42,13 @@ const registerSchema = z.object({
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
-}).refine((data) => /^[a-zA-Z0-9_]{3,15}$/.test(data.username), {
-    message: "Username must be 3-15 characters long and can only contain letters, numbers, and underscores.",
+}).refine((data) => {
+    if (data.accountType === 'brand') {
+        return /^[a-zA-Z0-9_]{3,15}$/.test(data.username);
+    }
+    return /^[a-zA-Z0-9_]{5,15}$/.test(data.username)
+}, {
+    message: "Username must be 5-15 characters long and can only contain letters, numbers, and underscores. Brand usernames can be 3-15 characters.",
     path: ['username'],
 });
 
@@ -75,12 +80,15 @@ export default function AuthForm() {
     handleSubmit: handleRegisterSubmit,
     trigger,
     getValues,
-    setError: setRegisterError,
+    setValue,
+    watch,
     formState: { errors: registerErrors },
   } = useForm<RegisterFormInputs>({
     resolver: zodResolver(registerSchema),
     mode: 'onTouched'
   });
+
+  const accountType = watch('accountType');
 
   const onLogin: SubmitHandler<LoginFormInputs> = async (data) => {
     setIsLoading(true);
@@ -123,22 +131,16 @@ export default function AuthForm() {
         });
         // No immediate redirect, useUser hook will handle it
         } catch (error: any) {
-            if (error.message.includes("Username")) {
-                 setRegisterError("username", {
-                    type: "manual",
-                    message: error.message,
-                });
-            } else if (error.message.includes("email")) {
-                 setRegisterError("email", {
-                    type: "manual",
-                    message: error.message,
-                });
+            if (String(error).includes("Username")) {
+                toast({ variant: 'destructive', title: 'Registration Failed', description: String(error) });
+            } else if (String(error).includes("email")) {
+                 toast({ variant: 'destructive', title: 'Registration Failed', description: String(error) });
             }
             else {
                  toast({
                     variant: 'destructive',
                     title: 'Registration Failed',
-                    description: error.message,
+                    description: String(error),
                 });
             }
         }
@@ -157,7 +159,7 @@ export default function AuthForm() {
 
     if (isValid) {
       if (step === 1 && getValues('accountType') === 'brand' && !getValues('email').endsWith('.com') && !getValues('email').endsWith('.org')) {
-        setRegisterError('email', { type: 'manual', message: 'Brand accounts must use a .com or .org email.' });
+        toast({ title: 'Invalid Email', description: 'Brand accounts must use a .com or .org email.', variant: 'destructive'});
         return;
       }
       setStep(s => s + 1);
@@ -221,7 +223,11 @@ export default function AuthForm() {
                 <CardTitle className="text-2xl">Join the Mnyama World</CardTitle>
                 <CardDescription>First, choose your account type.</CardDescription>
               </CardHeader>
-              <RadioGroup defaultValue="personal" {...registerRegister('accountType')} className="grid grid-cols-2 gap-4 pt-4">
+              <RadioGroup 
+                defaultValue="personal" 
+                onValueChange={(value) => setValue('accountType', value as 'personal' | 'brand')}
+                className="grid grid-cols-2 gap-4 pt-4"
+              >
                   <RadioGroupItem value="personal" id="personal" className="sr-only" />
                   <Label htmlFor="personal" className="flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer [&:has([data-state=checked])]:border-primary">
                       <User className="mb-3 h-6 w-6" />

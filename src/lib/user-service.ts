@@ -30,6 +30,7 @@ export interface UserProfile {
         id: string;
         name: string;
         icon: string;
+        totemIcon: string;
         roles: { [key: string]: 'leader' | 'elder' | 'member' };
     } | null;
     // Social fields
@@ -66,6 +67,11 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
     
     try {
         await runTransaction(db, async (transaction) => {
+            const userDoc = await transaction.get(userDocRef);
+            if (userDoc.exists()) {
+                throw new Error("User document already exists.");
+            }
+            
             if (username) {
                 const usernameDocRef = doc(db, 'usernames', username);
                 const usernameDoc = await transaction.get(usernameDocRef);
@@ -75,11 +81,6 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 transaction.set(usernameDocRef, { uid });
             }
 
-            const userDoc = await transaction.get(userDocRef);
-            if (userDoc.exists()) {
-                // This can happen with Google Sign-In if the user record exists but the profile creation failed before.
-                // We can just update the existing record.
-            }
             
             // Set the user profile document
             const displayName = data.displayName || data.email?.split('@')[0] || 'New User';
