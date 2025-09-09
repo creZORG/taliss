@@ -5,11 +5,13 @@ import { auth } from '@/lib/firebase-admin';
 import { getUserProfileOnce } from './lib/user-service';
 
 const i18n = {
-    locales: ['en', 'sw', 'es'],
+    locales: ['en', 'sw', 'es', 'fr', 'de'],
     defaultLocale: 'en',
 };
 
 const handleI18nRouting = (request: NextRequest) => {
+    if (!i18n) return;
+
     const { pathname } = request.nextUrl;
     const pathnameHasLocale = i18n.locales.some(
         (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`

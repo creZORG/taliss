@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
     },
   },
   i18n: {
-    locales: ['en', 'sw', 'es'],
+    locales: ['en', 'sw', 'es', 'fr', 'de'],
     defaultLocale: 'en',
   }
 };

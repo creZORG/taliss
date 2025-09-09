@@ -13,7 +13,7 @@ import { Globe, Twitter, Instagram, Linkedin } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 
-export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' }) {
+export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de' }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -127,6 +127,8 @@ export default function Footer({ lang }: { lang: 'en' | 'sw' | 'es' }) {
                     <SelectItem value="en">English</SelectItem>
                     <SelectItem value="sw">Kiswahili</SelectItem>
                     <SelectItem value="es">Español</SelectItem>
+                    <SelectItem value="fr">Français</SelectItem>
+                    <SelectItem value="de">Deutsch</SelectItem>
                     <SelectItem value="yo" disabled>Yoruba</SelectItem>
                     <SelectItem value="ha" disabled>Hausa</SelectItem>
                 </SelectContent>

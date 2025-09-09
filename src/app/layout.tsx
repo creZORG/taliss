@@ -29,7 +29,7 @@ export default function RootLayout({
   params,
 }: Readonly<{
   children: React.ReactNode;
-  params: { lang: 'en' | 'sw' | 'es' };
+  params: { lang: 'en' | 'sw' | 'es' | 'fr' | 'de' };
 }>) {
   return (
     <html lang={params.lang} suppressHydrationWarning className={`${playfair.variable} ${ptSans.variable}`}>
