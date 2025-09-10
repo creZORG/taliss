@@ -29,21 +29,21 @@ function QuestsAdminTab() {
     )
 }
 
-function MarketplaceAdminTab() {
+function ShopAdminTab() {
     return (
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Store />
-                    Marketplace Management
+                    Shop Management
                 </CardTitle>
                 <CardDescription>
-                    Add, edit, and manage items available for purchase in the marketplace.
+                    Add, edit, and manage items available for purchase in The Shop.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-muted-foreground mb-4">Marketplace management tools are under development.</p>
-                <Button variant="outline" disabled>Go to Marketplace Dashboard</Button>
+                <p className="text-muted-foreground mb-4">Shop management tools are under development.</p>
+                <Button variant="outline" disabled>Go to Shop Dashboard</Button>
             </CardContent>
         </Card>
     )
@@ -61,7 +61,7 @@ export default function AdminCryptoPage() {
                 <TabsTrigger value="gas">Gas Optimizer</TabsTrigger>
                 <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
                 <TabsTrigger value="quests">Quests</TabsTrigger>
-                <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
+                <TabsTrigger value="shop">The Shop</TabsTrigger>
             </TabsList>
             <TabsContent value="gas" className="mt-4">
                <GasOptimizer />
@@ -85,8 +85,8 @@ export default function AdminCryptoPage() {
              <TabsContent value="quests" className="mt-4">
                <QuestsAdminTab />
             </TabsContent>
-             <TabsContent value="marketplace" className="mt-4">
-                <MarketplaceAdminTab />
+             <TabsContent value="shop" className="mt-4">
+                <ShopAdminTab />
             </TabsContent>
         </Tabs>
     </div>
