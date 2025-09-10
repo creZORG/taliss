@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,14 +15,16 @@ import RegisterForm from '@/components/auth/RegisterForm';
 export default function LoginPage() {
   const { user, loading } = useUser();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextUrl = searchParams.get('next');
   const [activeTab, setActiveTab] = useState('login');
 
   useEffect(() => {
-    // If loading is finished and there IS a user, redirect to homepage
+    // If loading is finished and there IS a user, redirect
     if (!loading && user) {
-      router.push('/');
+      router.push(nextUrl || '/');
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, nextUrl]);
 
 
   if (loading || user) {
