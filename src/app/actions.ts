@@ -9,6 +9,7 @@ import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 import { joinRandomChatQueue, leaveRandomChatQueue } from '@/lib/random-chat-service';
+import { logActivity } from '@/lib/activity-log-service';
 
 
 // --- GAS OPTIMIZER ---
@@ -124,7 +125,19 @@ export async function handleCreatePost(prevState: PostFormState, formData: FormD
             pollOptions: formData.getAll('pollOptions[]').filter(opt => typeof opt === 'string' && opt.trim() !== '') as string[] | undefined,
         };
 
-        await createPost(validatedFields.data.uid, postData);
+        const newPostId = await createPost(validatedFields.data.uid, postData);
+
+        await logActivity(uid, {
+          actionType: 'CREATE_POST',
+          entityType: 'post',
+          entityId: newPostId,
+          context: {
+            postType: postData.type,
+            characterCount: postData.content.length,
+            hasMedia: !!postData.mediaUrl,
+            tribeId: postData.tribeId || null
+          }
+        });
 
         revalidatePath('/'); // Revalidate the homepage feed
         if (postData.tribeId) {
@@ -163,7 +176,17 @@ export async function handleCreateThread(prevState: PostFormState, formData: For
     }
 
     try {
-        await createThread(uid, validatedFields.data);
+        const threadId = await createThread(uid, validatedFields.data);
+
+        await logActivity(uid, {
+            actionType: 'CREATE_THREAD',
+            entityType: 'thread',
+            entityId: threadId,
+            context: {
+                characterCount: validatedFields.data.content.length,
+                tribeId: validatedFields.data.tribeId || null,
+            }
+        });
 
         revalidatePath('/'); // Revalidate the homepage feed
         if (validatedFields.data.tribeId) {
@@ -203,6 +226,13 @@ export async function handleDeletePost(prevState: DeletePostState, formData: For
 
     try {
         await deletePost(postId, authorUid);
+
+        await logActivity(currentUserId, {
+            actionType: 'DELETE_POST',
+            entityType: 'post',
+            entityId: postId,
+        });
+
         revalidatePath('/');
         return { message: 'Post deleted successfully.' };
     } catch (error: any) {
@@ -234,6 +264,14 @@ export async function handleToggleLike(prevState: LikeFormState, formData: FormD
         const { postId, userId, commentId } = validatedFields.data;
         const { wasLiked } = await toggleLikeInDb(postId, userId, commentId);
 
+        if (wasLiked) {
+            await logActivity(userId, {
+                actionType: 'LIKE',
+                entityType: commentId ? 'comment' : 'post',
+                entityId: commentId || postId,
+            });
+        }
+        
         // Send notification only when a post/comment is liked, not unliked
         if (wasLiked) {
             if (commentId) {
@@ -289,6 +327,12 @@ export async function handleToggleBookmark(prevState: BookmarkFormState, formDat
     try {
         const { postId, userId } = validatedFields.data;
         const { wasBookmarked } = await toggleBookmark(userId, postId);
+
+        await logActivity(userId, {
+            actionType: wasBookmarked ? 'ADD_BOOKMARK' : 'REMOVE_BOOKMARK',
+            entityType: 'post',
+            entityId: postId,
+        });
         
         revalidatePath('/'); // Revalidate relevant paths
         revalidatePath(`/post/${postId}`);
@@ -328,6 +372,13 @@ export async function handleSaveToVault(prevState: VaultFormState, formData: For
     try {
         const { userId, mediaUrl, mediaType, category, note } = validatedFields.data;
         await saveMediaToVault(userId, mediaUrl, mediaType, category, note);
+        
+        await logActivity(userId, {
+            actionType: 'SAVE_TO_VAULT',
+            entityType: mediaType,
+            entityId: mediaUrl, // Using URL as a unique identifier
+        });
+
         revalidatePath('/vault');
         return { error: null, message: 'Saved to Vault.' };
     } catch (error) {
@@ -364,7 +415,17 @@ export async function handleAddComment(prevState: CommentFormState, formData: Fo
 
     try {
         const { postId, content, parentId } = validatedFields.data;
-        await addCommentToPost(uid, postId, content, parentId);
+        const newCommentId = await addCommentToPost(uid, postId, content, parentId);
+
+        await logActivity(uid, {
+            actionType: parentId ? 'REPLY_TO_COMMENT' : 'CREATE_COMMENT',
+            entityType: 'comment',
+            entityId: newCommentId,
+            context: {
+                postId: postId,
+                parentId: parentId || null
+            }
+        });
         
         // Create notification for the post author
         const post = await getPostById(postId);
@@ -416,6 +477,12 @@ export async function handleFollowUser(prevState: FollowFormState, formData: For
 
         const { isPending } = await followUser(followerId, targetUserId);
 
+        await logActivity(followerId, {
+            actionType: isPending ? 'REQUEST_FOLLOW' : 'FOLLOW_USER',
+            entityType: 'user',
+            entityId: targetUserId,
+        });
+
         revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
         
@@ -444,6 +511,12 @@ export async function handleUnfollowUser(prevState: FollowFormState, formData: F
         }
 
         await unfollowUser(followerId, targetUserId);
+
+        await logActivity(followerId, {
+            actionType: 'UNFOLLOW_USER',
+            entityType: 'user',
+            entityId: targetUserId,
+        });
         
         revalidatePath(`/profile/${targetUser.username}`);
         revalidatePath(`/profile`);
@@ -473,6 +546,13 @@ export async function handleApproveFollowRequest(prevState: FollowRequestState, 
     try {
         const { requesterId, targetUserId } = validatedFields.data;
         await approveFollowRequest(requesterId, targetUserId);
+
+        await logActivity(targetUserId, {
+            actionType: 'APPROVE_FOLLOW_REQUEST',
+            entityType: 'user',
+            entityId: requesterId,
+        });
+
         // Revalidating the target user's (your own) notifications will happen automatically via listener
         return { error: null };
     } catch(e) {
@@ -490,6 +570,13 @@ export async function handleDeclineFollowRequest(prevState: FollowRequestState, 
     try {
         const { requesterId, targetUserId } = validatedFields.data;
         await declineFollowRequest(requesterId, targetUserId);
+
+        await logActivity(targetUserId, {
+            actionType: 'DECLINE_FOLLOW_REQUEST',
+            entityType: 'user',
+            entityId: requesterId,
+        });
+
         return { error: null };
     } catch(e) {
         console.error(e);
@@ -526,6 +613,13 @@ export async function handleUpdateProfile(prevState: ProfileFormState, formData:
 
     try {
         await updateUserProfile(validatedFields.data.uid, validatedFields.data);
+
+        await logActivity(validatedFields.data.uid, {
+            actionType: 'UPDATE_PROFILE',
+            entityType: 'user',
+            entityId: validatedFields.data.uid,
+        });
+
         revalidatePath('/profile');
         revalidatePath(`/profile/${validatedFields.data.username}`);
         return { message: 'Profile updated successfully!', error: null };
@@ -567,6 +661,16 @@ export async function handleUpdateUsername(prevState: UsernameFormState, formDat
         const profile = await getUserProfileOnce(uid);
 
         await updateUsername(uid, newUsername);
+
+        await logActivity(uid, {
+            actionType: 'UPDATE_USERNAME',
+            entityType: 'user',
+            entityId: uid,
+            context: {
+                oldUsername: profile?.username,
+                newUsername: newUsername
+            }
+        });
 
         revalidatePath('/profile');
         if (profile?.username) {
@@ -614,7 +718,7 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
     }
     
     try {
-        await createTribe({
+        const newTribeId = await createTribe({
             chiefUid: uid,
             name: validatedFields.data.name,
             emblem: validatedFields.data.emblem,
@@ -624,6 +728,16 @@ export async function handleCreateTribe(prevState: CreateTribeFormState, formDat
             category: validatedFields.data.category,
             bannerUrl: validatedFields.data.bannerUrl,
             totemIcon: validatedFields.data.totemIcon
+        });
+
+        await logActivity(uid, {
+            actionType: 'CREATE_TRIBE',
+            entityType: 'tribe',
+            entityId: newTribeId,
+            context: {
+                name: validatedFields.data.name,
+                privacy: validatedFields.data.privacy,
+            }
         });
         
         revalidatePath('/discover');
@@ -653,6 +767,13 @@ export async function handleJoinTribe(prevState: TribeActionState, formData: For
     }
     try {
         await joinTribe(validatedFields.data.uid, validatedFields.data.tribeId);
+
+        await logActivity(validatedFields.data.uid, {
+            actionType: 'JOIN_TRIBE',
+            entityType: 'tribe',
+            entityId: validatedFields.data.tribeId,
+        });
+
         revalidatePath('/discover');
         revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
         return { message: 'Successfully joined tribe!', error: null };
@@ -669,6 +790,13 @@ export async function handleLeaveTribe(prevState: TribeActionState, formData: Fo
     }
     try {
         await leaveTribe(validatedFields.data.uid, validatedFields.data.tribeId);
+
+        await logActivity(validatedFields.data.uid, {
+            actionType: 'LEAVE_TRIBE',
+            entityType: 'tribe',
+            entityId: validatedFields.data.tribeId,
+        });
+
         revalidatePath('/discover');
         revalidatePath(`/tribes/${validatedFields.data.tribeId}`);
         return { message: 'Successfully left tribe.', error: null };
@@ -777,6 +905,13 @@ export async function handleJoinRandomChatQueue(prevState: RandomChatState, form
             gender: validatedFields.data.gender,
             country: validatedFields.data.country,
         });
+
+        await logActivity(validatedFields.data.uid, {
+            actionType: 'JOIN_RANDOM_CHAT_QUEUE',
+            entityType: 'system',
+            entityId: 'randomChat',
+        });
+
         return { message: 'You have joined the queue.', error: null };
     } catch(e: any) {
         console.error(e);
@@ -797,6 +932,13 @@ export async function handleLeaveRandomChatQueue(prevState: RandomChatState, for
 
     try {
         await leaveRandomChatQueue(validatedFields.data.uid);
+
+        await logActivity(validatedFields.data.uid, {
+            actionType: 'LEAVE_RANDOM_CHAT_QUEUE',
+            entityType: 'system',
+            entityId: 'randomChat',
+        });
+
         return { message: 'You have left the queue.', error: null };
     } catch(e: any) {
         console.error(e);
