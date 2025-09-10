@@ -6,13 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Award, CheckCircle, Gift, Heart, Megaphone, Milestone, Puzzle, ShieldCheck, Star, UserPlus, Zap } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+type QuestStatus = 'incomplete' | 'completed' | 'claimed';
 
 type Quest = {
+  id: string;
   title: string;
   description: string;
   points: string;
   icon: React.ElementType;
-  action?: () => void;
+  href?: string;
 }
 
 type QuestCategory = {
@@ -24,14 +30,22 @@ type QuestCategory = {
 
 export default function QuestsPage() {
   const { toast } = useToast();
+  
+  // In a real app, this state would come from the user's profile
+  const [questStatuses, setQuestStatuses] = useState<Record<string, QuestStatus>>({
+    'daily-login': 'completed',
+    'first-post': 'incomplete',
+    'send-gift': 'incomplete',
+  });
 
-  const handleAction = (feature: string) => {
+  const handleClaim = (questId: string, points: string) => {
+    setQuestStatuses(prev => ({ ...prev, [questId]: 'claimed' }));
     toast({
-        title: "Backend Required",
-        description: `The '${feature}' feature is not yet active.`,
-        variant: "destructive",
+        title: "Reward Claimed!",
+        description: `You've earned ${points}.`,
     });
-  }
+    // In a real app, this would trigger a backend function.
+  };
 
   const questData: QuestCategory[] = [
     {
@@ -39,8 +53,8 @@ export default function QuestsPage() {
         icon: Zap,
         description: 'Complete these tasks every day to keep earning.',
         quests: [
-            { title: 'Daily Login', description: 'Log in to your account.', points: '+20 pts', icon: CheckCircle, action: () => handleAction('Daily Login') },
-            { title: 'First Post of the Day', description: 'Share your thoughts or creations.', points: '+25 pts', icon: Megaphone, action: () => handleAction('Post') },
+            { id: 'daily-login', title: 'Daily Login', description: 'Log in to your account.', points: '+20 pts', icon: CheckCircle },
+            { id: 'first-post', title: 'First Post of the Day', description: 'Share your thoughts or creations.', points: '+25 pts', icon: Megaphone, href: '/' },
         ]
     },
     {
@@ -48,10 +62,10 @@ export default function QuestsPage() {
         icon: Gift,
         description: 'Engage with the community by gifting.',
         quests: [
-            { title: 'Send a Gift', description: 'Send a gift to a creator you admire.', points: '+10 pts / gift', icon: Gift, action: () => handleAction('Gifting') },
-            { title: 'Receive a Gift', description: 'Get rewarded when others value your content.', points: '+15 pts / gift', icon: Award },
-            { title: 'Like a Post', description: 'Show appreciation for content.', points: '+2 pts', icon: Heart, action: () => handleAction('Liking') },
-            { title: 'Comment on a Post', description: 'Join the conversation.', points: '+5 pts', icon: Megaphone, action: () => handleAction('Commenting') },
+            { id: 'send-gift', title: 'Send a Gift', description: 'Send a gift to a creator you admire.', points: '+10 pts / gift', icon: Gift, href: '/' },
+            { id: 'receive-gift', title: 'Receive a Gift', description: 'Get rewarded when others value your content.', points: '+15 pts / gift', icon: Award },
+            { id: 'like-post', title: 'Like a Post', description: 'Show appreciation for content.', points: '+2 pts', icon: Heart, href: '/' },
+            { id: 'comment-post', title: 'Comment on a Post', description: 'Join the conversation.', points: '+5 pts', icon: Megaphone, href: '/' },
         ]
     },
     {
@@ -59,7 +73,7 @@ export default function QuestsPage() {
         icon: UserPlus,
         description: 'Help the GiftChain community grow.',
         quests: [
-            { title: 'Invite a Friend', description: 'Invite a friend who signs up and verifies.', points: '+100 pts', icon: UserPlus, action: () => handleAction('Invites') },
+            { id: 'invite-friend', title: 'Invite a Friend', description: 'Invite a friend who signs up and verifies.', points: '+100 pts', icon: UserPlus },
         ]
     },
     {
@@ -67,16 +81,16 @@ export default function QuestsPage() {
         icon: Puzzle,
         description: 'Complete tasks from our partners.',
         quests: [
-            { title: 'Follow a Sponsor', description: 'Follow a sponsored account on our platform.', points: '+50 pts', icon: Star, action: () => handleAction('Sponsors') },
-            { title: 'Visit Partner Site', description: 'Check out one of our partner\'s websites.', points: '+75 pts', icon: CheckCircle, action: () => handleAction('Sponsors') },
+            { id: 'follow-sponsor', title: 'Follow a Sponsor', description: 'Follow a sponsored account on our platform.', points: '+50 pts', icon: Star, href: '/discover' },
+            { id: 'visit-partner', title: 'Visit Partner Site', description: 'Check out one of our partner\'s websites.', points: '+75 pts', icon: CheckCircle },
         ]
     },
   ];
 
   const bonusData: Quest[] = [
-      { title: 'Early Adopter', description: 'Be one of the first 1,000 users to join.', points: '+500 pts', icon: Award },
-      { title: 'Gifting Milestone', description: 'Send your 10th gift.', points: '+50 pts', icon: Milestone },
-      { title: 'Creator Milestone', description: 'Publish your 100th post.', points: '+50 pts', icon: Milestone },
+      { id: 'early-adopter', title: 'Early Adopter', description: 'Be one of the first 1,000 users to join.', points: '+500 pts', icon: Award },
+      { id: 'gifting-milestone', title: 'Gifting Milestone', description: 'Send your 10th gift.', points: '+50 pts', icon: Milestone },
+      { id: 'creator-milestone', title: 'Creator Milestone', description: 'Publish your 100th post.', points: '+50 pts', icon: Milestone },
   ]
 
   return (
@@ -100,7 +114,12 @@ export default function QuestsPage() {
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                         {category.quests.map((quest) => (
-                            <QuestCard key={quest.title} quest={quest} />
+                            <QuestCard 
+                                key={quest.id} 
+                                quest={quest} 
+                                status={questStatuses[quest.id] || 'incomplete'}
+                                onClaim={() => handleClaim(quest.id, quest.points)}
+                            />
                         ))}
                     </CardContent>
                 </Card>
@@ -116,7 +135,12 @@ export default function QuestsPage() {
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {bonusData.map((quest) => (
-                        <QuestCard key={quest.title} quest={quest} />
+                        <QuestCard 
+                            key={quest.id} 
+                            quest={quest}
+                            status={questStatuses[quest.id] || 'incomplete'}
+                            onClaim={() => handleClaim(quest.id, quest.points)}
+                        />
                     ))}
                 </CardContent>
             </Card>
@@ -145,9 +169,26 @@ export default function QuestsPage() {
   );
 }
 
-function QuestCard({ quest }: { quest: Quest }) {
+function QuestCard({ quest, status, onClaim }: { quest: Quest, status: QuestStatus, onClaim: () => void }) {
+  const renderAction = () => {
+    switch (status) {
+        case 'incomplete':
+            if(quest.href) {
+                 return <Button size="sm" variant="outline" asChild><Link href={quest.href}>Go</Link></Button>
+            }
+            return <Button size="sm" variant="outline" disabled>Go</Button>
+        case 'completed':
+            return <Button size="sm" onClick={onClaim}>Claim Reward</Button>
+        case 'claimed':
+            return <Button size="sm" variant="ghost" disabled><CheckCircle className="mr-2 text-green-500" /> Claimed</Button>
+    }
+  }
+
   return (
-    <Card className="bg-card hover:border-accent transition-colors">
+    <Card className={cn(
+        "bg-card hover:border-accent transition-colors",
+        status === 'claimed' && 'bg-secondary/50 opacity-70'
+    )}>
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
         <div className="space-y-1">
             <CardTitle className="text-base font-medium">{quest.title}</CardTitle>
@@ -157,12 +198,10 @@ function QuestCard({ quest }: { quest: Quest }) {
       </CardHeader>
       <CardContent className="flex items-end justify-between">
         <div className="text-xl font-bold text-primary">{quest.points}</div>
-        {quest.action && (
-            <Button size="sm" variant="outline" onClick={quest.action}>
-                Go
-            </Button>
-        )}
+        {renderAction()}
       </CardContent>
     </Card>
   )
 }
+
+    

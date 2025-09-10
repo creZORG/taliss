@@ -15,10 +15,40 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState } from 'react';
 
 
 // In a real app, this would come from a global state/context or Firebase
 const IS_POINTS_PHASE = true;
+
+function DailyClaimCard() {
+    const { toast } = useToast();
+    const [claimed, setClaimed] = useState(false);
+
+    const handleClaim = () => {
+        setClaimed(true);
+        toast({
+            title: "Tokens Claimed!",
+            description: "200 PTKN have been added to your wallet.",
+        });
+        // In a real app, this would trigger a backend call.
+    }
+
+    return (
+        <Card className="bg-primary/10 border-primary/20">
+            <CardHeader>
+                <CardTitle className="text-lg">Daily Token Claim</CardTitle>
+                <CardDescription>Claim your free testnet tokens every 24 hours to use for gifting.</CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+                <Button size="lg" className="w-full" disabled={claimed} onClick={handleClaim}>
+                    {claimed ? "Claimed for Today" : "Claim 200 PTKN"}
+                </Button>
+            </CardContent>
+        </Card>
+    );
+}
+
 
 export default function WalletPage() {
     const { toast } = useToast();
@@ -64,7 +94,8 @@ export default function WalletPage() {
                     <TabsContent value="testnet" className="mt-6 grid gap-8 md:grid-cols-2">
                         {/* Balances Section */}
                         <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-foreground">Balances</h2>
+                            <h2 className="text-lg font-semibold text-foreground">Balances & Claims</h2>
+                             <DailyClaimCard />
                             <div className="space-y-4">
                                 {/* Airdrop Points Card */}
                                 <Card className={cn("border-2", IS_POINTS_PHASE ? "border-primary shadow-neon-primary" : "border-border")}>
@@ -105,25 +136,6 @@ export default function WalletPage() {
                                 </Card>
                             </div>
 
-                            <div className="flex gap-2">
-                                <Button className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
-                                    <Send className="mr-2" /> Withdraw
-                                </Button>
-                                <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE} onClick={handleBackendRequired}>
-                                    <ArrowLeftRight className="mr-2" /> Swap
-                                </Button>
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="secondary" className="w-full" disabled={IS_POINTS_PHASE}>
-                                            Deposit <ChevronDown className="ml-2" />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-56">
-                                        <DropdownMenuItem onClick={handleBackendRequired}>From Exchange</DropdownMenuItem>
-                                        <DropdownMenuItem onClick={handleBackendRequired}>From another wallet</DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </div>
                         </div>
 
                         {/* History and Stats Section */}
@@ -231,5 +243,7 @@ function Badge({ isPointsPhase }: { isPointsPhase: boolean }) {
         </div>
     )
 }
+
+    
 
     

@@ -1,7 +1,32 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Coins } from 'lucide-react';
+import { Coins, Award } from 'lucide-react';
 import GasOptimizer from '@/components/gifting/GasOptimizer';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+
+function QuestsAdminTab() {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Award />
+                    Quest Management
+                </CardTitle>
+                <CardDescription>
+                    Create, edit, and monitor airdrop quests for the community.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground mb-4">Quest management features are under development.</p>
+                <Button variant="outline" asChild>
+                    <Link href="/admin/quests">Go to Quest Dashboard</Link>
+                </Button>
+            </CardContent>
+        </Card>
+    )
+}
 
 export default function AdminCryptoPage() {
 
@@ -10,25 +35,37 @@ export default function AdminCryptoPage() {
         <div className="flex items-center justify-between space-y-2">
             <h2 className="text-3xl font-bold tracking-tight">Crypto Management</h2>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            <div className="col-span-4 lg:col-span-3">
-                 <GasOptimizer />
-            </div>
-            <Card className="col-span-4 lg:col-span-4">
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                       <Coins />
-                       Tokenomics
-                    </CardTitle>
-                    <CardDescription>
-                        Manage token distribution and other economic settings.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground">Token management features coming soon.</p>
-                </CardContent>
-            </Card>
-        </div>
+         <Tabs defaultValue="gas">
+            <TabsList>
+                <TabsTrigger value="gas">Gas Optimizer</TabsTrigger>
+                <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
+                <TabsTrigger value="quests">Quests</TabsTrigger>
+            </TabsList>
+            <TabsContent value="gas" className="mt-4">
+               <GasOptimizer />
+            </TabsContent>
+            <TabsContent value="tokenomics" className="mt-4">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                        <Coins />
+                        Tokenomics
+                        </CardTitle>
+                        <CardDescription>
+                            Manage token distribution and other economic settings.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground">Token management features coming soon.</p>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+             <TabsContent value="quests" className="mt-4">
+               <QuestsAdminTab />
+            </TabsContent>
+        </Tabs>
     </div>
   );
 }
+
+    
