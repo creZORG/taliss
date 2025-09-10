@@ -1,7 +1,7 @@
 
 
 import { db } from './firebase';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp, deleteField } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, DocumentData, collection, writeBatch, increment, arrayUnion, arrayRemove, getDocs, query, where, limit, runTransaction, Timestamp, deleteField, orderBy } from 'firebase/firestore';
 import { createNotification } from './notification-service';
 import type { Movement, Tribe } from './types';
 
@@ -577,3 +577,4 @@ export const toggleUserPremium = async (uid: string) => {
     await updateDoc(userRef, { isPremium: !currentStatus });
     return !currentStatus;
 };
+
