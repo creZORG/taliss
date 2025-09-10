@@ -1,15 +1,22 @@
 
 "use client";
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, Image as ImageIcon, Music } from 'lucide-react';
 import { handleAddComment } from '@/app/actions';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import VaultReplyDialog from '../vault/VaultReplyDialog';
 
 interface CommentFormProps {
   postId: string;
@@ -28,8 +35,8 @@ function SubmitButton() {
     const { pending } = useFormStatus();
     return (
         <Button type="submit" disabled={pending} size="sm">
-            {pending ? <Loader2 className="animate-spin"/> : <Send />}
-            {pending ? 'Posting...' : 'Post Comment'}
+            {pending ? <Loader2 className="animate-spin"/> : <Send className="h-4 w-4" />}
+            <span className="sr-only">Post Comment</span>
         </Button>
     )
 }
@@ -40,6 +47,8 @@ export default function CommentForm({ postId, parentId, onCommentPosted, showAva
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [isVaultReplyOpen, setIsVaultReplyOpen] = useState(false);
+
 
   useEffect(() => {
     if (state.message) {
@@ -67,6 +76,20 @@ export default function CommentForm({ postId, parentId, onCommentPosted, showAva
     }
   }, [autoFocus]);
 
+  const handleUploadFromDevice = () => {
+    toast({
+        title: "Coming Soon!",
+        description: "Uploading media directly from your device will be available in a future update."
+    })
+  }
+
+  const handleVaultReply = (mediaUrl: string) => {
+    toast({
+      title: "Feature in progress!",
+      description: `Replying with ${mediaUrl}. Final implementation requires backend changes.`,
+    });
+  }
+
 
   if (loading) {
     return <div>Loading...</div>;
@@ -77,6 +100,7 @@ export default function CommentForm({ postId, parentId, onCommentPosted, showAva
   }
   
   return (
+    <>
     <form ref={formRef} action={formAction} className="flex items-start gap-4">
       {showAvatar && (
        <Avatar className="h-10 w-10 border-2 border-primary">
@@ -95,12 +119,33 @@ export default function CommentForm({ postId, parentId, onCommentPosted, showAva
           className="w-full"
           required
         />
-        <div className="flex justify-end">
+        <div className="flex justify-between items-center">
+            <div className="flex items-center gap-1">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                            <ImageIcon className="text-muted-foreground" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                        <DropdownMenuItem onClick={() => setIsVaultReplyOpen(true)}>Choose from Vault</DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleUploadFromDevice}>Upload from device</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+
+                <Button variant="ghost" size="icon" disabled>
+                    <Music className="text-muted-foreground opacity-50"/>
+                </Button>
+            </div>
             <SubmitButton />
         </div>
       </div>
     </form>
+     <VaultReplyDialog 
+        isOpen={isVaultReplyOpen}
+        onOpenChange={setIsVaultReplyOpen}
+        onSelectMedia={handleVaultReply}
+    />
+    </>
   );
 }
-
-    
