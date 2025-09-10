@@ -160,27 +160,36 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
   return (
     <>
     <div className={cn(
-        "bg-card pt-12 pb-12 rounded-b-3xl relative",
+        "relative",
          isPremium && "bg-gradient-to-br from-primary/10 to-card"
     )}>
-      <MovementBanner />
+        <div className="h-48 bg-secondary/50 relative">
+            {user.backgroundUrl && (
+                <Image
+                    src={user.backgroundUrl}
+                    alt={`${displayName}'s background`}
+                    fill
+                    className="object-cover"
+                />
+            )}
+        </div>
       <div className="mx-auto max-w-xl px-4">
-        <div className="flex flex-col items-center gap-6 text-center">
+        <div className="flex flex-col items-center gap-6 text-center -mt-20">
             <div className="relative">
                 <Avatar className={cn(
-                    "h-32 w-32 border-4",
-                    isPremium || isTribeLeader ? "border-primary shadow-neon-primary" : "border-border"
+                    "h-32 w-32 border-4 border-background",
+                    isPremium || isTribeLeader ? "shadow-neon-primary" : ""
                 )}>
                     <AvatarImage src={profilePicUrl} alt={displayName} />
                     <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
                  {isTribeLeader && (
-                    <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-1.5 rounded-full border-4 border-card">
+                    <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-1.5 rounded-full border-4 border-background">
                        <Crown className="h-5 w-5" />
                     </div>
                 )}
                  {user.isVerified && !isTribeLeader && (
-                    <div className="absolute -bottom-2 -right-2 bg-blue-500 text-white p-1.5 rounded-full border-4 border-card">
+                    <div className="absolute -bottom-2 -right-2 bg-blue-500 text-white p-1.5 rounded-full border-4 border-background">
                         <CheckCircle className="h-5 w-5" />
                     </div>
                  )}

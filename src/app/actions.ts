@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest, toggleBookmark } from '@/lib/user-service';
+import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest, toggleBookmark, toggleUserVerified, toggleUserPremium } from '@/lib/user-service';
 import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, saveMediaToVault } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
@@ -769,6 +769,42 @@ export async function handleLeaveRandomChatQueue(prevState: RandomChatState, for
     } catch(e: any) {
         console.error(e);
         return { message: null, error: e.message || 'Failed to leave queue.' };
+    }
+}
+
+// --- ADMIN USER ACTIONS ---
+type AdminActionState = {
+    message: string | null;
+    error: string | null;
+};
+
+const adminUserActionSchema = z.object({
+    uid: z.string().min(1, 'User ID is missing.'),
+});
+
+export async function handleVerifyUser(prevState: AdminActionState, formData: FormData): Promise<AdminActionState> {
+    const validated = adminUserActionSchema.safeParse(Object.fromEntries(formData));
+    if (!validated.success) return { message: null, error: "Invalid data" };
+
+    try {
+        const wasVerified = await toggleUserVerified(validated.data.uid);
+        revalidatePath('/admin/users');
+        return { message: `User ${wasVerified ? 'verified' : 'un-verified'}.`, error: null };
+    } catch(e: any) {
+        return { message: null, error: e.message || "Failed to update user." };
+    }
+}
+
+export async function handleTogglePremium(prevState: AdminActionState, formData: FormData): Promise<AdminActionState> {
+     const validated = adminUserActionSchema.safeParse(Object.fromEntries(formData));
+    if (!validated.success) return { message: null, error: "Invalid data" };
+
+    try {
+        const wasPremium = await toggleUserPremium(validated.data.uid);
+        revalidatePath('/admin/users');
+        return { message: `User premium status ${wasPremium ? 'granted' : 'revoked'}.`, error: null };
+    } catch(e: any) {
+        return { message: null, error: e.message || "Failed to update user." };
     }
 }
     

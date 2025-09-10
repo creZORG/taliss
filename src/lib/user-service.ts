@@ -14,6 +14,7 @@ export interface UserProfile {
     username?: string;
     usernameLastUpdatedAt?: Timestamp;
     photoURL?: string;
+    backgroundUrl?: string;
     bio?: string;
     theme?: string;
     walletAddress?: string;
@@ -519,4 +520,34 @@ export const getBookmarkedPosts = (userId: string, onUpdate: (postIds: string[])
             onUpdate([]);
         }
     });
+};
+
+// --- Admin User Management ---
+
+export const getAllUsers = async (): Promise<UserProfile[]> => {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({
+        uid: doc.id,
+        ...doc.data()
+    } as UserProfile));
+};
+
+export const toggleUserVerified = async (uid: string) => {
+    const userRef = doc(db, 'users', uid);
+    const userDoc = await getDoc(userRef);
+    if (!userDoc.exists()) throw new Error("User not found");
+    const currentStatus = userDoc.data().isVerified || false;
+    await updateDoc(userRef, { isVerified: !currentStatus });
+    return !currentStatus;
+};
+
+export const toggleUserPremium = async (uid: string) => {
+    const userRef = doc(db, 'users', uid);
+    const userDoc = await getDoc(userRef);
+    if (!userDoc.exists()) throw new Error("User not found");
+    const currentStatus = userDoc.data().isPremium || false;
+    await updateDoc(userRef, { isPremium: !currentStatus });
+    return !currentStatus;
 };
