@@ -17,6 +17,7 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get('next');
+  const refCode = searchParams.get('ref');
   const [activeTab, setActiveTab] = useState('login');
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function LoginPage() {
                     <LoginForm />
                 </TabsContent>
                 <TabsContent value="register" className="mt-4">
-                    <RegisterForm />
+                    <RegisterForm refCode={refCode} />
                 </TabsContent>
             </Tabs>
         </CardContent>

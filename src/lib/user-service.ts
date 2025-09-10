@@ -47,6 +47,7 @@ export interface UserProfile {
     dob?: Date;
     interests?: string[];
     initialTribeId?: string | null;
+    referredBy?: string;
     bookmarks?: string[]; // Array of Post IDs
     vaultCategories?: string[];
 }
@@ -119,6 +120,7 @@ export const createUserProfile = async (uid: string, data: Partial<Omit<UserProf
                 updatedAt: now,
                 interests: data.interests || [],
                 initialTribeId: data.initialTribeId || null,
+                referredBy: data.referredBy || null,
                 bookmarks: [],
                 vaultCategories: ['Default', 'Memes', 'Reactions'],
             };
@@ -441,6 +443,16 @@ export const getFollowers = async (uid: string): Promise<string[]> => {
     return user?.followers || [];
 }
 
+export const getReferredUsers = async (referrerId: string): Promise<UserProfile[]> => {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, where('referredBy', '==', referrerId), orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({
+        uid: doc.id,
+        ...doc.data()
+    } as UserProfile));
+}
+
 export const getReservedCountryAccounts = async (): Promise<UserProfile[]> => {
     const usersRef = collection(db, "users");
     const q = query(
@@ -565,5 +577,3 @@ export const toggleUserPremium = async (uid: string) => {
     await updateDoc(userRef, { isPremium: !currentStatus });
     return !currentStatus;
 };
-
-      

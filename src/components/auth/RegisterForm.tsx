@@ -39,6 +39,7 @@ const registerSchema = z.object({
   }),
   interests: z.array(z.string()).optional(),
   initialTribeId: z.string().optional(),
+  referredBy: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -64,7 +65,7 @@ const interestsList = [
     { id: 'sports', label: 'Sports', icon: <Users/> },
 ];
 
-export default function RegisterForm() {
+export default function RegisterForm({ refCode }: { refCode: string | null }) {
   const { toast } = useToast();
   const [step, setStep] = useState(0);
   const [isPending, startTransition] = useTransition();
@@ -82,6 +83,7 @@ export default function RegisterForm() {
     mode: 'onTouched',
     defaultValues: {
         accountType: 'personal',
+        referredBy: refCode || undefined,
     }
   });
 
@@ -102,6 +104,7 @@ export default function RegisterForm() {
             dob: data.dob,
             interests: data.interests,
             initialTribeId: data.initialTribeId,
+            referredBy: data.referredBy,
         };
 
         await createUserProfile(user.uid, profileData);
@@ -289,6 +292,7 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onRegister)} className="space-y-4">
+        <input type="hidden" {...register('referredBy')} />
         <div className="min-h-[220px]">
             {renderRegisterStep()}
         </div>

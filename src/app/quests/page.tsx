@@ -5,13 +5,14 @@ import Header from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Award, CheckCircle, Gift, Heart, Megaphone, Milestone, Puzzle, ShieldCheck, Star, UserPlus, Zap, Clipboard, Users, Activity } from 'lucide-react';
-import { useState } from 'react';
+import { Award, CheckCircle, Gift, Heart, Megaphone, Milestone, Puzzle, ShieldCheck, Star, UserPlus, Zap, Clipboard, Users, Activity, Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from '@/hooks/use-user';
 import { Input } from '@/components/ui/input';
+import { UserProfile, getReferredUsers } from '@/lib/user-service';
 
 type QuestStatus = 'incomplete' | 'completed' | 'claimed';
 
@@ -76,14 +77,6 @@ const bonusData: Quest[] = [
     { id: 'gifting-milestone', title: 'Gifting Milestone', description: 'Send your 10th gift.', points: '+50 pts', icon: Milestone },
     { id: 'creator-milestone', title: 'Creator Milestone', description: 'Publish your 100th post.', points: '+50 pts', icon: Milestone },
 ]
-
-const mockInvitedUsers = [
-    { name: 'friend1@email.com', status: 'Joined' },
-    { name: 'friend2@email.com', status: 'Verified' },
-    { name: 'friend3@email.com', status: 'Active' },
-    { name: 'friend4@email.com', status: 'Pending' },
-];
-
 
 function QuestCard({ quest, status, onClaim }: { quest: Quest, status: QuestStatus, onClaim: () => void }) {
   const renderAction = () => {
@@ -189,15 +182,35 @@ function QuestsTab() {
 function InvitesTab() {
     const { user } = useUser();
     const { toast } = useToast();
-    const inviteLink = `https://mnyama.app/join?ref=${user?.uid}`;
+    const [referredUsers, setReferredUsers] = useState<UserProfile[]>([]);
+    const [loading, setLoading] = useState(true);
 
+    const inviteLink = user ? `https://mnyama.app/login?ref=${user.uid}` : '';
+
+    useEffect(() => {
+        if(user) {
+            setLoading(true);
+            getReferredUsers(user.uid)
+                .then(setReferredUsers)
+                .catch(err => {
+                    console.error("Failed to fetch referred users:", err);
+                    toast({ title: "Error", description: "Could not load your referral data.", variant: "destructive" });
+                })
+                .finally(() => setLoading(false));
+        }
+    }, [user, toast]);
+    
     const copyToClipboard = () => {
+        if(!inviteLink) return;
         navigator.clipboard.writeText(inviteLink);
         toast({
             title: "Copied to clipboard!",
             description: "Your invite link has been copied.",
         });
     }
+
+    const verifiedCount = referredUsers.filter(u => u.isVerified).length;
+    const activeCount = 0; // Placeholder for humanity score logic
 
     return (
         <div className="space-y-8">
@@ -210,7 +223,7 @@ function InvitesTab() {
                     <p className="text-sm font-semibold">Your unique invite link:</p>
                     <div className="flex items-center gap-2">
                         <Input readOnly value={inviteLink} />
-                        <Button onClick={copyToClipboard}><Clipboard className="mr-2"/> Copy</Button>
+                        <Button onClick={copyToClipboard} disabled={!inviteLink}><Clipboard className="mr-2"/> Copy</Button>
                     </div>
                 </CardContent>
             </Card>
@@ -222,7 +235,7 @@ function InvitesTab() {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">4</div>
+                        <div className="text-2xl font-bold">{referredUsers.length}</div>
                     </CardContent>
                 </Card>
                  <Card>
@@ -231,7 +244,7 @@ function InvitesTab() {
                         <ShieldCheck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">3</div>
+                        <div className="text-2xl font-bold">{verifiedCount}</div>
                     </CardContent>
                 </Card>
                  <Card>
@@ -240,7 +253,8 @@ function InvitesTab() {
                         <Activity className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">1</div>
+                        <div className="text-2xl font-bold">{activeCount}</div>
+                        <p className="text-xs text-muted-foreground">Passed humanity score</p>
                     </CardContent>
                 </Card>
             </div>
@@ -250,22 +264,29 @@ function InvitesTab() {
                     <CardTitle>Your Invited Users</CardTitle>
                 </CardHeader>
                  <CardContent>
-                    <div className="space-y-2">
-                        {mockInvitedUsers.map((invited, index) => (
-                            <div key={index} className="flex items-center justify-between p-2 rounded-md bg-secondary">
-                                <p className="font-medium text-sm">{invited.name}</p>
-                                <span className={cn(
-                                    "text-xs font-semibold px-2 py-1 rounded-full",
-                                    invited.status === 'Active' && 'bg-green-500/20 text-green-700',
-                                    invited.status === 'Verified' && 'bg-blue-500/20 text-blue-700',
-                                    invited.status === 'Joined' && 'bg-yellow-500/20 text-yellow-700',
-                                    invited.status === 'Pending' && 'bg-muted-foreground/20 text-muted-foreground'
-                                )}>
-                                    {invited.status}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    {loading ? (
+                        <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
+                    ) : referredUsers.length > 0 ? (
+                        <div className="space-y-2">
+                            {referredUsers.map((invited, index) => {
+                                const status = invited.isVerified ? 'Verified' : 'Joined';
+                                return (
+                                     <div key={index} className="flex items-center justify-between p-2 rounded-md bg-secondary">
+                                        <p className="font-medium text-sm">{invited.displayName || invited.email}</p>
+                                        <span className={cn(
+                                            "text-xs font-semibold px-2 py-1 rounded-full",
+                                            status === 'Verified' && 'bg-blue-500/20 text-blue-700',
+                                            status === 'Joined' && 'bg-yellow-500/20 text-yellow-700',
+                                        )}>
+                                            {status}
+                                        </span>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    ) : (
+                         <p className="text-center text-muted-foreground p-8">You haven't invited anyone yet.</p>
+                    )}
                  </CardContent>
             </Card>
 
