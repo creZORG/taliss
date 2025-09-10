@@ -4,7 +4,7 @@ import Image from 'next/image';
 import type { Post } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote, Megaphone, BookmarkPlus, Image as ImageIcon } from 'lucide-react';
+import { Heart, Gift, MessageCircle, Share2, Sparkles, Link2, MoreHorizontal, Loader2, Bookmark, Pin, Archive, Radio, Vote, Megaphone, BookmarkPlus, Image as ImageIcon, Frown, Flag } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -20,6 +20,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ICONS } from '@/lib/tribe-service';
@@ -250,6 +251,21 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
         setIsVaultOpen(true);
     };
 
+  const handleNotInterested = () => {
+    toast({
+        title: 'Feedback Received',
+        description: "Thanks! We'll show you less content like this.",
+    });
+  };
+
+  const handleReport = () => {
+      toast({
+          title: 'Post Reported',
+          description: "Thank you for your report. Our team will review this post.",
+          variant: 'destructive'
+      });
+  };
+
   const TotemBadge = () => {
     if (!post.tribe || !post.tribe.icon) return null;
     const TotemIcon = ICONS[post.tribe.icon] || null;
@@ -299,24 +315,35 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    {canModerate && !post.isArchived && (
-                         <DropdownMenuItem asChild>
-                             <form action={archiveAction}>
-                                <input type="hidden" name="postId" value={post.id} />
-                                <input type="hidden" name="tribeId" value={post.tribeId} />
-                                <button type="submit" className="w-full text-left flex items-center">
-                                    <Archive className="mr-2 h-4 w-4" />
-                                    Archive Post
-                                </button>
-                            </form>
-                         </DropdownMenuItem>
-                    )}
                     {canModerate && (
-                        <DropdownMenuItem>
-                           <Pin className="mr-2 h-4 w-4" />
-                           {post.isPinned ? 'Unpin Post' : 'Pin Post'}
-                        </DropdownMenuItem>
+                        <>
+                            {!post.isArchived && (
+                                <DropdownMenuItem asChild>
+                                     <form action={archiveAction}>
+                                        <input type="hidden" name="postId" value={post.id} />
+                                        <input type="hidden" name="tribeId" value={post.tribeId} />
+                                        <button type="submit" className="w-full text-left flex items-center">
+                                            <Archive className="mr-2 h-4 w-4" />
+                                            Archive Post
+                                        </button>
+                                    </form>
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem>
+                               <Pin className="mr-2 h-4 w-4" />
+                               {post.isPinned ? 'Unpin Post' : 'Pin Post'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                        </>
                     )}
+                    <DropdownMenuItem onClick={handleNotInterested}>
+                        <Frown className="mr-2 h-4 w-4" />
+                        Not Interested
+                    </DropdownMenuItem>
+                     <DropdownMenuItem onClick={handleReport} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                        <Flag className="mr-2 h-4 w-4" />
+                        Report Post
+                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -483,7 +510,7 @@ export default function PostCard({ post, onGift, isClickable = true }: PostCardP
                 <input type="hidden" name="userId" value={user?.uid || ''} />
                 <BookmarkButton isBookmarked={optimisticBookmarked} />
             </form>
-            <Button variant="ghost" size="icon" className="text-muted-foreground opacity-50 cursor-not-allowed h-auto p-1">
+            <Button variant="ghost" size="icon" disabled className="text-muted-foreground opacity-50 cursor-not-allowed h-auto p-1">
                 <ImageIcon className="h-5 w-5" />
             </Button>
            <Button variant="ghost" size="sm" onClick={() => toast({ title: "Coming soon!"})} className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition duration-200">
