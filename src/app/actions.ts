@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { UrgencyLevel } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { followUser, unfollowUser, getUserProfileOnce, updateUserProfile, updateUsername, approveFollowRequest, declineFollowRequest, toggleBookmark, toggleUserVerified, toggleUserPremium } from '@/lib/user-service';
-import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, saveMediaToVault } from '@/lib/post-service';
+import { addCommentToPost, createPost, toggleLike as toggleLikeInDb, getPostById, archivePost, createThread, toggleAnnouncement, saveMediaToVault, deletePost } from '@/lib/post-service';
 import { createNotification } from '@/lib/notification-service';
 import { createTribe, joinTribe, leaveTribe, promoteMemberToElder } from '@/lib/tribe-service';
 import { joinRandomChatQueue, leaveRandomChatQueue } from '@/lib/random-chat-service';
@@ -83,7 +83,7 @@ export async function getGasFeeSuggestion(prevState: GasFormState, formData: For
   }
 }
 
-// --- POST CREATION ---
+// --- POST CREATION & ACTIONS ---
 
 type PostFormState = {
   message: string | null;
@@ -176,6 +176,40 @@ export async function handleCreateThread(prevState: PostFormState, formData: For
     }
 }
 
+const deletePostSchema = z.object({
+  postId: z.string().min(1),
+  authorUid: z.string().min(1),
+  currentUserId: z.string().min(1),
+});
+
+type DeletePostState = {
+  message?: string;
+  error?: string;
+}
+
+export async function handleDeletePost(prevState: DeletePostState, formData: FormData): Promise<DeletePostState> {
+    const validated = deletePostSchema.safeParse(Object.fromEntries(formData));
+
+    if (!validated.success) {
+        console.error(validated.error);
+        return { error: 'Invalid data provided.' };
+    }
+    
+    const { postId, authorUid, currentUserId } = validated.data;
+
+    if (authorUid !== currentUserId) {
+        return { error: 'You are not authorized to delete this post.' };
+    }
+
+    try {
+        await deletePost(postId, authorUid);
+        revalidatePath('/');
+        return { message: 'Post deleted successfully.' };
+    } catch (error: any) {
+        console.error("Error deleting post:", error);
+        return { error: error.message || 'Failed to delete post.' };
+    }
+}
 
 // --- LIKE ACTION ---
 const toggleLikeSchema = z.object({
@@ -477,16 +511,14 @@ const updateProfileSchema = z.object({
     username: z.string().optional(),
     bio: z.string().optional(),
     theme: z.string().optional(),
+    location: z.string().optional(),
+    website: z.string().optional(),
+    country: z.string().optional(),
+    countryCode: z.string().optional(),
 })
 
 export async function handleUpdateProfile(prevState: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
-    const validatedFields = updateProfileSchema.safeParse({
-        uid: formData.get('uid'),
-        displayName: formData.get('displayName'),
-        username: formData.get('username'),
-        bio: formData.get('bio'),
-        theme: formData.get('theme'),
-    });
+    const validatedFields = updateProfileSchema.safeParse(Object.fromEntries(formData.entries()));
 
     if (!validatedFields.success) {
         return { message: null, error: 'Invalid profile data.' };
@@ -808,3 +840,5 @@ export async function handleTogglePremium(prevState: AdminActionState, formData:
     }
 }
     
+
+      

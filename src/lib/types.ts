@@ -215,3 +215,5 @@ export interface VaultItem {
     // a small image to show in the vault grid
     thumbnailUrl?: string; 
 }
+
+      

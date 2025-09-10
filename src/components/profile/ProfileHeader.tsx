@@ -5,7 +5,7 @@
 import Image from 'next/image';
 import type { UserProfile } from '@/lib/user-service';
 import { Button } from '@/components/ui/button';
-import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban, Crown, CheckCircle } from 'lucide-react';
+import { Gift, Rss, Sparkles, UserPlus, UserCheck, HeartHandshake, Eye, MessageSquare, Ban, Crown, CheckCircle, MapPin, Link as LinkIcon, Cake } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,7 @@ import SocialsDialog from './SocialsDialog';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createOrGetDirectConversation } from '@/lib/chat-service';
+import { format } from 'date-fns';
 
 
 interface ProfileHeaderProps {
@@ -144,26 +145,13 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
       setIsSocialsDialogOpen(true);
   }
 
-  const MovementBanner = () => {
-    if (!activeMovement) return null;
-    const MovementIcon = activeMovement.icon;
-    return (
-        <Card className="absolute -top-6 left-1/2 -translate-x-1/2 w-3/4 bg-accent/20 border-accent/50 backdrop-blur-sm p-2 rounded-lg text-center shadow-lg">
-            <div className="flex items-center justify-center gap-2">
-                <MovementIcon className="h-5 w-5 text-accent" />
-                <p className="font-semibold text-sm text-accent-foreground">{activeMovement.name}</p>
-            </div>
-        </Card>
-    )
-  }
-
   return (
     <>
     <div className={cn(
-        "relative",
+        "relative pb-8",
          isPremium && "bg-gradient-to-br from-primary/10 to-card"
     )}>
-        <div className="h-48 bg-secondary/50 relative">
+        <div className="h-32 md:h-48 bg-secondary/50 relative">
             {user.backgroundUrl && (
                 <Image
                     src={user.backgroundUrl}
@@ -173,115 +161,58 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
                 />
             )}
         </div>
-      <div className="mx-auto max-w-xl px-4">
-        <div className="flex flex-col items-center gap-6 text-center -mt-20">
-            <div className="relative">
+        <div className="mx-auto max-w-4xl px-4 space-y-4">
+            <div className="flex justify-between items-end -mt-16">
                 <Avatar className={cn(
-                    "h-32 w-32 border-4 border-background",
+                    "h-28 w-28 md:h-36 md:w-36 border-4 border-background",
                     isPremium || isTribeLeader ? "shadow-neon-primary" : ""
                 )}>
                     <AvatarImage src={profilePicUrl} alt={displayName} />
                     <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
-                 {isTribeLeader && (
-                    <div className="absolute -bottom-2 -right-2 bg-primary text-primary-foreground p-1.5 rounded-full border-4 border-background">
-                       <Crown className="h-5 w-5" />
-                    </div>
-                )}
-                 {user.isVerified && !isTribeLeader && (
-                    <div className="absolute -bottom-2 -right-2 bg-blue-500 text-white p-1.5 rounded-full border-4 border-background">
-                        <CheckCircle className="h-5 w-5" />
-                    </div>
-                 )}
-            </div>
-            <div className="space-y-2">
-                <div className="flex items-center gap-3 justify-center">
-                    <h1 className={cn("text-3xl font-bold", isPremium && "text-primary")}>{displayName}</h1>
-                    {isPremium && !isTribeLeader && !user.isVerified && (
-                        <div className="flex items-center gap-1 text-xs text-primary font-bold bg-primary/10 px-2 py-1 rounded-full">
-                            <Sparkles className="h-4 w-4" />
-                            <span>Premium</span>
-                        </div>
+                <div className="flex items-center gap-2 pb-2">
+                     {!isOwnProfile && loggedInUser && (
+                        isFriend ? (
+                            <Button variant="secondary" disabled>
+                                <HeartHandshake className="mr-2"/> Friends
+                            </Button>
+                        ) : (
+                            <FollowButton isFollowing={isFollowing} isPrivate={user.isPrivate || false} targetUserId={user.uid} followerId={loggedInUser.uid} />
+                        )
                     )}
-                </div>
-                 <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                    {!user.isVerified && <span>@{username}</span>}
-                      {isTribeLeader && tribeInfo && (
-                        <>
-                            {!user.isVerified && <span>&bull;</span>}
-                            <span className="font-semibold text-primary">Chief of {tribeInfo.name}</span>
-                        </>
-                    )}
-                </div>
-            </div>
-
-            {!isOwnProfile && isPremium && (
-                 <Card className="border-primary/30 bg-primary/10 p-3 text-center text-xs w-full max-w-sm">
-                    <div className="flex items-center justify-center gap-2 text-primary">
-                        <Eye className="h-4 w-4"/>
-                        <p><span className="font-bold">{displayName}</span> will see you viewed their profile because they have Premium.</p>
-                    </div>
-                </Card>
-            )}
-
-            <p className="max-w-md text-center text-foreground/80">
-                {bio || "This user hasn't written a bio yet."}
-            </p>
-            <div className="flex gap-4">
-                {!isOwnProfile && loggedInUser && (
-                  isFriend ? (
-                       <Button variant="secondary" disabled>
-                          <HeartHandshake className="mr-2"/> Friends
-                       </Button>
-                   ) : (
-                       <FollowButton isFollowing={isFollowing} isPrivate={user.isPrivate || false} targetUserId={user.uid} followerId={loggedInUser.uid} />
-                   )
-                )}
-                 {!isOwnProfile && (
-                     <>
-                        <Button variant="outline" onClick={handleMessage}>
-                            <MessageSquare className="mr-2" /> Message
-                        </Button>
-                        <Button variant="outline" onClick={handleGift}>
-                            <Gift className="mr-2" /> Gift
-                        </Button>
-                         <Button variant="outline" onClick={handleBlock}>
-                            <Ban className="mr-2" /> Block
-                        </Button>
-                     </>
-                 )}
-            </div>
-            <div className="flex justify-around rounded-lg bg-secondary/50 p-4 w-full max-w-sm">
-                <button onClick={() => openSocialsDialog('followers')} className="text-center hover:bg-black/10 p-2 rounded-md">
-                    <p className="text-2xl font-bold">{user.followerCount || 0}</p>
-                    <p className="text-sm text-muted-foreground">Followers</p>
-                </button>
-                <button onClick={() => openSocialsDialog('following')} className="text-center hover:bg-black/10 p-2 rounded-md">
-                    <p className="text-2xl font-bold">{user.followingCount || 0}</p>
-                    <p className="text-sm text-muted-foreground">Following</p>
-                </button>
-                <div className="text-center">
-                    <p className="text-2xl font-bold">45.1k</p>
-                    <p className="text-sm text-muted-foreground">Gifts Received</p>
-                </div>
-            </div>
-
-            {isOwnProfile && !isPremium && (
-                 <Card className="w-full max-w-sm border-dashed border-primary">
-                     <CardContent className="p-4 flex items-center justify-between">
-                         <p className="text-sm font-medium">Unlock exclusive features!</p>
-                         <Button asChild size="sm">
-                             <Link href="/premium">
-                                 <Sparkles className="mr-2 h-4 w-4"/>
-                                 Go Premium
-                             </Link>
+                     {isOwnProfile && (
+                         <Button variant="outline" asChild>
+                            <Link href="/profile?tab=settings">Edit Profile</Link>
                          </Button>
-                     </CardContent>
-                 </Card>
-            )}
+                     )}
+                     {!isOwnProfile && <Button variant="outline" onClick={handleMessage}><MessageSquare /></Button>}
+                </div>
+            </div>
 
+            <div className="space-y-2">
+                 <div className="flex items-center gap-2">
+                    <h1 className="text-2xl font-bold">{user.countryCode} {displayName}</h1>
+                    {user.isVerified && <CheckCircle className="h-5 w-5 text-blue-500" />}
+                    {isTribeLeader && <Crown className="h-5 w-5 text-amber-500" />}
+                 </div>
+                  <p className="text-sm text-muted-foreground">@{username}</p>
+                 <p className="text-sm text-foreground/90 max-w-lg">{bio}</p>
+                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    {user.location && <div className="flex items-center gap-1.5"><MapPin className="h-4 w-4"/> {user.location}</div>}
+                    {user.website && <a href={user.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-primary"><LinkIcon className="h-4 w-4"/> {new URL(user.website).hostname}</a>}
+                    {user.dob && <div className="flex items-center gap-1.5"><Cake className="h-4 w-4"/> Born on {format(user.dob, 'MMMM d')}</div>}
+                 </div>
+            </div>
+
+             <div className="flex justify-start gap-6 text-sm">
+                <button onClick={() => openSocialsDialog('followers')} className="hover:underline">
+                    <span className="font-bold text-foreground">{user.followerCount || 0}</span> <span className="text-muted-foreground">Followers</span>
+                </button>
+                 <button onClick={() => openSocialsDialog('following')} className="hover:underline">
+                    <span className="font-bold text-foreground">{user.followingCount || 0}</span> <span className="text-muted-foreground">Following</span>
+                </button>
+             </div>
         </div>
-      </div>
     </div>
     <SocialsDialog 
         isOpen={isSocialsDialogOpen}
@@ -292,3 +223,5 @@ export default function ProfileHeader({ user, postCount }: ProfileHeaderProps) {
     </>
   );
 }
+
+      

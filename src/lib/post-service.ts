@@ -20,7 +20,8 @@ import {
     onSnapshot,
     updateDoc,
     writeBatch,
-    collectionGroup
+    collectionGroup,
+    deleteDoc
 } from 'firebase/firestore';
 import { getUserProfileOnce, UserProfile, getFollowing, getFollowers, getUserProfilesByIds } from './user-service';
 import type { Post, Comment, PostType, Tribe, VaultItem } from './types';
@@ -620,5 +621,34 @@ export const getVaultItems = (userId: string, onUpdate: (items: VaultItem[]) => 
         console.error("Error fetching vault items: ", error);
         onUpdate([]);
     });
+};
+
+// Delete a post and all its related data (comments, likes on comments, etc.)
+export const deletePost = async (postId: string, authorUid: string): Promise<void> => {
+    const postRef = doc(db, 'posts', postId);
+    
+    // In a real application, you would also want to handle deleting associated media from storage.
+    // Also, if the post has comments, those should be deleted too. This can get complex
+    // and is a great use case for a Firebase Cloud Function that triggers on post deletion.
+    
+    // For now, we will just delete the post document.
+    const postDoc = await getDoc(postRef);
+    if (!postDoc.exists() || postDoc.data()?.authorUid !== authorUid) {
+        throw new Error("Post not found or you don't have permission to delete it.");
+    }
+    
+    await deleteDoc(postRef);
+    
+    // We should also decrement the user's post count if they are in a tribe
+    const postData = postDoc.data();
+    if (postData.tribeId) {
+        const memberRef = doc(db, 'tribes', postData.tribeId, 'members', authorUid);
+        const memberDoc = await getDoc(memberRef);
+        if (memberDoc.exists()) {
+            await updateDoc(memberRef, {
+                'stats.postCount': increment(-1)
+            });
+        }
+    }
 };
     

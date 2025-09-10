@@ -17,6 +17,10 @@ export interface UserProfile {
     backgroundUrl?: string;
     bio?: string;
     theme?: string;
+    website?: string;
+    location?: string;
+    country?: string;
+    countryCode?: string;
     walletAddress?: string;
     createdAt?: any;
     updatedAt?: any;
@@ -234,11 +238,21 @@ export const updateUserProfile = async (uid: string, data: Partial<UserProfile>)
     updatedAt: serverTimestamp(),
   };
 
-  if (data.dob) {
-    updateData.dob = Timestamp.fromDate(data.dob as Date);
+  // Convert dob to Firestore Timestamp if it exists
+  if (data.dob && data.dob instanceof Date) {
+      updateData.dob = Timestamp.fromDate(data.dob);
   }
 
-  await updateDoc(userDocRef, updateData);
+  // Ensure other fields are handled correctly
+  const finalUpdateData: any = {};
+  for (const key in updateData) {
+      if (updateData[key as keyof typeof updateData] !== undefined) {
+          finalUpdateData[key] = updateData[key as keyof typeof updateData];
+      }
+  }
+
+
+  await updateDoc(userDocRef, finalUpdateData);
 };
 
 // Function to update a username
@@ -267,7 +281,7 @@ export const updateUsername = async (uid: string, newUsername: string): Promise<
         }
 
         // Check cooldown period
-        const lastUpdate = userData.usernameLastUpdatedAt as Timestamp;
+        const lastUpdate = userData.usernameLastUpdatedAt as Timestamp | undefined;
         if (lastUpdate) {
             const thirtyDaysInMillis = 30 * 24 * 60 * 60 * 1000;
             const nextAvailableChangeDate = lastUpdate.toMillis() + thirtyDaysInMillis;
@@ -293,7 +307,7 @@ export const updateUsername = async (uid: string, newUsername: string): Promise<
         // Update user's profile
         transaction.update(userDocRef, { 
             username: newUsernameClean,
-            usernameLastUpdatedAt: Timestamp.now()
+            usernameLastUpdatedAt: serverTimestamp()
         });
     });
 };
@@ -454,7 +468,7 @@ export const getRandomUser = async (currentUserId: string): Promise<UserProfile 
     let attempts = 0;
     
     // This is not perfectly random or efficient for large datasets, but works for smaller scale.
-    // A better approach would be a dedicated backend function.
+    // A better approach would be a backend function.
     while (!randomUser && attempts < 10) {
         const randomId = doc(collection(db, 'users')).id;
         const q = query(
@@ -551,3 +565,5 @@ export const toggleUserPremium = async (uid: string) => {
     await updateDoc(userRef, { isPremium: !currentStatus });
     return !currentStatus;
 };
+
+      
