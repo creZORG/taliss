@@ -1,22 +1,19 @@
 
 "use client";
-import { Award, ArrowLeftRight, CheckCircle, ChevronDown, Coins, Gift, Send, ShieldCheck, Star, Trophy, Wallet } from "lucide-react";
+import { Award, ArrowLeftRight, CheckCircle, ChevronDown, Coins, Gift, Send, ShieldCheck, Star, Trophy, Wallet, Settings, KeyRound, Timer, Eye, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import TransactionHistory from "@/components/dashboard/TransactionHistory";
 import { mockTransactions, mockUser } from "@/lib/mock-data";
 import Header from '@/components/layout/Header';
 import { cn } from '@/lib/utils';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from 'react';
 import WalletLockScreen from "@/components/wallet/WalletLockScreen";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 
 // In a real app, this would come from a global state/context or Firebase
@@ -48,6 +45,78 @@ function DailyClaimCard() {
             </CardContent>
         </Card>
     );
+}
+
+function WalletSettingsTab() {
+     const { toast } = useToast();
+
+    const handleAction = (feature: string) => {
+        toast({
+            title: "Backend Required",
+            description: `The "${feature}" feature requires backend integration.`,
+            variant: "destructive",
+        });
+    }
+
+    return (
+        <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><KeyRound/> Security</CardTitle>
+                    <CardDescription>Manage your wallet's security settings.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                     <div className="space-y-2">
+                        <Label htmlFor="lock-timer">Auto-lock timer</Label>
+                        <Select defaultValue="15">
+                            <SelectTrigger id="lock-timer" className="w-full">
+                            <SelectValue placeholder="Set auto-lock duration" />
+                            </SelectTrigger>
+                            <SelectContent>
+                            <SelectItem value="15">15 minutes</SelectItem>
+                            <SelectItem value="60">1 hour</SelectItem>
+                            <SelectItem value="never">Never</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <Button variant="outline" className="w-full" onClick={() => handleAction('Change Password')}>Change Password</Button>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" className="w-full">
+                                <Eye className="mr-2"/>
+                                Show Private Key
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Revealing your private key can compromise your account if someone else sees it. Never share it with anyone.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleAction('Show Private Key')}>I understand, show it</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Settings/> General</CardTitle>
+                    <CardDescription>Manage general wallet settings.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Button variant="outline" className="w-full" onClick={() => handleAction('Export History')}>
+                        <Download className="mr-2"/>
+                        Export Transaction History
+                    </Button>
+                     <p className="text-xs text-muted-foreground text-center">More settings coming soon.</p>
+                </CardContent>
+            </Card>
+        </div>
+    )
 }
 
 
@@ -100,9 +169,10 @@ export default function WalletPage() {
             </CardHeader>
             <CardContent className="mt-4">
                 <Tabs defaultValue="testnet" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2">
+                    <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="testnet">Testnet</TabsTrigger>
                         <TabsTrigger value="mainnet">Mainnet</TabsTrigger>
+                        <TabsTrigger value="settings">Settings</TabsTrigger>
                     </TabsList>
                     <TabsContent value="testnet" className="mt-6 grid gap-8 md:grid-cols-2">
                         {/* Balances Section */}
@@ -232,6 +302,9 @@ export default function WalletPage() {
                             </div>
                         </div>
                     </TabsContent>
+                    <TabsContent value="settings" className="mt-6">
+                        <WalletSettingsTab />
+                    </TabsContent>
                 </Tabs>
             </CardContent>
         </Card>
@@ -256,7 +329,3 @@ function Badge({ isPointsPhase }: { isPointsPhase: boolean }) {
         </div>
     )
 }
-
-    
-
-    
