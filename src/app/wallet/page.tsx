@@ -16,6 +16,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from 'react';
+import WalletLockScreen from "@/components/wallet/WalletLockScreen";
 
 
 // In a real app, this would come from a global state/context or Firebase
@@ -52,6 +53,7 @@ function DailyClaimCard() {
 
 export default function WalletPage() {
     const { toast } = useToast();
+    const [isLocked, setIsLocked] = useState(true);
     const points = 1250;
     const rank = 248;
     const nyamaBalance = 15000.00;
@@ -63,6 +65,17 @@ export default function WalletPage() {
             description: "This feature requires backend integration.",
             variant: "destructive",
         });
+    }
+
+    if (isLocked) {
+        return (
+            <div className="flex min-h-screen w-full flex-col bg-background">
+                <Header />
+                <main className="flex-1 flex items-center justify-center p-4">
+                    <WalletLockScreen onUnlock={() => setIsLocked(false)} />
+                </main>
+            </div>
+        )
     }
 
     return (
