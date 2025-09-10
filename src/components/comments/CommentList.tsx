@@ -13,6 +13,7 @@ import { useState, useActionState, useEffect } from 'react';
 import { useUser } from '@/hooks/use-user';
 import { handleToggleLike } from '@/app/actions';
 import CommentForm from './CommentForm';
+import VaultReplyDialog from '../vault/VaultReplyDialog';
 
 interface CommentListProps {
   comments: CommentType[];
@@ -77,6 +78,7 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
   const { user } = useUser();
   const isPremium = comment.author.isPremium; // Placeholder for Elder role
   const [showReplyForm, setShowReplyForm] = useState(false);
+  const [isVaultReplyOpen, setIsVaultReplyOpen] = useState(false);
 
   // --- Optimistic Like State ---
   const [optimisticLiked, setOptimisticLiked] = useState(comment.likes?.includes(user?.uid || '') || false);
@@ -120,8 +122,16 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
       variant: 'destructive',
     });
   };
+  
+  const handleVaultReply = (mediaUrl: string) => {
+    toast({
+      title: "Feature in progress!",
+      description: `Replying with ${mediaUrl}. Final implementation requires backend changes.`,
+    });
+  }
 
   return (
+    <>
     <div className="flex flex-col gap-2">
         <div className="flex items-start gap-3">
         <Link href={`/profile/${comment.author.username}`}>
@@ -156,7 +166,7 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
             </div>
             <p className="text-foreground/90 text-sm">{comment.content}</p>
             <div className="flex items-center justify-end mt-2 text-xs text-muted-foreground gap-2">
-                 <Button variant="ghost" size="icon" className="flex items-center gap-1 h-auto p-1 text-muted-foreground opacity-50 cursor-not-allowed">
+                 <Button variant="ghost" size="icon" onClick={() => setIsVaultReplyOpen(true)} className="flex items-center gap-1 h-auto p-1 hover:text-primary">
                     <ImageIcon className="h-4 w-4" />
                 </Button>
                 <form onSubmit={handleLikeSubmit}>
@@ -196,6 +206,12 @@ function CommentItem({ comment, postId }: { comment: CommentType & { children?: 
             </div>
         )}
     </div>
+    <VaultReplyDialog 
+        isOpen={isVaultReplyOpen}
+        onOpenChange={setIsVaultReplyOpen}
+        onSelectMedia={handleVaultReply}
+    />
+    </>
   );
 }
 

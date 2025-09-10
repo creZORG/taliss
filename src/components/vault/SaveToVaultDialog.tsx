@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { updateUserProfile } from '@/lib/user-service';
+import { Textarea } from '../ui/textarea';
 
 interface SaveToVaultDialogProps {
   isOpen: boolean;
@@ -92,10 +93,14 @@ export default function SaveToVaultDialog({ isOpen, onOpenChange, mediaUrl, medi
             <DialogHeader>
                 <DialogTitle>Save to Your Vault</DialogTitle>
                 <DialogDescription>
-                    Organize your saved media by choosing a category.
+                    Organize your saved media by choosing a category and adding a note.
                 </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                    <Label htmlFor="note">Note (for searching)</Label>
+                    <Textarea name="note" id="note" placeholder="e.g. 'funny cat reaction', 'hype video'" />
+                </div>
                 <div className="grid gap-2">
                     <Label htmlFor="category-select">Category</Label>
                     <Select value={selectedCategory} onValueChange={setSelectedCategory}>
