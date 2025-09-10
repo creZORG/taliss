@@ -1,10 +1,11 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Coins, Award } from 'lucide-react';
+import { Coins, Award, Store } from 'lucide-react';
 import GasOptimizer from '@/components/gifting/GasOptimizer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 function QuestsAdminTab() {
     return (
@@ -28,6 +29,26 @@ function QuestsAdminTab() {
     )
 }
 
+function MarketplaceAdminTab() {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Store />
+                    Marketplace Management
+                </CardTitle>
+                <CardDescription>
+                    Add, edit, and manage items available for purchase in the marketplace.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground mb-4">Marketplace management tools are under development.</p>
+                <Button variant="outline" disabled>Go to Marketplace Dashboard</Button>
+            </CardContent>
+        </Card>
+    )
+}
+
 export default function AdminCryptoPage() {
 
   return (
@@ -40,6 +61,7 @@ export default function AdminCryptoPage() {
                 <TabsTrigger value="gas">Gas Optimizer</TabsTrigger>
                 <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
                 <TabsTrigger value="quests">Quests</TabsTrigger>
+                <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
             </TabsList>
             <TabsContent value="gas" className="mt-4">
                <GasOptimizer />
@@ -62,6 +84,9 @@ export default function AdminCryptoPage() {
             </TabsContent>
              <TabsContent value="quests" className="mt-4">
                <QuestsAdminTab />
+            </TabsContent>
+             <TabsContent value="marketplace" className="mt-4">
+                <MarketplaceAdminTab />
             </TabsContent>
         </Tabs>
     </div>
